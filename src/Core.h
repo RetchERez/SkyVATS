@@ -336,7 +336,7 @@ namespace VATS::Core
 		if (a_settings.color == 1) {
 			return { 0x14FF17, 0xC4FFC5, 0x10B813, 0x0B7A0D, 7.0f };  // the Fallout 4 HUD
 		}
-		std::array<float, 3> base{ 190.0f, 197.0f, 206.0f };
+		std::array<float, 3> base{ 214.0f, 219.0f, 225.0f };
 		if (a_settings.color == 2) {
 			base = { 255.0f, 182.0f, 66.0f };
 		} else if (a_settings.color == 3) {

@@ -222,7 +222,7 @@ static void Choosing()
 	// Colours: silver unless the file says otherwise, and never too dark to see.
 	{
 		Settings look;
-		CHECK(PaletteFor(look).base == 0xBEC5CE && PaletteFor(look).bright == 0xFFFFFF);
+		CHECK(PaletteFor(look).base == 0xD6DBE1 && PaletteFor(look).bright == 0xFFFFFF);
 		CHECK(ApplySetting(look, "iColor", "1") && PaletteFor(look).base == 0x14FF17);
 		CHECK(ApplySetting(look, "iColor", "9") && look.color == 4 && ApplySetting(look, "fColorRed", "255") && ApplySetting(look, "fColorGreen", "0") && ApplySetting(look, "fColorBlue", "300"));
 		CHECK(PaletteFor(look).base == 0xFF00FF);
