@@ -196,10 +196,10 @@ namespace VATS::Screen
 				{ { { 11.4f, 8 }, { 12, 8 }, { 12, 15 }, { 11.4f, 15 } }, { { 6, 16 }, { 12, 16 }, { 12, 17.4f }, { 5.7f, 17.4f } } }, true
 			};
 			static const Symbol gauntlet{
-				{ { { 6, 3.5f }, { 8.3f, 3 }, { 8.3f, 9 }, { 6, 9 } }, { { 8.9f, 2 }, { 11.2f, 2 }, { 11.2f, 9 }, { 8.9f, 9 } },
-					{ { 11.8f, 2 }, { 14.1f, 2 }, { 14.1f, 9 }, { 11.8f, 9 } }, { { 14.7f, 3 }, { 17, 3.5f }, { 17, 9 }, { 14.7f, 9 } },
-					{ { 6, 9.6f }, { 17, 9.6f }, { 16.5f, 14.6f }, { 6.5f, 14.6f } }, { { 17.5f, 9.6f }, { 20.4f, 6.4f }, { 21.8f, 8 }, { 17, 13.8f } },
-					{ { 6.3f, 15.6f }, { 16.7f, 15.6f }, { 19, 23 }, { 4, 23 } } },
+				{ { { 6, 21.5f }, { 8.3f, 22 }, { 8.3f, 16 }, { 6, 16 } }, { { 8.9f, 23 }, { 11.2f, 23 }, { 11.2f, 16 }, { 8.9f, 16 } },
+					{ { 11.8f, 23 }, { 14.1f, 23 }, { 14.1f, 16 }, { 11.8f, 16 } }, { { 14.7f, 22 }, { 17, 21.5f }, { 17, 16 }, { 14.7f, 16 } },
+					{ { 6, 15.4f }, { 17, 15.4f }, { 16.5f, 10.4f }, { 6.5f, 10.4f } }, { { 17.5f, 15.4f }, { 20.4f, 18.6f }, { 21.8f, 17 }, { 17, 11.2f } },
+					{ { 6.3f, 9.4f }, { 16.7f, 9.4f }, { 19, 2 }, { 4, 2 } } },
 				{}, false
 			};
 			static const Symbol boot{
@@ -240,8 +240,8 @@ namespace VATS::Screen
 
 		void DrawLimb(Core::Limb a_limb, float a_x, float a_y, float a_size, int a_color)
 		{
-			// The enemy faces us, so its right hand and foot are the ones on our left.
-			DrawSymbol(SymbolFor(a_limb), a_limb == Core::Limb::kRightArm || a_limb == Core::Limb::kRightLeg, a_x, a_y, a_size, a_color);
+			// The enemy faces us, so its right side is on our left. Thumbs point in to the body, toes point out.
+			DrawSymbol(SymbolFor(a_limb), a_limb == Core::Limb::kLeftArm || a_limb == Core::Limb::kRightLeg, a_x, a_y, a_size, a_color);
 		}
 
 		void DrawShield(float a_x, float a_y, float a_size, int a_color)
@@ -490,14 +490,14 @@ namespace VATS::Screen
 			}
 			const std::string below = a_view.showChances ? std::string(Core::kLimbs[i].name) : std::string{};
 			SetText(kFirstLimb + i, std::format("<p align='center'>{}<br>{}</p>", Styled(head, color, 18.0f), Styled(below, color, 11.0f)),
-				x + symbol + 8.0f * scale, y - 3.0f, labelWidth - symbol - 10.0f * scale, labelHeight + 6.0f);
+				x + symbol + 8.0f * scale, y - 3.0f + 2.0f * scale, labelWidth - symbol - 10.0f * scale, labelHeight + 6.0f);
 		}
 
-		SetText(kHints, std::format("<p align='center'>{}</p>", Hints(a_view.hints)), frame.left + 20.0f, hintsTop, width - 40.0f, 24.0f * scale);
+		SetText(kHints, std::format("<p align='center'>{}</p>", Hints(a_view.hints.substr(0, a_view.hints.find_last_not_of(' ') + 1))), frame.left + 20.0f, hintsTop, width - 40.0f, 24.0f * scale);
 
 		// The strikes, on the left.
 		if (a_view.showMeters || a_view.playing) {
-			std::string queue = Styled(a_view.playing ? std::string("Strikes") : std::format("Strikes  {} / {}", a_view.queue.size(), a_view.most), ink.bright, 15.0f);
+			std::string queue = Styled("Strikes", ink.bright, 15.0f);
 			for (std::size_t i = 0; i < a_view.queue.size(); ++i) {
 				const auto& line = a_view.queue[i];
 				const bool  now = line.starts_with("> ");
@@ -529,7 +529,7 @@ namespace VATS::Screen
 			SetText(kQueue, "", 0.0f, 0.0f, 10.0f, 10.0f);
 		}
 
-		// The critical meter: its name on the left of the bar.
+		// The critical meter, in the middle like the enemy's health, with its name on the left.
 		if (!a_view.showMeters && !a_view.playing) {
 			SetText(kCritical, "", 0.0f, 0.0f, 10.0f, 10.0f);
 			return;
@@ -538,7 +538,7 @@ namespace VATS::Screen
 		const int   criticalInk = a_view.criticalArmed || a_view.criticals > 0 ? ink.bright : ink.base;
 		const float nameWidth = 150.0f * scale;
 		const float barWidth = 200.0f;
-		const float left = middle - (nameWidth + 12.0f + barWidth) * 0.5f;
+		const float left = middle - barWidth * 0.5f - 12.0f - nameWidth;
 		SetText(kCritical, std::format("<p align='right'>{}</p>", Styled(critical, criticalInk, 13.0f)), left, footTop, nameWidth, 24.0f * scale);
 		Bar(left + nameWidth + 12.0f, footTop + 2.0f + 7.3f * scale - 3.5f, barWidth, 7.0f, a_view.critical, criticalInk);
 	}
