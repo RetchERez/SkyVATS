@@ -100,6 +100,8 @@ namespace VATS::Session
 
 		Strike strike;
 		int    strikeNumber = 0;     // counts up; each strike gets its own camera angle
+		float  viewPitch = 0.0f;     // where the player looked, up or down, before the strikes
+		int    viewFrames = 0;       // frames left in which that is put back
 		bool   viewChanged = false;  // we switched to third person and owe the player their own view
 
 		Core::Steady steady;
@@ -275,6 +277,13 @@ namespace VATS::Session
 				camera->ForceFirstPerson();
 				SKSE::log::info("back to first person");
 			}
+			// Turning to the enemy from close by, and the change of camera, can leave the eyes on the floor.
+			if (viewFrames > 0) {
+				if (viewFrames-- == 5) {
+					SKSE::log::info("looking {:.0f} degrees down after the strikes, back to {:.0f}", Player()->data.angle.x * 57.29578f, viewPitch * 57.29578f);
+				}
+				Player()->SetLooking(viewPitch);
+			}
 		}
 
 		void ClearPicture()
@@ -287,6 +296,9 @@ namespace VATS::Session
 		{
 			SKSE::log::info("VATS ends: {}, {} strikes left in the queue", a_reason, queue.Size());
 			lastRound = { a_reason, 0, 0 };
+			if (state == State::kPlaying) {
+				viewFrames = 5;
+			}
 			if (state == State::kPlaying && !plays.empty()) {
 				const auto done = std::ranges::count_if(plays, [](const Play& a_play) { return !a_play.result.empty(); });
 				Say(std::format("{} of {} strikes hit", landed, done));
@@ -500,6 +512,7 @@ namespace VATS::Session
 				plays.push_back({ plan.target, std::format("{} {}%{}", NameOn(plan.target, plan.limb), plan.chance, plan.critical ? " critical" : ""), {} });
 			}
 			state = State::kPlaying;
+			viewPitch = std::clamp(Player()->data.angle.x, -0.5f, 0.5f);
 			WatchFromOutside();
 			NextStrike();
 		}
@@ -968,8 +981,9 @@ namespace VATS::Session
 					view.queue.push_back(std::format("{} {}%{}", NameOn(plan.target, plan.limb), plan.chance, plan.critical ? " critical" : ""));
 				}
 				view.hints = std::string(Input::UsingGamepad() ? "[Left stick] Limb     " : "[Mouse, W/S] Limb     ") + Hint(settings.keyAdd, settings.padAdd, "Add strike") +
-				             Hint(settings.keyUndo, settings.padUndo, "Undo") + Hint(settings.keyCritical, settings.padCritical, "Critical") +
-				             Hint(settings.keyExecute, settings.padExecute, "Strike") +
+				             (queue.Size() > 0 ? Hint(settings.keyUndo, settings.padUndo, "Undo") : std::string{}) +
+				             (CriticalsReady() > 0 || criticalArmed ? Hint(settings.keyCritical, settings.padCritical, "Critical") : std::string{}) +
+				             (queue.Size() > 0 ? Hint(settings.keyExecute, settings.padExecute, "Attack") : std::string{}) +
 				             (enemies.size() < 2 ? std::string{} :
 				                                   Input::UsingGamepad() ? std::string("[Right stick] Enemy     ") :
 				                                                           std::format("[{}/{}] Enemy     ", Core::KeyName(settings.keyPrevEnemy), Core::KeyName(settings.keyNextEnemy))) +
@@ -1113,6 +1127,7 @@ namespace VATS::Session
 			Stop("loading a game");
 		}
 		viewChanged = false;
+		viewFrames = 0;
 		ClearPicture();
 		AutoTest::Cancel();
 		SelfTest::Cancel();

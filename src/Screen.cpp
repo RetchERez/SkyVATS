@@ -237,18 +237,17 @@ namespace VATS::Screen
 			}
 		}
 
-		void DrawLimb(Core::Body a_body, Core::Limb a_limb, float a_x, float a_y, float a_size, int a_color)
+		void DrawLimb(Core::Body a_body, Core::Limb a_limb, bool a_onLeft, float a_x, float a_y, float a_size, int a_color)
 		{
 			using Core::Limb;
 			const bool arm = a_limb == Limb::kRightArm || a_limb == Limb::kLeftArm;
-			const bool right = a_limb == Limb::kRightArm || a_limb == Limb::kRightLeg;
-			// The enemy faces us, so its right side is on our left. Thumbs point in to the body, toes point out.
+			// Always like a body that faces us, also when the enemy has turned away: thumbs point in, toes point out.
 			if (a_limb == Limb::kHead || a_limb == Limb::kTorso) {
 				DrawSymbol(a_limb == Limb::kHead ? HeadSymbol() : TorsoSymbol(), false, a_x, a_y, a_size, a_color);
 			} else if (arm && a_body != Core::Body::kBeast) {
-				DrawSymbol(ArmSymbol(), !right, a_x, a_y, a_size, a_color);
+				DrawSymbol(ArmSymbol(), !a_onLeft, a_x, a_y, a_size, a_color);
 			} else {
-				DrawSymbol(LegSymbol(), right, a_x, a_y, a_size, a_color);
+				DrawSymbol(LegSymbol(), a_onLeft, a_x, a_y, a_size, a_color);
 			}
 		}
 
@@ -296,7 +295,7 @@ namespace VATS::Screen
 			Box(a_limb.x - dot, a_limb.y - dot, 2.0f * dot, 2.0f * dot, a_color, 100.0f);
 		}
 
-		// "[E] Strike" with the button bright and its job in green.
+		// "[E] Attack" with the button bright and its job in green.
 		std::string Hints(const std::string& a_hints)
 		{
 			std::string out;
@@ -431,7 +430,7 @@ namespace VATS::Screen
 			const float size = 18.0f * scale;
 			const float center = barTop + 3.5f;
 			DrawShield(middle + 164.0f, center - size * 0.5f, size, ink.base);
-			SetText(kArmor, Styled(std::format("{}", a_view.armor), ink.bright, 15.0f) + Styled(std::format("  stops {}%", a_view.armorStops), ink.base, 12.0f), middle + 168.0f + size, center - 2.0f - 8.4f * scale, 160.0f * scale, 26.0f * scale);
+			SetText(kArmor, a_view.armor == 0 ? Styled("No armor", ink.base, 14.0f) : Styled(std::format("Armor {}", a_view.armor), ink.bright, 14.0f) + Styled(std::format("   -{}% damage", a_view.armorStops), ink.base, 12.0f), middle + 168.0f + size, center - 2.0f - 8.0f * scale, 200.0f * scale, 26.0f * scale);
 		} else {
 			SetText(kArmor, "", 0.0f, 0.0f, 10.0f, 10.0f);
 		}
@@ -448,6 +447,13 @@ namespace VATS::Screen
 		labels = Core::FitLabels(Core::LabelLayout(points, scale), { frame.left + listEnd + labelWidth * 0.5f + 12.0f, statusTop + 25.0f * scale + labelHeight * 0.5f + 6.0f },
 			{ frame.right - labelWidth * 0.5f - 12.0f, footTop - labelHeight * 0.5f - 12.0f });
 		const auto colorOf = [&](std::size_t a_limb) { return !a_view.limbs[a_limb].usable ? ink.dim : a_limb == Core::Index(a_view.selected) ? ink.bright : ink.base; };
+		// Of each pair, the one whose label stands further left. When only one is in sight, the middle decides.
+		const auto onLeft = [&](Core::Limb a_limb) {
+			using Core::Limb;
+			const auto  other = a_limb == Limb::kRightArm ? Limb::kLeftArm : a_limb == Limb::kLeftArm ? Limb::kRightArm : a_limb == Limb::kRightLeg ? Limb::kLeftLeg : Limb::kRightLeg;
+			const float line = a_view.limbs[Core::Index(other)].shown ? labels[Core::Index(other)].x : labels[Core::Index(Limb::kTorso)].x;
+			return labels[Core::Index(a_limb)].x < line;
+		};
 		// All the lines first, so that none runs over a label. The chosen limb comes last, on top.
 		std::array<std::size_t, Core::kLimbCount> order{};
 		for (std::size_t i = 0, next = 0; i < order.size(); ++i) {
@@ -491,10 +497,12 @@ namespace VATS::Screen
 			}
 
 			const float symbol = 27.0f * scale;
-			DrawLimb(a_view.body, static_cast<Core::Limb>(i), x + 8.0f * scale, y + 6.0f * scale, symbol, color);
+			DrawLimb(a_view.body, static_cast<Core::Limb>(i), onLeft(static_cast<Core::Limb>(i)), x + 8.0f * scale, y + 6.0f * scale, symbol, color);
 			std::string head = a_view.showChances ? limb.usable ? std::format("{}%", limb.chance) : std::string("--") : std::string(Core::LimbName(a_view.body, static_cast<Core::Limb>(i)));
-			if (limb.queued > 0) {
-				head += std::format("  x{}", limb.queued);
+			// One square for each strike on this limb, like the squares in the list of strikes.
+			for (std::size_t n = 0; n < std::min(limb.queued, Core::Queue::kMax); ++n) {
+				const float size = 5.0f * scale;
+				Box(x + labelWidth - 6.0f * scale - size, y + (6.0f + 7.8f * static_cast<float>(n)) * scale, size, size, ink.bright, 100.0f);
 			}
 			const std::string below = a_view.showChances ? std::string(Core::LimbName(a_view.body, static_cast<Core::Limb>(i))) : std::string{};
 			SetText(kFirstLimb + i, std::format("<p align='center'>{}<br>{}</p>", Styled(head, color, 18.0f), Styled(below, color, 11.0f)),
@@ -564,7 +572,7 @@ namespace VATS::Screen
 		clip.SetMember("_alpha", 100.0);
 		const auto  frame = a_movie->GetVisibleFrameRect();
 		const float middle = (frame.left + frame.right) * 0.5f;
-		SetText(kTitle, std::format("<p align='center'>{}</p>", Styled(Escape(a_text), ink.bright, 20.0f)), middle - 400.0f, frame.top + 40.0f, 800.0f, 36.0f * GetSettings().textSize);
+		SetText(kTitle, std::format("<p align='center'>{}</p>", Styled(Escape(a_text), ink.bright, 20.0f)), middle - 400.0f, frame.top + 66.0f, 800.0f, 36.0f * GetSettings().textSize);
 	}
 
 	void Hide()

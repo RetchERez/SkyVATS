@@ -142,10 +142,12 @@ namespace VATS::Cinema
 		if (!pose || !a_root || !eye) {
 			return;
 		}
+		// The game has set the new place but not yet worked out where that puts the eye.
+		RE::NiUpdateData data{ .time = 0.0f, .flags = RE::NiUpdateData::Flag::kDirty };
+		a_root->Update(data);
 		const auto off = pose->from - eye->world.translate;
 		if (off.Length() > 0.5f) {
 			a_root->local.translate += off;
-			RE::NiUpdateData data{ .time = 0.0f, .flags = RE::NiUpdateData::Flag::kDirty };
 			a_root->Update(data);
 		}
 		// Once for each strike, a moment after the cut to a new angle.

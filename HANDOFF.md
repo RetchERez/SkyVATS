@@ -184,3 +184,6 @@ Then: "slow down VATS itself, the time, so it's not fast" and "pick the best set
 - Between strikes, once the result has been seen, the recovery runs at normal speed (was 50%). The swing itself is unchanged. Measured before: about 3 s a strike, 9.2 s for three.
 - VATS no longer opens while the player is staggered.
 - F10 now runs the automatic test (src/AutoTest.cpp): 41 tests, about 10 minutes, only in the test room (main menu, console, `coc qasmoke`). It writes TEST PASS / TEST FAIL / TEST DONE lines to SkyVATS.log and saves screenshots as ScreenShotN.png in the game folder. The old 20 cuts are its last test.
+- 2026-12-26 first automatic run: test 1 passed, then the game crashed because the test deleted an enemy the game was still moving (only the test did that). Enemies are now frozen, disabled a second later, never deleted. After a crash, F10 goes on with the next test (SkyVATS-test-at.txt); all results are kept in SkyVATS-tests.txt, both in the SKSE log folder.
+- The camera correction (Cinema::Settle) never ran before: PlayerCamera::Update (50784) calls TESCamera::Update directly at +0x1A6, so it is hooked there now, not in the vtable.
+- After strikes the player's up/down look is put back (it was left on the floor). Limb symbols follow the side of the screen, not the enemy's own left and right. Hints only show buttons that do something.

@@ -69,8 +69,13 @@ namespace
 			update = vtable.write_vfunc(0x03, Update);
 			rotation = vtable.write_vfunc(0x04, Rotation);
 			translation = vtable.write_vfunc(0x05, Translation);
-			REL::Relocation<std::uintptr_t> camera{ RE::VTABLE_PlayerCamera[0] };
-			placed = camera.write_vfunc(0x02, Placed);
+			// PlayerCamera::Update calls this one directly, not through the table.
+			REL::Relocation<std::uintptr_t> place{ RELOCATION_ID(49852, 50784), 0x1A6 };
+			if (*reinterpret_cast<const std::uint8_t*>(place.address()) != 0xE8) {
+				SKSE::log::warn("the camera hook does not fit this game version; the camera may stand a little off");
+				return;
+			}
+			placed = place.write_call<5>(Placed);
 		}
 	};
 
@@ -222,7 +227,7 @@ namespace
 
 SKSEPluginLoad(const SKSE::LoadInterface* a_skse)
 {
-	SKSE::Init(a_skse, { .trampoline = true, .trampolineSize = 64 });
+	SKSE::Init(a_skse, { .trampoline = true, .trampolineSize = 128 });
 	SKSE::log::info("SkyVATS {} on game {}", SKSE::GetPluginVersion().string("."), REL::Module::get().version().string("."));
 
 	if (REL::Module::IsVR()) {

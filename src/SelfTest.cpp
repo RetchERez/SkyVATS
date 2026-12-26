@@ -24,8 +24,7 @@ namespace VATS::SelfTest
 		void Clear()
 		{
 			if (const auto actor = bandit.get()) {
-				actor->Disable();
-				actor->SetDelete(true);
+				actor->Disable();  // not deleted: the game may still be busy with it
 			}
 			bandit = {};
 			time = 0.0f;

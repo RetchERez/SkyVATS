@@ -108,6 +108,7 @@ namespace VATS::AutoTest
 		bool                     shot = false;
 		float                    healthBefore = 0.0f;
 		RE::ActorHandle          enemy;
+		std::vector<std::pair<RE::ActorHandle, float>> leaving;  // and the seconds until they go
 		std::string              text;
 		std::vector<std::string> wrong;
 		std::vector<std::string> failed;
@@ -145,13 +146,48 @@ namespace VATS::AutoTest
 			}
 		}
 
+		// Taking an enemy away while the game is still moving it crashes. So it is frozen first, taken
+		// away a moment later, and never deleted: this world is thrown away anyway.
 		void Remove()
 		{
 			if (const auto actor = enemy.get()) {
-				actor->Disable();
-				actor->SetDelete(true);
+				actor->StopCombat();
+				actor->EnableAI(false);
+				leaving.push_back({ enemy, 1.0f });
 			}
 			enemy = {};
+		}
+
+		void SendAway(float a_delta)
+		{
+			for (auto& [handle, left] : leaving) {
+				left -= a_delta;
+				if (const auto actor = left <= 0.0f ? handle.get() : nullptr) {
+					actor->Disable();
+				}
+			}
+			std::erase_if(leaving, [](const auto& a_one) { return a_one.second <= 0.0f; });
+		}
+
+		// Kept on disk, so that after a crash the next run goes on with the test after it.
+		std::filesystem::path Notes(const char* a_name)
+		{
+			const auto folder = SKSE::log::log_directory();
+			return folder ? *folder / a_name : std::filesystem::path(a_name);
+		}
+
+		void Record(const std::string& a_line)
+		{
+			SKSE::log::info("{}", a_line);
+			std::ofstream(Notes("SkyVATS-tests.txt"), std::ios::app) << a_line << '\n';
+		}
+
+		void Remember(std::size_t a_at) { std::ofstream(Notes("SkyVATS-test-at.txt")) << a_at; }
+
+		void Forget()
+		{
+			std::error_code ignored;
+			std::filesystem::remove(Notes("SkyVATS-test-at.txt"), ignored);
 		}
 
 		RE::NiPoint3 InFront(float a_distance)
@@ -216,13 +252,13 @@ namespace VATS::AutoTest
 			Session::Rig(std::nullopt);
 			passed += wrong.empty() ? 1 : 0;
 			if (wrong.empty()) {
-				SKSE::log::info("TEST PASS {}/{} {}", at + 1, kTests.size(), Now().name);
+				Record(std::format("TEST PASS {}/{} {}", at + 1, kTests.size(), Now().name));
 			} else {
 				std::string all;
 				for (const auto& what : wrong) {
 					all += (all.empty() ? "" : "; ") + what;
 				}
-				SKSE::log::warn("TEST FAIL {}/{} {}: {}", at + 1, kTests.size(), Now().name, all);
+				Record(std::format("TEST FAIL {}/{} {}: {}", at + 1, kTests.size(), Now().name, all));
 				failed.emplace_back(Now().name);
 			}
 			wrong.clear();
@@ -232,7 +268,8 @@ namespace VATS::AutoTest
 				for (const auto& name : failed) {
 					all += (all.empty() ? "" : ", ") + name;
 				}
-				SKSE::log::info("TEST DONE: {} of {} passed. Failed: {}", passed, kTests.size(), all.empty() ? "none" : all);
+				Record(std::format("TEST DONE: {} of {} passed. Failed: {}", passed, kTests.size(), all.empty() ? "none" : all));
+				Forget();
 				text = std::format("All tests finished: {} of {} passed. Quit without saving.", passed, kTests.size());
 				Cancel();
 				return;
@@ -367,6 +404,9 @@ namespace VATS::AutoTest
 			if (camera && !camera->IsInFirstPerson()) {
 				Wrong("the view did not return to first person");
 			}
+			if (const float down = RE::PlayerCharacter::GetSingleton()->data.angle.x * 57.29578f; std::abs(down) > 35.0f) {
+				Wrong(std::format("left looking {:.0f} degrees {}", std::abs(down), down > 0.0f ? "down" : "up"));
+			}
 		}
 
 		void Run(float a_delta)
@@ -390,6 +430,7 @@ namespace VATS::AutoTest
 				shot = false;
 				text = std::format("Test {} of {}: {}", at + 1, kTests.size(), Now().name);
 				SKSE::log::info("TEST START {}/{} {}", at + 1, kTests.size(), Now().name);
+				Remember(at);
 				if (Now().kind == Kind::kCuts) {
 					SelfTest::Toggle();
 					Go(Step::kCuts);
@@ -526,6 +567,7 @@ namespace VATS::AutoTest
 		if (running) {
 			SKSE::log::info("TEST stopped by hand at {} of {}", at + 1, kTests.size());
 			text = "Tests stopped";
+			Forget();
 			Cancel();
 			return;
 		}
@@ -539,11 +581,20 @@ namespace VATS::AutoTest
 		at = passed = 0;
 		wrong.clear();
 		failed.clear();
+		std::size_t crashed = 0;
+		if (std::ifstream(Notes("SkyVATS-test-at.txt")) >> crashed && crashed < kTests.size()) {
+			at = crashed + 1;
+			Record(std::format("TEST FAIL {}/{} {}: the game crashed or was closed", crashed + 1, kTests.size(), kTests[crashed].name));
+			failed.emplace_back(kTests[crashed].name);
+			if (at >= kTests.size()) {
+				at = 0;
+			}
+		}
 		if (!RE::PlayerCharacter::IsGodMode()) {
 			Command("tgm");
 			madeImmortal = RE::PlayerCharacter::IsGodMode();
 		}
-		SKSE::log::info("TEST RUN: {} tests, cannot die: {}", kTests.size(), RE::PlayerCharacter::IsGodMode());
+		Record(std::format("TEST RUN from {} of {}, cannot die: {}", at + 1, kTests.size(), RE::PlayerCharacter::IsGodMode()));
 		Go(Step::kPrepare);
 	}
 
@@ -563,6 +614,7 @@ namespace VATS::AutoTest
 
 	std::string Update(float a_realDelta)
 	{
+		SendAway(a_realDelta);
 		if (running) {
 			Run(a_realDelta);
 		}
