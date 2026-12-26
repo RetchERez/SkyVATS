@@ -5,7 +5,6 @@ namespace VATS::Sound
 {
 	enum class Cue
 	{
-		kOpen,
 		kClose,
 		kMove,
 		kAdd,

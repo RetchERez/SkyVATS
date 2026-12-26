@@ -307,6 +307,21 @@ namespace VATS::Game
 		}
 	}
 
+	void DropWeapon(RE::Actor* a_actor)
+	{
+		auto* weapon = HeldWeaponForm(a_actor);
+		if (!weapon || !weapon->GetPlayable() || !a_actor->Is3DLoaded()) {
+			return;
+		}
+		// Actor::DropObject. CommonLib's own version hands over the actor and the place for the answer
+		// in the wrong order, which crashes the game.
+		using func_t = RE::ObjectRefHandle*(RE::Actor*, RE::ObjectRefHandle*, const RE::TESBoundObject*, RE::ExtraDataList*, std::int32_t, const RE::NiPoint3*, const RE::NiPoint3*);
+		const auto*         table = *reinterpret_cast<const std::uintptr_t* const*>(a_actor);
+		RE::ObjectRefHandle dropped;
+		reinterpret_cast<func_t*>(table[0xCB])(a_actor, std::addressof(dropped), weapon, nullptr, 1, nullptr, nullptr);
+		SKSE::log::info("{:08X}: dropped {}", a_actor->GetFormID(), weapon->GetName());
+	}
+
 	bool StartAttack() { return Act(0x13005, "attackStart"); }     // ActionRightAttack
 	bool ReleaseArrow() { return Act(0x13454, "attackRelease"); }  // ActionRightRelease
 

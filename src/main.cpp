@@ -97,6 +97,26 @@ namespace
 		}
 	};
 
+	// The game makes the player see-through when it thinks its camera is close behind. While strikes
+	// are filmed the camera is ours, so the player stays solid, unless they really are invisible.
+	struct AlphaHook
+	{
+		static void thunk(RE::PlayerCharacter* a_player)
+		{
+			func(a_player);
+			if (VATS::Cinema::Current() && a_player->AsActorValueOwner()->GetActorValue(RE::ActorValue::kInvisibility) <= 0.0f) {
+				a_player->SetAlpha(1.0f);
+			}
+		}
+		static inline REL::Relocation<decltype(thunk)> func;
+
+		static void Install()
+		{
+			REL::Relocation<std::uintptr_t> vtable{ RE::VTABLE_PlayerCharacter[0] };
+			func = vtable.write_vfunc(0xE0, thunk);
+		}
+	};
+
 	struct ArrowHook
 	{
 		static void thunk(RE::ArrowProjectile* a_arrow, float a_delta)
@@ -197,6 +217,7 @@ namespace
 			HudHook::Install();
 			ArrowHook::Install();
 			CameraHook::Install();
+			AlphaHook::Install();
 			PaceHook<RE::PlayerCharacter>::Install();
 			PaceHook<RE::Character>::Install();
 			HitHook::Install();

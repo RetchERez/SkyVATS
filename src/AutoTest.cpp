@@ -25,6 +25,7 @@ namespace VATS::AutoTest
 			kMiss,      // every strike is made to miss: the enemy must not be hurt
 			kSever,     // a critical on a crippled limb
 			kFinisher,  // a killing blow outside VATS
+			kDrop,      // a crippled arm lets go of its weapon
 			kCuts       // the 20 cuts of SelfTest
 		};
 
@@ -41,16 +42,7 @@ namespace VATS::AutoTest
 		};
 
 		constexpr auto kTests = std::to_array<Test>({
-			{ "Sword on a bandit chief", kChief, 0x00012EB7, 6, 3, Limb::kRightArm },
-			{ "War axe", kChief, 0x00013790, 6, 2, Limb::kLeftArm },
-			{ "Dagger", kChief, 0x0001397E, 6, 2, Limb::kHead },
-			{ "Mace", kChief, 0x00013982, 6, 2, Limb::kRightLeg },
-			{ "Greatsword", kChief, 0x0001359D, 6, 2, Limb::kLeftLeg },
-			{ "Battleaxe", kChief, 0x00013980, 6, 2, Limb::kTorso },
-			{ "Warhammer", kChief, 0x00013981, 6, 2, Limb::kRightArm },
-			{ "Bow", kChief, 0x00013985, 6, 3, Limb::kHead },
-			{ "Misses with a sword", kChief, 0x00012EB7, 6, 2, Limb::kHead, Kind::kMiss },
-			{ "Misses with a bow", kChief, 0x00013985, 6, 2, Limb::kHead, Kind::kMiss },
+			{ "Enemy drops its weapon", kChief, kSword, 6, 0, Limb::kRightArm, Kind::kDrop },
 			{ "Critical takes an arm", 0x0003DE8A, kSword, 6, 1, Limb::kRightArm, Kind::kSever },
 			{ "Critical takes a leg", 0x0003DE8A, kSword, 6, 1, Limb::kLeftLeg, Kind::kSever },
 			{ "Critical takes a head", 0x0003DE8A, kSword, 6, 1, Limb::kHead, Kind::kSever },
@@ -82,6 +74,16 @@ namespace VATS::AutoTest
 			{ "Dragon, with a bow", 0x0001CA03, kBow, 6, 2, Limb::kRightArm, Kind::kFight, true },
 			{ "Dragon, with a sword", 0x0001CA03, kSword, 6, 2, Limb::kHead, Kind::kFight, true },
 			{ "Twenty cuts", 0, 0, 0, 0, Limb::kHead, Kind::kCuts },
+			{ "Sword on a bandit chief", kChief, 0x00012EB7, 6, 3, Limb::kRightArm },
+			{ "War axe", kChief, 0x00013790, 6, 2, Limb::kLeftArm },
+			{ "Dagger", kChief, 0x0001397E, 6, 2, Limb::kHead },
+			{ "Mace", kChief, 0x00013982, 6, 2, Limb::kRightLeg },
+			{ "Greatsword", kChief, 0x0001359D, 6, 2, Limb::kLeftLeg },
+			{ "Battleaxe", kChief, 0x00013980, 6, 2, Limb::kTorso },
+			{ "Warhammer", kChief, 0x00013981, 6, 2, Limb::kRightArm },
+			{ "Bow", kChief, 0x00013985, 6, 3, Limb::kHead },
+			{ "Misses with a sword", kChief, 0x00012EB7, 6, 2, Limb::kHead, Kind::kMiss },
+			{ "Misses with a bow", kChief, 0x00013985, 6, 2, Limb::kHead, Kind::kMiss },
 		});
 
 		enum class Step
@@ -92,6 +94,7 @@ namespace VATS::AutoTest
 			kChoose,
 			kPlay,
 			kKill,
+			kDropped,
 			kFinish,
 			kAfter,
 			kCuts
@@ -415,7 +418,7 @@ namespace VATS::AutoTest
 			since += a_delta;
 			auto*      player = RE::PlayerCharacter::GetSingleton();
 			const auto actor = enemy.get();
-			const bool needsEnemy = step == Step::kEnter || step == Step::kChoose || step == Step::kPlay || step == Step::kKill || step == Step::kFinish;
+			const bool needsEnemy = step == Step::kEnter || step == Step::kChoose || step == Step::kPlay || step == Step::kKill || step == Step::kFinish || step == Step::kDropped;
 			if (needsEnemy && !actor) {
 				Wrong("the enemy vanished");
 				Finish();
@@ -449,11 +452,21 @@ namespace VATS::AutoTest
 					CheckEnemy(actor.get());
 					Session::Rig(Now().kind != Kind::kMiss);
 					if (Now().kind == Kind::kSever) {
+						// Unhurt enemies heal their limbs at once.
+						actor->AsActorValueOwner()->DamageActorValue(RE::ActorValue::kHealth, 1.0f);
 						LimbStore::SetLeft(actor.get(), Now().first, 0.0f);
 						LimbStore::AddCritical(100.0f, 1);
 					}
 					if (!Now().still && Now().kind != Kind::kSever) {
 						actor->StartCombat(player);
+					}
+					if (Now().kind == Kind::kDrop) {
+						if (!Game::HeldWeaponForm(actor.get())) {
+							Wrong("it holds no weapon to drop");
+						}
+						Game::DropWeapon(actor.get());
+						Go(Step::kDropped);
+						return;
 					}
 					Go(Now().kind == Kind::kFinisher ? Step::kKill : Step::kEnter);
 				} else if (time > 8.0f) {
@@ -483,6 +496,7 @@ namespace VATS::AutoTest
 			case Step::kPlay:
 				if (!shot && time > 1.3f) {
 					shot = true;
+					SKSE::log::info("TEST   you are {:.2f} solid (1.00 is fully)", player->GetAlpha());
 					Photo("striking");
 				}
 				if (time > 0.5f && Session::Now().doing == Session::Doing::kNothing) {
@@ -514,6 +528,15 @@ namespace VATS::AutoTest
 						actor->SetPosition(InFront(100.0f), true);
 					}
 					Game::StartAttack();
+				}
+				break;
+			case Step::kDropped:
+				if (time > 0.7f) {
+					if (Game::HeldWeaponForm(actor.get())) {
+						Wrong("the weapon is still in its hand");
+					}
+					Photo("weapon dropped");
+					Go(Step::kAfter);
 				}
 				break;
 			case Step::kFinish:

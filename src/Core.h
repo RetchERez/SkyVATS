@@ -147,7 +147,7 @@ namespace VATS::Core
 		float        colorRed{ 190.0f };
 		float        colorGreen{ 197.0f };
 		float        colorBlue{ 206.0f };
-		float soundVolume{ 0.5f };
+		float soundVolume{ 0.0f };  // off, unless the player wants them
 		std::int32_t camera{ 2 };  // while strikes play: 0 own view, 1 third person, 2 cinematic
 		bool  vatsSkills{ true };
 		bool  testTools{ true };

@@ -12,6 +12,7 @@ namespace VATS::Game
 	Core::Weapon         Kind(const RE::TESObjectWEAP* a_weapon);
 	std::optional<Core::Limb> StruckLimb(RE::Actor* a_actor, const RE::NiPoint3& a_point, float& a_distance);  // null when nothing is near
 	RE::TESObjectWEAP*   HeldWeaponForm(RE::Actor* a_actor);
+	void DropWeapon(RE::Actor* a_actor);  // lets go of what is in the right hand
 	float                WeaponSkill(RE::Actor* a_actor, Core::Weapon a_weapon);
 	bool                 IsHumanoid(RE::Actor* a_actor);
 	Core::Anatomy        AnatomyOf(RE::Actor* a_actor);  // which limbs it has, and their bones

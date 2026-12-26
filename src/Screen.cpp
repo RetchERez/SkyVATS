@@ -464,7 +464,7 @@ namespace VATS::Screen
 		order.back() = Core::Index(a_view.selected);
 		for (const auto i : order) {
 			if (a_view.limbs[i].shown) {
-				Pointer(points[i], labels[i], labelWidth * 0.5f, labelHeight * 0.5f, i == order.back(), colorOf(i));
+				Pointer({ points[i].x, std::min(points[i].y, footTop - 10.0f) }, labels[i], labelWidth * 0.5f, labelHeight * 0.5f, i == order.back(), colorOf(i));
 			}
 		}
 		for (const auto i : order) {
@@ -572,7 +572,7 @@ namespace VATS::Screen
 		clip.SetMember("_alpha", 100.0);
 		const auto  frame = a_movie->GetVisibleFrameRect();
 		const float middle = (frame.left + frame.right) * 0.5f;
-		SetText(kTitle, std::format("<p align='center'>{}</p>", Styled(Escape(a_text), ink.bright, 20.0f)), middle - 400.0f, frame.top + 66.0f, 800.0f, 36.0f * GetSettings().textSize);
+		SetText(kTitle, std::format("<p align='center'>{}</p>", Styled(Escape(a_text), ink.bright, 20.0f)), middle - 400.0f, frame.top + 112.0f, 800.0f, 36.0f * GetSettings().textSize);
 	}
 
 	void Hide()

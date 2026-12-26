@@ -79,9 +79,8 @@ namespace VATS::LimbStore
 			if (a_limb == Core::Limb::kHead) {
 				a_actor->Stagger(1.0f, RE::PlayerCharacter::GetSingleton());
 			} else if (a_limb == Core::Limb::kRightArm) {
-				auto* weapon = Game::HeldWeaponForm(a_actor);
-				if (weapon && weapon->GetPlayable() && std::rand() % 100 < 30) {
-					a_actor->DropObject(weapon, nullptr, 1);
+				if (std::rand() % 100 < 30) {
+					Game::DropWeapon(a_actor);
 				}
 			} else if (a_limb == Core::Limb::kLeftArm) {
 				auto* object = a_actor->GetEquippedObject(true);

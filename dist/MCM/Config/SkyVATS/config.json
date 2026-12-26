@@ -246,7 +246,7 @@
           "id": "fSoundVolume:Screen",
           "type": "slider",
           "text": "Sound volume",
-          "help": "Volume of the VATS sounds. 0 is silent.",
+          "help": "Small sounds when you choose limbs and add strikes. Off (0) by default.",
           "valueOptions": {
             "min": 0,
             "max": 1,

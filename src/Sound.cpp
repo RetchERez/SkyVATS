@@ -77,7 +77,6 @@ namespace VATS::Sound
 	{
 		::PlaySoundW(nullptr, nullptr, 0);  // nothing may still be reading the old ones
 		const auto set = [](Cue a_cue, std::initializer_list<Tone> a_tones) { sounds[static_cast<std::size_t>(a_cue)] = Make(a_tones); };
-		set(Cue::kOpen, { { 0.0f, 0.45f, 180.0f, 720.0f, 0.35f }, { 0.12f, 0.5f, 90.0f, 60.0f, 0.4f } });
 		set(Cue::kClose, { { 0.0f, 0.35f, 620.0f, 160.0f, 0.35f } });
 		set(Cue::kMove, { { 0.0f, 0.05f, 1250.0f, 1250.0f, 0.25f } });
 		set(Cue::kAdd, { { 0.0f, 0.07f, 880.0f, 880.0f, 0.35f }, { 0.07f, 0.12f, 1320.0f, 1320.0f, 0.35f } });

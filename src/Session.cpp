@@ -370,7 +370,6 @@ namespace VATS::Session
 			}
 			SKSE::log::info("VATS opens: {} enemies, weapon type {}, first person {}", enemies.size(), static_cast<int>(weapon),
 				RE::PlayerCamera::GetSingleton()->IsInFirstPerson());
-			Sound::Play(Sound::Cue::kOpen);
 		}
 
 		float Skill() { return Game::WeaponSkill(Player(), Game::HeldWeapon(Player())); }
@@ -899,7 +898,6 @@ namespace VATS::Session
 					finisher.time = 0.0f;
 					selected = finisher.limb;
 					Input::Capture(true);
-					Sound::Play(Sound::Cue::kOpen);
 				} else if (finisher.time > 0.5f) {
 					Stop("the enemy survived");
 				}
