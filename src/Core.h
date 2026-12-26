@@ -356,14 +356,18 @@ namespace VATS::Core
 		bool   sprinting{ false };
 	};
 
+	// You strike from arm's length and can pay for only a few strikes, so a blade misses less than a bow.
+	inline constexpr float kMeleeBonus = 20.0f;
+
 	// Whole percent, because that is what the screen shows and what the roll uses.
 	inline int HitChance(Limb a_limb, const Shot& a_shot, float a_max)
 	{
 		if (a_shot.visibility <= 0.0f || a_shot.weapon == Weapon::kNone) {
 			return 0;
 		}
-		const float range = Info(a_shot.weapon).ranged ? 1.0f - 0.7f * std::clamp((a_shot.metres - 10.0f) / 50.0f, 0.0f, 1.0f) : 1.0f;
-		const float chance = (Info(a_limb).baseChance + 0.4f * std::clamp(a_shot.skill, 0.0f, 100.0f)) * range *
+		const bool  ranged = Info(a_shot.weapon).ranged;
+		const float range = ranged ? 1.0f - 0.7f * std::clamp((a_shot.metres - 10.0f) / 50.0f, 0.0f, 1.0f) : 1.0f;
+		const float chance = (Info(a_limb).baseChance + (ranged ? 0.0f : kMeleeBonus) + 0.4f * std::clamp(a_shot.skill, 0.0f, 100.0f)) * range *
 		                     std::min(a_shot.visibility, 1.0f) * (a_shot.sprinting ? 0.8f : 1.0f);
 		return static_cast<int>(std::lround(std::clamp(chance, 5.0f, a_max)));
 	}

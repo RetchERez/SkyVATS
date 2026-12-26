@@ -48,8 +48,10 @@ static void Odds()
 	CHECK(HitChance(Limb::kTorso, { Weapon::kBow, 100.0f, 5.0f }, 60.0f) == 60);
 	CHECK(HitChance(Limb::kTorso, { Weapon::kNone, 100.0f, 5.0f }, 95.0f) == 0);
 	// Range does not matter for melee, and sprinting costs a fifth.
-	CHECK(HitChance(Limb::kHead, { Weapon::kSword, 50.0f, 60.0f }, 95.0f) == 60);
-	CHECK(HitChance(Limb::kHead, { Weapon::kSword, 50.0f, 1.0f, 1.0f, true }, 95.0f) == 48);
+	CHECK(HitChance(Limb::kHead, { Weapon::kSword, 50.0f, 60.0f }, 95.0f) == 80);
+	CHECK(HitChance(Limb::kLeftArm, { Weapon::kWarAxe, 20.0f, 1.0f }, 95.0f) == 83);
+	CHECK(HitChance(Limb::kTorso, { Weapon::kWarAxe, 20.0f, 1.0f }, 95.0f) == 95);
+	CHECK(HitChance(Limb::kHead, { Weapon::kSword, 50.0f, 1.0f, 1.0f, true }, 95.0f) == 64);
 
 	for (int chance : { 0, 5, 50, 95, 100 }) {
 		int hits = 0;

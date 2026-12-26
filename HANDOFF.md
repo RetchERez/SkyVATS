@@ -174,3 +174,4 @@ Then: "slow down VATS itself, the time, so it's not fast" and "pick the best set
 - /d1trimfile and /PDBALTPATH keep this PC's folders out of the dll. The .pdb still has them: test zip only.
 - `python tools/package.py` checks and makes both zips: `-test` (F10 on, with .pdb) and the release one (F10 off).
 - When publishing without GitHub, GPL-3.0 still needs the source offered with the file.
+- Melee hit chance +20 points (owner: "whatever is best and balanced for Skyrim"). At skill 20: head 68, arms 83, legs 88, torso 95. Bows unchanged. Perks, creature cuts and sounds stay as they are for 1.0.

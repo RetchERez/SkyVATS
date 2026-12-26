@@ -100,14 +100,15 @@ The [UESP console page](https://en.uesp.net/wiki/Skyrim:Console) reportedly warn
 ### Hit chance
 
 ```latex
-\text{Chance} = (\text{Limb base} + 0.4 \times \text{Weapon skill}) \times \text{Range} \times \text{Visibility} \times \text{Movement}
+\text{Chance} = (\text{Limb base} + \text{Melee bonus} + 0.4 \times \text{Weapon skill}) \times \text{Range} \times \text{Visibility} \times \text{Movement}
 ```
 
 The result is kept between 5% and 95%, unless the limb is fully hidden.
 
 | Part of the formula | Value |
 | --- | --- |
-| Limb base | Torso 70, legs 55, arms 50, head 40 |
+| Limb base | Torso 70, legs 60, arms 55, head 40 |
+| Melee bonus | 20 for blades and blunt weapons, 0 for bows and crossbows |
 | Weapon skill | Archery, One-Handed or Two-Handed, 0 to 100 |
 | Range | 1.0 up to 10 m, falling evenly to 0.3 at 60 m; always 1.0 for melee |
 | Visibility | Share of the limb not behind cover, 0 to 1 |
