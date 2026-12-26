@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Bodies.h"
 #include "Core.h"
 
 // Small questions about the game world, with no state of their own.
@@ -13,6 +14,8 @@ namespace VATS::Game
 	RE::TESObjectWEAP*   HeldWeaponForm(RE::Actor* a_actor);
 	float                WeaponSkill(RE::Actor* a_actor, Core::Weapon a_weapon);
 	bool                 IsHumanoid(RE::Actor* a_actor);
+	Core::Anatomy        AnatomyOf(RE::Actor* a_actor);  // which limbs it has, and their bones
+	std::string_view     LimbName(RE::Actor* a_actor, Core::Limb a_limb);
 	bool                 IsBoss(RE::Actor* a_actor);
 	bool                 IsCuttable(RE::Actor* a_actor);  // adult humanoid that is not essential
 	RE::NiPoint3         Eye(RE::Actor* a_actor);

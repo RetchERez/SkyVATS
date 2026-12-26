@@ -76,6 +76,8 @@ namespace VATS::Session
 		// A hit is worth a closer, slower look.
 		constexpr float kImpactSpeed = 0.15f;
 		constexpr float kImpactTime = 1.2f;
+		// Once a strike has been seen, lowering the weapon for the next one is no longer slowed.
+		constexpr float kRecoverSpeed = 1.0f;
 
 		std::recursive_mutex lock;
 		State                state = State::kIdle;
@@ -143,6 +145,8 @@ namespace VATS::Session
 		std::vector<LimbHurt> hurt;
 
 		RE::PlayerCharacter* Player() { return RE::PlayerCharacter::GetSingleton(); }
+
+		std::string_view NameOn(RE::FormID a_target, Limb a_limb) { return Game::LimbName(RE::TESForm::LookupByID<RE::Actor>(a_target), a_limb); }
 
 		void Say(std::string a_text)
 		{
@@ -231,11 +235,11 @@ namespace VATS::Session
 				chances = {};
 				return;
 			}
-			const bool humanoid = Game::IsHumanoid(target.get());
+			const auto anatomy = Game::AnatomyOf(target.get());
 			Core::Shot shot{ weapon, Game::WeaponSkill(player, weapon), Range(target.get()) / Game::kUnitsPerMetre, 1.0f, target->AsActorState()->IsSprinting() };
 			for (std::size_t i = 0; i < Core::kLimbCount; ++i) {
 				const auto limb = static_cast<Limb>(i);
-				const bool there = limb == Limb::kTorso || (humanoid && !Slicing::IsCut(target.get(), limb));
+				const bool there = limb == Limb::kTorso || (anatomy.Has(limb) && !Slicing::IsCut(target.get(), limb));
 				visibility[i] = there ? Game::Visibility(player, target.get(), limb) : 0.0f;
 				shot.visibility = InRange(target.get(), weapon) ? visibility[i] : 0.0f;
 				chances[i] = Core::HitChance(limb, shot, GetSettings().maxChance);
@@ -312,6 +316,10 @@ namespace VATS::Session
 				return;
 			}
 			if (!CouldEnter()) {
+				return;
+			}
+			if (player->AsActorState()->IsStaggered()) {
+				Say("You are off balance");
 				return;
 			}
 			FindEnemies(weapon);
@@ -402,7 +410,7 @@ namespace VATS::Session
 			case Core::Queue::Add::kOk:
 				criticalArmed = false;
 				status.clear();
-				SKSE::log::info("queued strike {}: {} {}%{}", queue.Size(), Core::Info(selected).name, plan.chance, plan.critical ? " critical" : "");
+				SKSE::log::info("queued strike {}: {} {}%{}", queue.Size(), Game::LimbName(target.get(), selected), plan.chance, plan.critical ? " critical" : "");
 				Sound::Play(plan.critical ? Sound::Cue::kCritical : Sound::Cue::kAdd);
 				break;
 			case Core::Queue::Add::kFull:
@@ -465,9 +473,9 @@ namespace VATS::Session
 				strike.hits = plan->critical || Core::RollHits(plan->chance, roll);
 				player->AsActorValueOwner()->DamageActorValue(RE::ActorValue::kStamina, plan->cost);
 				SetPhase(Core::Info(weapon).ranged ? Phase::kTurn : Phase::kStep);
-				status = std::format("{} - {}%{}", Core::Info(plan->limb).name, plan->chance, plan->critical ? " critical" : "");
+				status = std::format("{} - {}%{}", NameOn(plan->target, plan->limb), plan->chance, plan->critical ? " critical" : "");
 				Pace::Begin();
-				SKSE::log::info("strike at {:08X} {}: chance {}, roll {}, {}{}", plan->target, Core::Info(plan->limb).name, plan->chance, roll,
+				SKSE::log::info("strike at {:08X} {}: chance {}, roll {}, {}{}", plan->target, NameOn(plan->target, plan->limb), plan->chance, roll,
 					strike.hits ? "hit" : "miss", plan->critical ? ", critical" : "");
 				return;
 			}
@@ -484,7 +492,7 @@ namespace VATS::Session
 			plays.clear();
 			landed = 0;
 			for (const auto& plan : queue.Strikes()) {
-				plays.push_back({ plan.target, std::format("{} {}%{}", Core::Info(plan.limb).name, plan.chance, plan.critical ? " critical" : ""), {} });
+				plays.push_back({ plan.target, std::format("{} {}%{}", NameOn(plan.target, plan.limb), plan.chance, plan.critical ? " critical" : ""), {} });
 			}
 			state = State::kPlaying;
 			WatchFromOutside();
@@ -713,11 +721,17 @@ namespace VATS::Session
 			}
 		}
 
+		// Seconds to look at what a strike did. Longer on the last one.
+		float LookTime() { return queue.Size() == 0 ? (strike.heavy ? 2.6f : 1.6f) : strike.heavy ? 1.5f : strike.struck ? 0.8f : 0.3f; }
+
 		float PlaybackSpeed()
 		{
 			const auto& settings = GetSettings();
 			if (strike.phase == Phase::kAfter && strike.heavy && strike.time < kImpactTime) {
 				return kImpactSpeed;
+			}
+			if (strike.phase == Phase::kAfter && queue.Size() > 0 && strike.time >= LookTime()) {
+				return std::max(kRecoverSpeed, Core::Info(strike.weapon).ranged ? 0.0f : settings.meleeSpeed);
 			}
 			if (!Core::Info(strike.weapon).ranged) {
 				return settings.meleeSpeed;
@@ -755,22 +769,24 @@ namespace VATS::Session
 			}
 			auto play = std::ranges::find_if(plays, [](const Play& a_play) { return a_play.result.empty(); });
 			auto limb = strike.plan.limb;
+			auto on = strike.plan.target;
 			if (!alreadyOut) {
 				strike.plan.critical = true;
 				strike.plan.chance = 100;
 				strike.hits = true;
-				status = std::format("{} - critical", Core::Info(limb).name);
+				status = std::format("{} - critical", NameOn(on, limb));
 			} else {
 				const auto next = std::ranges::find_if(queue.Strikes(), [](const Core::Strike& a_plan) { return !a_plan.critical; });
 				limb = next->limb;
+				on = next->target;
 				// The queue is the tail of the list on the screen.
 				play = plays.end() - (queue.Strikes().end() - next);
 				queue.MakeNextCritical();
 			}
 			if (play != plays.end()) {
-				play->text = std::format("{} 100% critical", Core::Info(limb).name);
+				play->text = std::format("{} 100% critical", NameOn(on, limb));
 			}
-			SKSE::log::info("critical called for the {} strike: {}", alreadyOut ? "next" : "current", Core::Info(limb).name);
+			SKSE::log::info("critical called for the {} strike: {}", alreadyOut ? "next" : "current", NameOn(on, limb));
 			Sound::Play(Sound::Cue::kCritical);
 		}
 
@@ -817,8 +833,7 @@ namespace VATS::Session
 			const auto target = strike.target.get();
 			if (strike.phase == Phase::kAfter) {
 				const bool ready = player->AsActorState()->GetAttackState() == RE::ATTACK_STATE_ENUM::kNone;
-				// Stay a little longer on the last one, to see what it did.
-				if ((strike.time >= (queue.Size() == 0 ? (strike.heavy ? 2.6f : 1.6f) : strike.heavy ? 1.5f : strike.struck ? 0.8f : 0.3f) && ready) || strike.game > 2.5f) {
+				if ((strike.time >= LookTime() && ready) || strike.game > 2.5f) {
 					NextStrike();
 				}
 				return;
@@ -895,12 +910,13 @@ namespace VATS::Session
 		void PlaceLimbs(Screen::View& a_view, RE::Actor* a_target)
 		{
 			const auto torso = Game::OnScreen(Game::LimbPosition(a_target, Limb::kTorso));
-			const bool humanoid = Game::IsHumanoid(a_target);
+			const auto anatomy = Game::AnatomyOf(a_target);
+			a_view.body = anatomy.body;
 			const auto left = LimbStore::Left(a_target);
 			for (std::size_t i = 0; i < Core::kLimbCount; ++i) {
 				auto&      limb = a_view.limbs[i];
 				const auto point = Game::OnScreen(Game::LimbPosition(a_target, static_cast<Limb>(i)));
-				limb.shown = torso && point && (humanoid || static_cast<Limb>(i) == Limb::kTorso);
+				limb.shown = torso && point && (anatomy.Has(static_cast<Limb>(i)) || static_cast<Limb>(i) == Limb::kTorso);
 				limb.point = point.value_or(torso.value_or(Core::Point{ 0.5f, 0.5f }));
 				limb.left = left[i];
 				limb.crippled = left[i] <= 0.0f;
@@ -944,7 +960,7 @@ namespace VATS::Session
 				view.armor = static_cast<int>(std::lround(Game::ArmorRating(target.get())));
 				view.armorStops = static_cast<int>(std::lround(Game::ArmorStops(target.get())));
 				for (const auto& plan : queue.Strikes()) {
-					view.queue.push_back(std::format("{} {}%{}", Core::Info(plan.limb).name, plan.chance, plan.critical ? " critical" : ""));
+					view.queue.push_back(std::format("{} {}%{}", NameOn(plan.target, plan.limb), plan.chance, plan.critical ? " critical" : ""));
 				}
 				view.hints = std::string(Input::UsingGamepad() ? "[Left stick] Limb     " : "[Mouse, W/S] Limb     ") + Hint(settings.keyAdd, settings.padAdd, "Add strike") +
 				             Hint(settings.keyUndo, settings.padUndo, "Undo") + Hint(settings.keyCritical, settings.padCritical, "Critical") +
@@ -1041,12 +1057,12 @@ namespace VATS::Session
 			hit.limbLeft = LimbStore::Left(a_target)[Core::Index(*limb)];
 			hit.essential = a_target->IsEssential();
 			const auto out = Core::Resolve(hit, settings);
-			SKSE::log::info("normal hit {}: {:.1f} damage, {:.0f} units away, limb {:.2f} -> {:.2f}", Core::Info(*limb).name, hit.damage, away, hit.limbLeft, out.limbLeft);
+			SKSE::log::info("normal hit {}: {:.1f} damage, {:.0f} units away, limb {:.2f} -> {:.2f}", Game::LimbName(a_target, *limb), hit.damage, away, hit.limbLeft, out.limbLeft);
 			// The hit itself keeps the damage the game gave it.
 			if (hit.damage < hit.health && out.limbLeft < hit.limbLeft) {
 				hurt.push_back({ a_target->GetHandle(), *limb, out.limbLeft });
 				if (out.cripples) {
-					Say(std::format("{} crippled", Core::Info(*limb).name));
+					Say(std::format("{} crippled", Game::LimbName(a_target, *limb)));
 				}
 			}
 		}
@@ -1279,7 +1295,7 @@ namespace VATS::Session
 			LimbStore::AddCritical(Core::CriticalPerHit(Game::WeaponSkill(Player(), strike.weapon), settings.criticalFill), Core::StoredCriticals(SkillForExtras()));
 		}
 		strike.heavy = out.kills || out.sever || out.cuts || out.cripples || strike.plan.critical;
-		const std::string name(Core::Info(limb).name);
+		const std::string name(Game::LimbName(a_target, limb));
 		status = out.sever ? name + " severed" : out.cuts ? name + " cut off" : out.kills ? "Killed" : out.cripples ? name + " crippled" : name + " hit";
 		if ((out.kills || out.sever) && std::uniform_int_distribution<int>{ 0, 99 }(dice) < Core::SecondWindChance(SkillForExtras())) {
 			auto*       values = Player()->AsActorValueOwner();

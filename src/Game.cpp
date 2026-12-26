@@ -71,6 +71,37 @@ namespace VATS::Game
 		return true;
 	}
 
+	Core::Anatomy AnatomyOf(RE::Actor* a_actor)
+	{
+		// Looking up a hundred bone names is too slow for every frame, so each body is remembered.
+		struct Known
+		{
+			const void*   body;
+			Core::Anatomy anatomy;
+		};
+		static std::mutex                            lock;
+		static std::unordered_map<RE::FormID, Known> known;
+
+		const void* body = a_actor ? a_actor->Get3D(false) : nullptr;
+		if (!body) {
+			return {};
+		}
+		std::scoped_lock guard(lock);
+		if (const auto it = known.find(a_actor->GetFormID()); it != known.end() && it->second.body == body) {
+			return it->second.anatomy;
+		}
+		if (known.size() > 200) {
+			known.clear();
+		}
+		const auto anatomy = Core::AnatomyOf([&](const char* a_bone) { return a_actor->GetNodeByName(a_bone) != nullptr; });
+		known[a_actor->GetFormID()] = { body, anatomy };
+		SKSE::log::info("{} ({:08X}): body type {}, {} limbs", a_actor->GetName(), a_actor->GetFormID(), static_cast<int>(anatomy.body),
+			std::ranges::count_if(anatomy.parts, [](const auto* a_part) { return a_part != nullptr; }));
+		return anatomy;
+	}
+
+	std::string_view LimbName(RE::Actor* a_actor, Core::Limb a_limb) { return Core::LimbName(AnatomyOf(a_actor).body, a_limb); }
+
 	bool IsBoss(RE::Actor* a_actor)
 	{
 		const auto* extra = a_actor->extraList.GetByType<RE::ExtraLocationRefType>();
@@ -103,12 +134,16 @@ namespace VATS::Game
 
 	std::optional<Core::Limb> StruckLimb(RE::Actor* a_actor, const RE::NiPoint3& a_point, float& a_distance)
 	{
-		constexpr float           kNear = 45.0f;
+		const auto                anatomy = AnatomyOf(a_actor);
+		const float               kNear = anatomy.body == Core::Body::kPerson ? 45.0f : 90.0f;  // creatures are thicker
 		std::optional<Core::Limb> best;
 		a_distance = kNear;
 		for (std::size_t i = 0; i < Core::kLimbCount; ++i) {
 			std::optional<RE::NiPoint3> before;
-			for (const auto* name : Core::kLimbs[i].aimNodes) {
+			if (!anatomy.parts[i]) {
+				continue;
+			}
+			for (const auto* name : anatomy.parts[i]->bones) {
 				const auto* node = name ? a_actor->GetNodeByName(name) : nullptr;
 				if (!node) {
 					continue;
@@ -128,7 +163,9 @@ namespace VATS::Game
 
 	RE::NiPoint3 LimbPosition(RE::Actor* a_actor, Core::Limb a_limb)
 	{
-		if (const auto* node = a_actor->GetNodeByName(Core::Info(a_limb).aimNodes[0])) {
+		const auto  anatomy = AnatomyOf(a_actor);
+		const auto* part = anatomy.parts[Core::Index(a_limb)];
+		if (const auto* node = part ? a_actor->GetNodeByName(part->bones[0]) : nullptr) {
 			return node->world.translate;
 		}
 		return a_actor->GetPosition() + RE::NiPoint3{ 0.0f, 0.0f, 0.5f * a_actor->GetHeight() };
@@ -161,9 +198,12 @@ namespace VATS::Game
 		const auto from = Eye(a_viewer);
 		const auto isOpen = [&](const RE::NiPoint3& a_to) { return ClearLine(from, a_to, a_viewer, a_target); };
 
+		const auto  anatomy = AnatomyOf(a_target);
+		const auto* part = anatomy.parts[Core::Index(a_limb)];
+
 		int points = 0;
 		int open = 0;
-		for (const auto* name : Core::Info(a_limb).aimNodes) {
+		for (const auto* name : part ? part->bones : Core::Bones{}) {
 			const auto* node = name ? a_target->GetNodeByName(name) : nullptr;
 			if (node) {
 				++points;

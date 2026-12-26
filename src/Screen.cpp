@@ -184,35 +184,34 @@ namespace VATS::Screen
 			bool                 mirrored;  // the other half is the same
 		};
 
-		const Symbol& SymbolFor(Core::Limb a_limb)
+		// The same four for every enemy, whatever it is.
+		const Symbol& HeadSymbol()
 		{
-			static const Symbol helmet{
-				{ { { 12, 3 }, { 8.5f, 4.5f }, { 6, 7.5f }, { 5, 12 }, { 5, 20 }, { 8.5f, 23 }, { 12, 23 } },
-					{ { 5.5f, 11.5f }, { 2, 10 }, { 0.3f, 6 }, { 1.4f, 1 }, { 3, 5 }, { 6.6f, 7.5f } } },
-				{ { { 7, 12.5f }, { 10.8f, 13.6f }, { 10.8f, 15.8f }, { 7.6f, 15 } }, { { 8.6f, 18 }, { 11, 18 }, { 11, 23 }, { 9.6f, 23 } } }, true
-			};
-			static const Symbol cuirass{
-				{ { { 12, 5 }, { 9, 4 }, { 6, 2 }, { 1.5f, 5 }, { 2.5f, 10 }, { 5.5f, 10 }, { 6, 15 }, { 4.5f, 22 }, { 12, 23.5f } } },
-				{ { { 11.4f, 8 }, { 12, 8 }, { 12, 15 }, { 11.4f, 15 } }, { { 6, 16 }, { 12, 16 }, { 12, 17.4f }, { 5.7f, 17.4f } } }, true
-			};
-			static const Symbol gauntlet{
-				{ { { 6, 21.5f }, { 8.3f, 22 }, { 8.3f, 16 }, { 6, 16 } }, { { 8.9f, 23 }, { 11.2f, 23 }, { 11.2f, 16 }, { 8.9f, 16 } },
-					{ { 11.8f, 23 }, { 14.1f, 23 }, { 14.1f, 16 }, { 11.8f, 16 } }, { { 14.7f, 22 }, { 17, 21.5f }, { 17, 16 }, { 14.7f, 16 } },
-					{ { 6, 15.4f }, { 17, 15.4f }, { 16.5f, 10.4f }, { 6.5f, 10.4f } }, { { 17.5f, 15.4f }, { 20.4f, 18.6f }, { 21.8f, 17 }, { 17, 11.2f } },
-					{ { 6.3f, 9.4f }, { 16.7f, 9.4f }, { 19, 2 }, { 4, 2 } } },
-				{}, false
-			};
-			static const Symbol boot{
-				{ { { 6.5f, 1 }, { 15, 1 }, { 14.4f, 13 }, { 17, 16 }, { 22, 18.4f }, { 22.8f, 23 }, { 5.6f, 23 }, { 6.6f, 13 } } },
-				{ { { 6.5f, 4.6f }, { 15, 4.6f }, { 15, 5.8f }, { 6.5f, 5.8f } }, { { 5.4f, 20 }, { 23, 20 }, { 23, 21 }, { 5.4f, 21 } } }, false
-			};
-			switch (a_limb) {
-			case Core::Limb::kHead: return helmet;
-			case Core::Limb::kTorso: return cuirass;
-			case Core::Limb::kRightArm:
-			case Core::Limb::kLeftArm: return gauntlet;
-			default: return boot;
-			}
+			static const Symbol out{ { { { 12, 1 }, { 8.6f, 2 }, { 6.4f, 5 }, { 6.2f, 9.5f }, { 7.4f, 13.5f }, { 9.4f, 16.4f }, { 9.4f, 18.4f }, { 4, 20.6f }, { 2.6f, 23.5f }, { 12, 23.5f } } }, {}, true };
+			return out;
+		}
+
+		const Symbol& TorsoSymbol()
+		{
+			static const Symbol out{ { { { 12, 3.6f }, { 9.6f, 1.6f }, { 8.8f, 3.6f }, { 3.4f, 5.4f }, { 1.6f, 9 }, { 3, 13.4f }, { 5.6f, 11.4f }, { 6.6f, 16 }, { 5.8f, 23.5f }, { 12, 23.5f } } },
+				{ { { 11.5f, 8 }, { 12, 8 }, { 12, 20.5f }, { 11.5f, 20.5f } }, { { 7.6f, 11.6f }, { 12, 12.6f }, { 12, 13.6f }, { 7.8f, 12.6f } } }, true };
+			return out;
+		}
+
+		const Symbol& ArmSymbol()
+		{
+			static const Symbol out{ { { { 7.6f, 1.6f }, { 10, 0.4f }, { 13, 0.6f }, { 14.8f, 2.4f }, { 14, 10.6f }, { 8, 10.6f } }, { { 7.2f, 11.6f }, { 14.8f, 11.6f }, { 15.3f, 17 }, { 6.6f, 17 } },
+				{ { 6.6f, 17.6f }, { 8.4f, 17.6f }, { 8.4f, 22.4f }, { 6.9f, 22 } }, { { 8.9f, 17.6f }, { 10.7f, 17.6f }, { 10.7f, 23.6f }, { 8.9f, 23.6f } },
+				{ { 11.2f, 17.6f }, { 13, 17.6f }, { 13, 23.6f }, { 11.2f, 23.6f } }, { { 13.5f, 17.6f }, { 15.3f, 17.6f }, { 15, 22 }, { 13.5f, 22.4f } },
+				{ { 15.8f, 12.4f }, { 19.6f, 17 }, { 18.4f, 18.8f }, { 15.9f, 16.4f } } }, {}, false };
+			return out;
+		}
+
+		const Symbol& LegSymbol()
+		{
+			static const Symbol out{ { { { 6.2f, 0.8f }, { 15, 0.8f }, { 14.6f, 6 }, { 13, 10.6f }, { 8, 10.6f } }, { { 8, 11.8f }, { 13, 11.8f }, { 13.6f, 14.6f }, { 12.2f, 18.6f }, { 8.6f, 18.6f } },
+				{ { 8.4f, 19.8f }, { 12.4f, 19.8f }, { 19.4f, 22 }, { 19.4f, 23.6f }, { 8, 23.6f } } }, {}, false };
+			return out;
 		}
 
 		void DrawSymbol(const Symbol& symbol, bool flip, float a_x, float a_y, float a_size, int a_color)
@@ -238,10 +237,19 @@ namespace VATS::Screen
 			}
 		}
 
-		void DrawLimb(Core::Limb a_limb, float a_x, float a_y, float a_size, int a_color)
+		void DrawLimb(Core::Body a_body, Core::Limb a_limb, float a_x, float a_y, float a_size, int a_color)
 		{
+			using Core::Limb;
+			const bool arm = a_limb == Limb::kRightArm || a_limb == Limb::kLeftArm;
+			const bool right = a_limb == Limb::kRightArm || a_limb == Limb::kRightLeg;
 			// The enemy faces us, so its right side is on our left. Thumbs point in to the body, toes point out.
-			DrawSymbol(SymbolFor(a_limb), a_limb == Core::Limb::kLeftArm || a_limb == Core::Limb::kRightLeg, a_x, a_y, a_size, a_color);
+			if (a_limb == Limb::kHead || a_limb == Limb::kTorso) {
+				DrawSymbol(a_limb == Limb::kHead ? HeadSymbol() : TorsoSymbol(), false, a_x, a_y, a_size, a_color);
+			} else if (arm && a_body != Core::Body::kBeast) {
+				DrawSymbol(ArmSymbol(), !right, a_x, a_y, a_size, a_color);
+			} else {
+				DrawSymbol(LegSymbol(), right, a_x, a_y, a_size, a_color);
+			}
 		}
 
 		void DrawShield(float a_x, float a_y, float a_size, int a_color)
@@ -483,12 +491,12 @@ namespace VATS::Screen
 			}
 
 			const float symbol = 27.0f * scale;
-			DrawLimb(static_cast<Core::Limb>(i), x + 8.0f * scale, y + 6.0f * scale, symbol, color);
-			std::string head = a_view.showChances ? limb.usable ? std::format("{}%", limb.chance) : std::string("--") : std::string(Core::kLimbs[i].name);
+			DrawLimb(a_view.body, static_cast<Core::Limb>(i), x + 8.0f * scale, y + 6.0f * scale, symbol, color);
+			std::string head = a_view.showChances ? limb.usable ? std::format("{}%", limb.chance) : std::string("--") : std::string(Core::LimbName(a_view.body, static_cast<Core::Limb>(i)));
 			if (limb.queued > 0) {
 				head += std::format("  x{}", limb.queued);
 			}
-			const std::string below = a_view.showChances ? std::string(Core::kLimbs[i].name) : std::string{};
+			const std::string below = a_view.showChances ? std::string(Core::LimbName(a_view.body, static_cast<Core::Limb>(i))) : std::string{};
 			SetText(kFirstLimb + i, std::format("<p align='center'>{}<br>{}</p>", Styled(head, color, 18.0f), Styled(below, color, 11.0f)),
 				x + symbol + 8.0f * scale, y - 3.0f + 2.0f * scale, labelWidth - symbol - 10.0f * scale, labelHeight + 6.0f);
 		}

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Bodies.h"
 #include "Core.h"
 
 // Draws the targeting screen inside the game's own HUD.
@@ -24,6 +25,7 @@ namespace VATS::Screen
 		std::string              hints;
 		std::vector<std::string> queue;
 		Core::PerLimb<LimbView>  limbs;
+		Core::Body               body{ Core::Body::kPerson };  // decides what the limbs are called
 		Core::Limb               selected{ Core::Limb::kTorso };
 		bool                     showChances{ true };
 		bool                     showMeters{ true };

@@ -1,3 +1,4 @@
+#include "Bodies.h"
 #include "Core.h"
 
 #include <iostream>
@@ -159,6 +160,24 @@ static void Weaknesses()
 	lost[Index(Limb::kRightArm)] = lost[Index(Limb::kLeftArm)] = lost[Index(Limb::kHead)] = true;
 	const auto all = WeaknessFrom(lost);
 	CHECK(all.weaponDamage == 0.5f && all.attackSpeed == 0.75f && all.noBlock);
+	const auto beast = WeaknessFrom(lost, false);
+	CHECK(beast.weaponDamage == 0.5f && !beast.noBlock && beast.moveSpeed == 60.0f);
+
+	// A human must be found by exactly the bones it always was.
+	std::set<std::string> human;
+	for (const auto& limb : kLimbs) {
+		human.insert(limb.aimNodes[0]);
+	}
+	const auto person = AnatomyOf([&](const char* a_bone) { return human.contains(a_bone); });
+	CHECK(person.body == Body::kPerson);
+	for (std::size_t i = 0; i < kLimbCount; ++i) {
+		CHECK(person.parts[i] && std::string_view(person.parts[i]->bones[0]) == kLimbs[i].aimNodes[0]);
+		CHECK(LimbName(person.body, static_cast<Limb>(i)) == kLimbs[i].name);
+	}
+	const std::set<std::string> wolf{ "Canine_Head", "Canine_Ribcage", "Canine_RFrontLeg2", "Canine_LFrontLeg2", "Canine_RBackLeg2", "Canine_LBackLeg2" };
+	const auto                  canine = AnatomyOf([&](const char* a_bone) { return wolf.contains(a_bone); });
+	CHECK(canine.body == Body::kBeast && canine.Has(Limb::kLeftLeg) && LimbName(canine.body, Limb::kRightArm) == "Front right leg");
+	CHECK(!AnatomyOf([](const char*) { return false; }).Has(Limb::kTorso));
 }
 
 static void Choosing()

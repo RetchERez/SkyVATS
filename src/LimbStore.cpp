@@ -46,7 +46,7 @@ namespace VATS::LimbStore
 			for (std::size_t i = 0; i < crippled.size(); ++i) {
 				crippled[i] = a_entry.left[i] <= 0.0f;
 			}
-			const auto weakness = Core::WeaknessFrom(crippled);
+			const auto weakness = Core::WeaknessFrom(crippled, Game::AnatomyOf(a_actor).body == Core::Body::kPerson);
 			auto*      values = a_actor->AsActorValueOwner();
 
 			const float before = a_entry.speedChange;
@@ -72,7 +72,10 @@ namespace VATS::LimbStore
 		// What happens once, at the moment a limb is crippled.
 		void OnCrippled(RE::Actor* a_actor, Core::Limb a_limb)
 		{
-			SKSE::log::info("{:08X}: {} crippled", a_actor->GetFormID(), Core::Info(a_limb).name);
+			SKSE::log::info("{:08X}: {} crippled", a_actor->GetFormID(), Game::LimbName(a_actor, a_limb));
+			if (a_limb == Core::Limb::kHead && a_actor->AsActorState()->IsFlying()) {
+				return;  // a dragon in the air has no way to stagger
+			}
 			if (a_limb == Core::Limb::kHead) {
 				a_actor->Stagger(1.0f, RE::PlayerCharacter::GetSingleton());
 			} else if (a_limb == Core::Limb::kRightArm) {
@@ -197,7 +200,7 @@ namespace VATS::LimbStore
 		auto&            entry = entries[a_actor->GetFormID()];
 		entry.hidden |= 1u << Core::Index(a_limb);
 		Hide(a_actor, entry.hidden);
-		SKSE::log::info("{:08X}: {} hidden from the top", a_actor->GetFormID(), Core::Info(a_limb).name);
+		SKSE::log::info("{:08X}: {} hidden from the top", a_actor->GetFormID(), Game::LimbName(a_actor, a_limb));
 	}
 
 	void Drop(RE::FormID a_id)

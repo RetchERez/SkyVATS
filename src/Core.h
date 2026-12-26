@@ -710,7 +710,7 @@ namespace VATS::Core
 		bool operator==(const Weakness&) const = default;
 	};
 
-	inline Weakness WeaknessFrom(const PerLimb<bool>& a_crippled)
+	inline Weakness WeaknessFrom(const PerLimb<bool>& a_crippled, bool a_person = true)
 	{
 		Weakness   out;
 		const auto lost = [&](Limb a_limb) { return a_crippled[Index(a_limb)]; };
@@ -726,6 +726,11 @@ namespace VATS::Core
 			out.attackSpeed = 0.75f;
 		}
 		out.noBlock = lost(Limb::kLeftArm);
+		if (!a_person) {
+			// Front legs, wings and claws: each is a quarter of the attack, and none holds a shield.
+			out.weaponDamage = 1.0f - 0.25f * static_cast<float>(lost(Limb::kRightArm) + lost(Limb::kLeftArm));
+			out.noBlock = false;
+		}
 		return out;
 	}
 

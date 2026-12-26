@@ -76,7 +76,7 @@ Queue: 2 of 5 · Right arm, right arm\
 Stamina: 50 of 100\
 Critical: ready
 
-Beside the enemy's health bar a shield shows its armor rating and the share of weapon damage that stops (Skyrim's own rule: 0.12% per point plus 3% per piece, 80% at most). Limbs you cannot see show 0% and cannot be queued. Every limb has its own damage bar; the torso's bar is the enemy's health. A crippled limb says CRIPPLED. The screen is silver by default, with Fallout 4 green, amber, ice blue or the player's own color as a setting, and each limb has its own armor symbol, drawn by us. The game's own health, magicka and stamina bars stay on; only the critical meter is ours (owner, 2026-12-26). The sounds are our own (nothing copied from Fallout). A limb your next critical would sever says SEVER.
+Beside the enemy's health bar a shield shows its armor rating and the share of weapon damage that stops (Skyrim's own rule: 0.12% per point plus 3% per piece, 80% at most). Limbs you cannot see show 0% and cannot be queued. Every limb has its own damage bar; the torso's bar is the enemy's health. A crippled limb says CRIPPLED. The screen is silver by default, with Fallout 4 green, amber, ice blue or the player's own color as a setting, and plain head, torso, arm and leg symbols drawn by us, the same for every enemy. The game's own health, magicka and stamina bars stay on; only the critical meter is ours (owner, 2026-12-26). The sounds are our own (nothing copied from Fallout). A limb your next critical would sever says SEVER.
 
 ### Slow or stop
 
