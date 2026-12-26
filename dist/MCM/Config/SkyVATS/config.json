@@ -142,7 +142,7 @@
           "id": "bDamageMultipliers:Balance",
           "type": "toggle",
           "text": "Limb damage multipliers",
-          "help": "Head strikes in VATS do double damage. Turn off if another mod already does this.",
+          "help": "Head strikes in VATS do one and a half times the damage. Turn off if another mod already does this.",
           "valueOptions": {
             "sourceType": "ModSettingBool"
           }

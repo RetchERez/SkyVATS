@@ -175,3 +175,5 @@ Then: "slow down VATS itself, the time, so it's not fast" and "pick the best set
 - `python tools/package.py` checks and makes both zips: `-test` (F10 on, with .pdb) and the release one (F10 off).
 - When publishing without GitHub, GPL-3.0 still needs the source offered with the file.
 - Melee hit chance +20 points (owner: "whatever is best and balanced for Skyrim"). At skill 20: head 68, arms 83, legs 88, torso 95. Bows unchanged. Perks, creature cuts and sounds stay as they are for 1.0.
+- Balance pass for the whole vanilla game (enemy health, stamina and weapons read from Skyrim.esm, fights simulated at levels 1/10/20/30/50): queue 5 instead of 10, head damage 1.5 instead of 2, 2 stored criticals at most instead of 4. A full round finishes an ordinary bandit; a Draugr Deathlord loses about half to three quarters.
+- Screen polish (owner: "professional UI polish"): header and footer shaded, labels never under the header, lines stop at label edges, CRIPPLED / SEVER tags, corner brackets, five strike squares, 0.15 s fade in. Checked only in the preview tool, not in game.

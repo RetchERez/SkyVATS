@@ -215,7 +215,7 @@ static void Choosing()
 		CHECK(strikes(Weapon::kSword, 15, 100) == 3 && strikes(Weapon::kWarAxe, 15, 100) == 3 && strikes(Weapon::kDagger, 15, 100) == 4);
 		CHECK(strikes(Weapon::kBow, 15, 100) == 2 && strikes(Weapon::kBattleaxe, 15, 100) == 2 && strikes(Weapon::kGreatsword, 15, 100) == 2);
 		CHECK(strikes(Weapon::kBow, 50, 150) == 5 && strikes(Weapon::kSword, 100, 200) == 12);
-		CHECK(StoredCriticals(15) == 1 && StoredCriticals(50) == 2 && StoredCriticals(100) == 4 && SecondWindChance(15) == 0 && SecondWindChance(95) == 35);
+		CHECK(StoredCriticals(15) == 1 && StoredCriticals(50) == 2 && StoredCriticals(100) == 2 && SecondWindChance(15) == 0 && SecondWindChance(95) == 35);
 		CHECK(FocusedChance(46, 5, 2, 95) == 56 && FocusedChance(94, 10, 3, 95) == 95 && FocusedChance(0, 10, 3, 95) == 0 && FocusedChance(46, 0, 3, 95) == 46);
 	}
 	// The camera looks where it should, with its head up.

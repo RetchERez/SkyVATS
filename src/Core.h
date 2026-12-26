@@ -48,9 +48,10 @@ namespace VATS::Core
 	};
 
 	// Limb health, damage and the differences in chance between limbs are those of a human in Fallout 4
-	// (HumanBodyPartData in Fallout4.esm).
+	// (HumanBodyPartData in Fallout4.esm), but the head takes 1.5 times the damage, not 2: Skyrim's toughest
+	// enemies would otherwise fall to a single round of strikes.
 	inline constexpr PerLimb<LimbInfo> kLimbs{ {
-		{ "Head", { "NPC Head [Head]", "NPC Neck [Neck]", nullptr }, { "NPC Head [Head]", "NPC Neck [Neck]", nullptr }, 40.0f, 0.20f, 2.0f },
+		{ "Head", { "NPC Head [Head]", "NPC Neck [Neck]", nullptr }, { "NPC Head [Head]", "NPC Neck [Neck]", nullptr }, 40.0f, 0.20f, 1.5f },
 		{ "Torso", { nullptr, nullptr, nullptr }, { "NPC Spine2 [Spn2]", "NPC Spine1 [Spn1]", "NPC Pelvis [Pelv]" }, 70.0f, 0.0f, 1.0f },
 		{ "Right arm", { "NPC R UpperArm [RUar]", "NPC R Forearm [RLar]", "NPC R Hand [RHnd]" }, { "NPC R Forearm [RLar]", "NPC R UpperArm [RUar]", "NPC R Hand [RHnd]" }, 55.0f, 0.25f, 1.0f },
 		{ "Left arm", { "NPC L UpperArm [LUar]", "NPC L Forearm [LLar]", "NPC L Hand [LHnd]" }, { "NPC L Forearm [LLar]", "NPC L UpperArm [LUar]", "NPC L Hand [LHnd]" }, 55.0f, 0.25f, 1.0f },
@@ -387,7 +388,7 @@ namespace VATS::Core
 	inline float CriticalPerHit(float a_skill, float a_rate) { return (5.0f + 0.15f * std::clamp(a_skill, 0.0f, 100.0f)) * a_rate / 100.0f; }
 
 	// How many criticals can be saved up.
-	constexpr int StoredCriticals(float a_skill) { return 1 + (a_skill >= 50.0f) + (a_skill >= 75.0f) + (a_skill >= 100.0f); }
+	constexpr int StoredCriticals(float a_skill) { return 1 + (a_skill >= 50.0f); }
 
 	// Percent chance that a kill gives all stamina back.
 	constexpr int SecondWindChance(float a_skill) { return a_skill >= 90.0f ? 35 : a_skill >= 60.0f ? 25 : a_skill >= 30.0f ? 15 : 0; }
@@ -496,7 +497,7 @@ namespace VATS::Core
 	class Queue
 	{
 	public:
-		static constexpr std::size_t kMax = 10;
+		static constexpr std::size_t kMax = 5;  // stamina is the limit early on, this is later
 
 		enum class Add
 		{
@@ -762,9 +763,10 @@ namespace VATS::Core
 				high = std::max(high, label.*a_axis);
 			}
 			const float first = a_min.*a_axis, last = a_max.*a_axis;
-			const float move = high - low > last - first ? (first + last - low - high) * 0.5f : low < first ? first - low : high > last ? last - high : 0.0f;
+			const float squeeze = high - low > last - first ? (last - first) / (high - low) : 1.0f;  // an enemy right in front of you
+			const float start = squeeze < 1.0f ? first : std::clamp(low, first, last - (high - low));
 			for (auto& label : a_labels) {
-				label.*a_axis = std::clamp(label.*a_axis + move, first, last);
+				label.*a_axis = start + (label.*a_axis - low) * squeeze;
 			}
 		};
 		shift(&Point::x);

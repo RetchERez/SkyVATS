@@ -9,7 +9,7 @@ working: sword, bow, criticals, the finisher, leg and head cuts, and the twenty-
 ## What it does
 
 - Slows time (or stops it) and shows your chance to hit each limb of an enemy
-- Queues up to ten strikes, on different limbs and enemies, paid for with stamina; a beginner manages two or three
+- Queues up to five strikes, on different limbs and enemies, paid for with stamina; a beginner manages two or three
 - Plays the strikes back with your own bow, crossbow or melee weapon
 - Cripples limbs: a hurt leg slows, a hurt right arm hits weaker, a hurt left arm cannot block
 - Cuts off the limb you aimed at when a blade kills, or when a critical lands on a crippled limb

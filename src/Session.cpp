@@ -938,6 +938,7 @@ namespace VATS::Session
 				view.title = enemies.size() < 2 ? std::string(target->GetDisplayFullName()) : std::format("{} ({} of {})", target->GetDisplayFullName(), current + 1, enemies.size());
 				view.own = Game::Health(Player()) / Game::MaxHealth(Player());
 				view.status = !status.empty() || queue.Size() > 0 ? status :
+				              MostStrikes() == 0                  ? std::string("Not enough stamina for a strike") :
 				                                                    std::format("{} adds a strike (up to {}), {} starts them", Core::KeyName(Input::UsingGamepad() ? settings.padAdd : settings.keyAdd),
 																		MostStrikes(), Core::KeyName(Input::UsingGamepad() ? settings.padExecute : settings.keyExecute));
 				view.selected = selected;

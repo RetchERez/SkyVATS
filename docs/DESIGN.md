@@ -118,7 +118,7 @@ For the bandit above, range at 30 m is 0.72. The head is (40 + 20) × 0.72 = 43%
 
 ## Stamina and criticals
 
-Stamina replaces Fallout’s Action Points. It does not refill while you are targeting, and the queue holds ten strikes at most. Strikes cost 1.4 times the listed stamina at weapon skill 15, falling to 0.8 times at 100, so a new character gets two or three (owner, 2026-12-26).
+Stamina replaces Fallout’s Action Points. It does not refill while you are targeting, and the queue holds five strikes at most (balanced against Skyrim.esm's enemy health, levels 1 to 50, 2026-12-26). Strikes cost 1.4 times the listed stamina at weapon skill 15, falling to 0.8 times at 100, so a new character gets two or three (owner, 2026-12-26).
 
 | Weapon | Stamina per strike |
 | --- | --- |
@@ -192,7 +192,7 @@ Each strike lowers both the enemy’s health and the chosen limb’s health. The
 
 | Limb | Limb health (share of enemy’s maximum) | Damage to enemy’s health | When crippled |
 | --- | --- | --- | --- |
-| Head | 20% | 2.0× | One heavy stagger, then attacks 25% slower |
+| Head | 20% | 1.5× | One heavy stagger, then attacks 25% slower |
 | Torso | None | 1.0× | Cannot be crippled |
 | Right arm | 25% | 1.0× | Weapon damage halved, 30% chance to drop the weapon |
 | Left arm | 25% | 1.0× | Cannot block or use an off-hand weapon |
@@ -343,4 +343,4 @@ Looked up in guides, player posts and mod pages; the main wikis could not be ope
 - Shots left over are dropped when the target dies: same here.
 - The queue is limited by action points (one guide says 16 shots); ours by stamina, ten at most.
 - Fallout has several VATS cameras. Ours (`src/Cinema.cpp`) has five angles, one of them behind the arrow; with no free angle it falls back to third person.
-- Instead of new perks, weapon skill gives: more stored criticals (2, 3, 4 at 50, 75, 100), 5 or 10 points for each further strike at the same limb (40, 80), and a 15/25/35% chance to regain all stamina on a kill (30, 60, 90).
+- Instead of new perks, weapon skill gives: a second stored critical at 50, 5 or 10 points for each further strike at the same limb (40, 80), and a 15/25/35% chance to regain all stamina on a kill (30, 60, 90).
