@@ -29,9 +29,6 @@ namespace VATS::Screen
 		bool                     showMeters{ true };
 		bool                     playing{ false };  // the strikes are running; only the list of them is shown
 		float                    health{ 0.0f };    // shares, 0 to 1
-		float                    own{ 1.0f };       // the player's health
-		float                    stamina{ 0.0f };
-		float                    reserved{ 0.0f };
 		float                    critical{ 0.0f };
 		bool                     criticalArmed{ false };
 		int                      criticals{ 0 };  // ready to use

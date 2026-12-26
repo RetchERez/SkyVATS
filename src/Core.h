@@ -143,6 +143,10 @@ namespace VATS::Core
 		float        finisherTime{ 2.5f };
 
 		float textSize{ 1.25f };
+		std::int32_t color{ 0 };  // 0 silver, 1 Fallout 4 green, 2 amber, 3 ice blue, 4 the three below
+		float        colorRed{ 190.0f };
+		float        colorGreen{ 197.0f };
+		float        colorBlue{ 206.0f };
 		float soundVolume{ 0.5f };
 		std::int32_t camera{ 2 };  // while strikes play: 0 own view, 1 third person, 2 cinematic
 		bool  vatsSkills{ true };
@@ -187,6 +191,9 @@ namespace VATS::Core
 		FloatSetting{ "fFinisherChance", &Settings::finisherChance, 0.0f, 100.0f },
 		FloatSetting{ "fFinisherTime", &Settings::finisherTime, 1.0f, 5.0f },
 		FloatSetting{ "fTextSize", &Settings::textSize, 0.75f, 2.0f },
+		FloatSetting{ "fColorRed", &Settings::colorRed, 0.0f, 255.0f },
+		FloatSetting{ "fColorGreen", &Settings::colorGreen, 0.0f, 255.0f },
+		FloatSetting{ "fColorBlue", &Settings::colorBlue, 0.0f, 255.0f },
 		FloatSetting{ "fSoundVolume", &Settings::soundVolume, 0.0f, 1.0f },
 	};
 
@@ -279,6 +286,10 @@ namespace VATS::Core
 			a_settings.camera = std::clamp(value, 0, 2);
 			return true;
 		}
+		if (a_key == "iColor") {
+			a_settings.color = std::clamp(value, 0, 4);
+			return true;
+		}
 		if (a_key == "iFinisherWhen") {
 			a_settings.finisherWhen = std::clamp(value, 0, 2);
 			return true;
@@ -306,6 +317,47 @@ namespace VATS::Core
 				a_problems.emplace_back(line);
 			}
 		}
+	}
+
+	// The whole screen is drawn in shades of one colour.
+	struct Palette
+	{
+		int   base{};
+		int   bright{};  // what is chosen
+		int   mid{};     // what is still to come
+		int   dim{};     // what is out of reach
+		float cast{};    // how much the world is tinted, in percent
+
+		bool operator==(const Palette&) const = default;
+	};
+
+	inline Palette PaletteFor(const Settings& a_settings)
+	{
+		if (a_settings.color == 1) {
+			return { 0x14FF17, 0xC4FFC5, 0x10B813, 0x0B7A0D, 7.0f };  // the Fallout 4 HUD
+		}
+		std::array<float, 3> base{ 190.0f, 197.0f, 206.0f };
+		if (a_settings.color == 2) {
+			base = { 255.0f, 182.0f, 66.0f };
+		} else if (a_settings.color == 3) {
+			base = { 110.0f, 190.0f, 255.0f };
+		} else if (a_settings.color == 4) {
+			base = { a_settings.colorRed, a_settings.colorGreen, a_settings.colorBlue };
+			// Black on black would leave nothing to see.
+			const float strongest = std::max({ base[0], base[1], base[2] });
+			for (auto& part : base) {
+				part = strongest < 1.0f ? 120.0f : strongest < 120.0f ? part * 120.0f / strongest : part;
+			}
+		}
+		const auto shade = [&](float a_times, float a_white) {
+			int out = 0;
+			for (const float part : base) {
+				out = out << 8 | static_cast<int>(std::lround(std::clamp(part * a_times + (255.0f - part * a_times) * a_white, 0.0f, 255.0f)));
+			}
+			return out;
+		};
+		const bool grey = a_settings.color == 0;
+		return { shade(1.0f, 0.0f), shade(1.0f, grey ? 1.0f : 0.76f), shade(0.75f, 0.0f), shade(0.5f, 0.0f), grey ? 3.0f : 6.0f };
 	}
 
 	inline std::string KeyName(std::int32_t a_key)

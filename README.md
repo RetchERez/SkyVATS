@@ -14,6 +14,7 @@ working: sword, bow, criticals, the finisher, leg and head cuts, and the twenty-
 - Cripples limbs: a hurt leg slows, a hurt right arm hits weaker, a hurt left arm cannot block
 - Cuts off the limb you aimed at when a blade kills, or when a critical lands on a crippled limb
 - Finisher moment: when your blade is about to kill the last enemy, time slows and you choose what comes off
+- Silver screen by default; Fallout 4 green, amber, ice blue or your own color in the menu or `settings.ini`
 - Works on keyboard and gamepad at the same time; everything is in the settings menu
 
 ## You need

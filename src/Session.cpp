@@ -933,18 +933,13 @@ namespace VATS::Session
 					limb.severs = criticalArmed && limb.crippled && settings.severStrikes && settings.slicing && Core::Info(weapon).cutsOnCritical &&
 					              Slicing::CanCut(target.get(), which) && !Game::IsBoss(target.get());
 				}
-				auto*       values = Player()->AsActorValueOwner();
-				const float maximum = std::max(1.0f, values->GetPermanentActorValue(RE::ActorValue::kStamina));
 				view.title = enemies.size() < 2 ? std::string(target->GetDisplayFullName()) : std::format("{} ({} of {})", target->GetDisplayFullName(), current + 1, enemies.size());
-				view.own = Game::Health(Player()) / Game::MaxHealth(Player());
 				view.status = !status.empty() || queue.Size() > 0 ? status :
 				              MostStrikes() == 0                  ? std::string("Not enough stamina for a strike") :
 				                                                    std::format("{} adds a strike (up to {}), {} starts them", Core::KeyName(Input::UsingGamepad() ? settings.padAdd : settings.keyAdd),
 																		MostStrikes(), Core::KeyName(Input::UsingGamepad() ? settings.padExecute : settings.keyExecute));
 				view.selected = selected;
 				view.health = Game::Health(target.get()) / Game::MaxHealth(target.get());
-				view.stamina = std::clamp(values->GetActorValue(RE::ActorValue::kStamina) / maximum, 0.0f, 1.0f);
-				view.reserved = queue.Reserved() / maximum;
 				view.critical = CriticalMeter();
 				view.criticals = std::max(0, CriticalsReady());
 				view.most = MostStrikes();
@@ -984,7 +979,6 @@ namespace VATS::Session
 				const auto   target = strike.target.get();
 				Screen::View view;
 				view.playing = true;
-				view.own = Game::Health(Player()) / Game::MaxHealth(Player());
 				view.showMeters = false;
 				view.title = target ? target->GetDisplayFullName() : "";
 				view.health = target ? std::max(0.0f, Game::Health(target.get()) / Game::MaxHealth(target.get())) : 0.0f;

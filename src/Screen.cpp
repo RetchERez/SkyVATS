@@ -7,11 +7,6 @@ namespace VATS::Screen
 	namespace
 	{
 		constexpr int kDepth = 7331;
-		// One colour, like the Fallout 4 HUD: bright for what is chosen, dim for what is out of reach.
-		constexpr int kGreen = 0x14FF17;
-		constexpr int kBright = 0xC4FFC5;
-		constexpr int kMid = 0x10B813;
-		constexpr int kDim = 0x0B7A0D;
 		constexpr int kBlack = 0x000000;
 
 		enum Field : std::size_t
@@ -21,8 +16,6 @@ namespace VATS::Screen
 			kStatus,
 			kHints,
 			kQueue,
-			kHealth,
-			kStamina,
 			kCritical,
 			kFirstTag,  // CRIPPLED or SEVER, in place of the limb's bar
 			kFields = kFirstTag + Core::kLimbCount
@@ -43,6 +36,7 @@ namespace VATS::Screen
 		Undying<std::array<RE::GFxValue, kFields>> fieldStorage;
 		auto&                                      clip = clipStorage.value;
 		auto&                                      fields = fieldStorage.value;
+		Core::Palette                      ink = Core::PaletteFor({});  // the player's colour
 		std::array<std::string, kFields>   texts;
 		std::string                        font;
 		Core::PerLimb<Core::Point>         labels{};
@@ -114,7 +108,7 @@ namespace VATS::Screen
 			}
 
 			// The log then shows whether the font really has letters in it.
-			fields[0].SetTextHTML(Styled("50% Head", kBright, 20.0f).c_str());
+			fields[0].SetTextHTML(Styled("50% Head", ink.bright, 20.0f).c_str());
 			RE::GFxValue width;
 			fields[0].GetMember("textWidth", &width);
 			fields[0].SetTextHTML("");
@@ -172,8 +166,76 @@ namespace VATS::Screen
 			constexpr float thick = 3.0f;
 			for (const bool right : { false, true }) {
 				for (const bool low : { false, true }) {
-					Box(right ? a_x + a_width - a_length : a_x, low ? a_y + a_height - thick : a_y, a_length, thick, kBright, 100.0f);
-					Box(right ? a_x + a_width - thick : a_x, low ? a_y + a_height - a_length : a_y + thick, thick, a_length - thick, kBright, 100.0f);
+					Box(right ? a_x + a_width - a_length : a_x, low ? a_y + a_height - thick : a_y, a_length, thick, ink.bright, 100.0f);
+					Box(right ? a_x + a_width - thick : a_x, low ? a_y + a_height - a_length : a_y + thick, thick, a_length - thick, ink.bright, 100.0f);
+				}
+			}
+		}
+
+		// ---- Limb symbols, drawn on a grid of 24 by 24 ----
+
+		using Outline = std::vector<Core::Point>;
+
+		struct Symbol
+		{
+			std::vector<Outline> solid;
+			std::vector<Outline> gaps;  // cut out of the solid parts
+			bool                 mirrored;  // the other half is the same
+		};
+
+		const Symbol& SymbolFor(Core::Limb a_limb)
+		{
+			static const Symbol helmet{
+				{ { { 12, 3 }, { 8.5f, 4.5f }, { 6, 7.5f }, { 5, 12 }, { 5, 20 }, { 8.5f, 23 }, { 12, 23 } },
+					{ { 5.5f, 11.5f }, { 2, 10 }, { 0.3f, 6 }, { 1.4f, 1 }, { 3, 5 }, { 6.6f, 7.5f } } },
+				{ { { 7, 12.5f }, { 10.8f, 13.6f }, { 10.8f, 15.8f }, { 7.6f, 15 } }, { { 8.6f, 18 }, { 11, 18 }, { 11, 23 }, { 9.6f, 23 } } }, true
+			};
+			static const Symbol cuirass{
+				{ { { 12, 5 }, { 9, 4 }, { 6, 2 }, { 1.5f, 5 }, { 2.5f, 10 }, { 5.5f, 10 }, { 6, 15 }, { 4.5f, 22 }, { 12, 23.5f } } },
+				{ { { 11.4f, 8 }, { 12, 8 }, { 12, 15 }, { 11.4f, 15 } }, { { 6, 16 }, { 12, 16 }, { 12, 17.4f }, { 5.7f, 17.4f } } }, true
+			};
+			static const Symbol gauntlet{
+				{ { { 6, 3.5f }, { 8.3f, 3 }, { 8.3f, 9 }, { 6, 9 } }, { { 8.9f, 2 }, { 11.2f, 2 }, { 11.2f, 9 }, { 8.9f, 9 } },
+					{ { 11.8f, 2 }, { 14.1f, 2 }, { 14.1f, 9 }, { 11.8f, 9 } }, { { 14.7f, 3 }, { 17, 3.5f }, { 17, 9 }, { 14.7f, 9 } },
+					{ { 6, 9.6f }, { 17, 9.6f }, { 16.5f, 14.6f }, { 6.5f, 14.6f } }, { { 17.5f, 9.6f }, { 20.4f, 6.4f }, { 21.8f, 8 }, { 17, 13.8f } },
+					{ { 6.3f, 15.6f }, { 16.7f, 15.6f }, { 19, 23 }, { 4, 23 } } },
+				{}, false
+			};
+			static const Symbol boot{
+				{ { { 6.5f, 1 }, { 15, 1 }, { 14.4f, 13 }, { 17, 16 }, { 22, 18.4f }, { 22.8f, 23 }, { 5.6f, 23 }, { 6.6f, 13 } } },
+				{ { { 6.5f, 4.6f }, { 15, 4.6f }, { 15, 5.8f }, { 6.5f, 5.8f } }, { { 5.4f, 20 }, { 23, 20 }, { 23, 21 }, { 5.4f, 21 } } }, false
+			};
+			switch (a_limb) {
+			case Core::Limb::kHead: return helmet;
+			case Core::Limb::kTorso: return cuirass;
+			case Core::Limb::kRightArm:
+			case Core::Limb::kLeftArm: return gauntlet;
+			default: return boot;
+			}
+		}
+
+		void DrawSymbol(Core::Limb a_limb, float a_x, float a_y, float a_size, int a_color)
+		{
+			const auto  fill = [&](const Outline& a_outline, bool a_flip, int a_ink) {
+				const auto go = [&](const char* a_name, Core::Point a_at) {
+					clip.Invoke(a_name, nullptr, std::array<RE::GFxValue, 2>{ static_cast<double>(a_x + (a_flip ? 24.0f - a_at.x : a_at.x) * a_size / 24.0f), static_cast<double>(a_y + a_at.y * a_size / 24.0f) });
+				};
+				clip.Invoke("beginFill", nullptr, std::array<RE::GFxValue, 2>{ static_cast<double>(a_ink), 100.0 });
+				go("moveTo", a_outline.front());
+				for (std::size_t i = 1; i <= a_outline.size(); ++i) {
+					go("lineTo", a_outline[i % a_outline.size()]);
+				}
+				clip.Invoke("endFill");
+			};
+			const auto& symbol = SymbolFor(a_limb);
+			// The enemy faces us, so its right hand and foot are the ones on our left.
+			const bool flip = a_limb == Core::Limb::kRightArm || a_limb == Core::Limb::kRightLeg;
+			for (const bool gaps : { false, true }) {
+				for (const auto& outline : gaps ? symbol.gaps : symbol.solid) {
+					fill(outline, flip, gaps ? kBlack : a_color);
+					if (symbol.mirrored) {
+						fill(outline, !flip, gaps ? kBlack : a_color);
+					}
 				}
 			}
 		}
@@ -221,29 +283,37 @@ namespace VATS::Screen
 				const auto open = a_hints.find('[', at);
 				const auto close = open == std::string::npos ? open : a_hints.find("] ", open);
 				if (close == std::string::npos) {
-					return out + Styled(Escape(std::string_view(a_hints).substr(at)), kGreen, 13.0f);
+					return out + Styled(Escape(std::string_view(a_hints).substr(at)), ink.base, 13.0f);
 				}
 				if (open > at) {
-					out += Styled(Escape(std::string_view(a_hints).substr(at, open - at)), kGreen, 13.0f);
+					out += Styled(Escape(std::string_view(a_hints).substr(at, open - at)), ink.base, 13.0f);
 				}
-				out += Styled(Escape(std::string_view(a_hints).substr(open, close + 1 - open)), kBright, 13.0f);
+				out += Styled(Escape(std::string_view(a_hints).substr(open, close + 1 - open)), ink.bright, 13.0f);
 				at = close + 1;
 			}
 			return out;
 		}
 
-		// The normal HUD, and what other mods add to it, would show through ours. Some parts switch
-		// themselves back on, so this runs on every frame we draw.
+		// The game's own health, magicka and stamina stay on; the rest of the HUD, and what other mods add
+		// to it, would show through our screen. Some parts switch themselves back on, so this runs on
+		// every frame we draw.
 		void ShowGameHud(bool a_show)
 		{
-			RE::GFxValue root;
+			constexpr std::string_view hud{ "HUDMovieBaseInstance" };
+			RE::GFxValue               root, base;
 			if (!owner || (a_show && hiddenClips.empty()) || !owner->GetVariable(&root, "_root") || !root.IsDisplayObject()) {
 				return;
 			}
+			const bool hasBase = root.GetMember(hud.data(), &base) && base.IsDisplayObject();
+			// Parts of the HUD itself are remembered with a slash in front.
+			const auto find = [&](const std::string& a_name, RE::GFxValue& a_part) {
+				const bool inside = a_name.starts_with('/');
+				return (!inside || hasBase) && (inside ? base : root).GetMember(a_name.c_str() + (inside ? 1 : 0), &a_part) && a_part.IsDisplayObject();
+			};
 			if (a_show) {
 				for (const auto& name : hiddenClips) {
 					RE::GFxValue part;
-					if (root.GetMember(name.c_str(), &part) && part.IsDisplayObject()) {
+					if (find(name, part)) {
 						part.SetMember("_visible", true);
 					}
 				}
@@ -252,13 +322,26 @@ namespace VATS::Screen
 			}
 			std::vector<std::string> found;
 			root.VisitMembers([&](const char* a_name, const RE::GFxValue& a_part) {
-				if (a_name && a_part.IsDisplayObject() && std::string_view(a_name) != "SkyVATS") {
+				if (a_name && a_part.IsDisplayObject() && std::string_view(a_name) != "SkyVATS" && std::string_view(a_name) != hud) {
 					found.emplace_back(a_name);
 				}
 			});
+			if (hasBase) {
+				base.VisitMembers([&](const char* a_name, const RE::GFxValue& a_part) {
+					const std::string_view name{ a_name ? a_name : "" };
+					if (name.empty() || !a_part.IsDisplayObject() || name == "Health" || name == "Magica" || name == "Stamina") {
+						return;
+					}
+					// The HUD also keeps second names for pieces of those bars. Only a part's real name counts.
+					RE::GFxValue real;
+					if (a_part.GetMember("_name", &real) && real.IsString() && name == real.GetString()) {
+						found.emplace_back("/" + std::string(name));
+					}
+				});
+			}
 			for (const auto& name : found) {
 				RE::GFxValue part, on;
-				if (root.GetMember(name.c_str(), &part) && part.IsDisplayObject() && part.GetMember("_visible", &on) && on.IsBool() && on.GetBool()) {
+				if (find(name, part) && part.GetMember("_visible", &on) && on.IsBool() && on.GetBool()) {
 					part.SetMember("_visible", false);
 					if (hiddenClips.insert(name).second) {
 						SKSE::log::info("hiding \"{}\" while VATS is open", name);
@@ -276,6 +359,7 @@ namespace VATS::Screen
 			const std::chrono::duration<double> open = std::chrono::steady_clock::now() - opened;
 			clip.SetMember("_alpha", std::clamp(open.count() / 0.15, 0.0, 1.0) * 100.0);
 			clip.Invoke("clear");
+			ink = Core::PaletteFor(GetSettings());
 		}
 
 		void Blank(std::size_t a_first)
@@ -294,6 +378,7 @@ namespace VATS::Screen
 		}
 		Show();
 		ShowGameHud(false);
+		// The game's bars are at the bottom; our buttons and critical meter stand just above them.
 		const auto  frame = a_movie->GetVisibleFrameRect();
 		const float width = frame.right - frame.left;
 		const float height = frame.bottom - frame.top;
@@ -301,18 +386,24 @@ namespace VATS::Screen
 
 		const float middle = frame.left + width * 0.5f;
 
-		Box(frame.left, frame.top, width, height, kGreen, a_view.playing ? 4.0f : 7.0f);  // the green cast over the world
+		Box(frame.left, frame.top, width, height, ink.base, a_view.playing ? ink.cast * 0.5f : ink.cast);  // a cast of colour over the world
 		Shade(frame.left, frame.top, width, 130.0f * scale);
-		Shade(frame.left, frame.bottom, width, -130.0f * scale);
+		const float hintsTop = frame.bottom - 72.0f - 24.0f * scale;
+		const float footTop = hintsTop - 24.0f * scale;
+		// A dark band behind them that fades out to the sides. Each layer lies over the last, so there are no seams.
+		for (int i = 0; i < 12; ++i) {
+			const float half = width * (0.5f - 0.018f * static_cast<float>(i));
+			Box(middle - half, footTop - 4.0f, 2.0f * half, 50.0f * scale, kBlack, 8.0f);
+		}
 
 		// The enemy, at the top.
 		const float barTop = frame.top + 26.0f + 30.0f * scale;
 		const float statusTop = barTop + 14.0f;
-		SetText(kTitle, std::format("<p align='center'>{}</p>", Styled(Escape(a_view.title), kBright, 22.0f)), middle - 350.0f, frame.top + 20.0f, 700.0f, 34.0f * scale);
+		SetText(kTitle, std::format("<p align='center'>{}</p>", Styled(Escape(a_view.title), ink.bright, 22.0f)), middle - 350.0f, frame.top + 20.0f, 700.0f, 34.0f * scale);
 		if (a_view.health >= 0.0f) {
-			Bar(middle - 150.0f, barTop, 300.0f, 7.0f, a_view.health, kGreen);
+			Bar(middle - 150.0f, barTop, 300.0f, 7.0f, a_view.health, ink.base);
 		}
-		SetText(kStatus, std::format("<p align='center'>{}</p>", Styled(Escape(a_view.status), kGreen, 14.0f)), middle - 350.0f, statusTop, 700.0f, 25.0f * scale);
+		SetText(kStatus, std::format("<p align='center'>{}</p>", Styled(Escape(a_view.status), ink.base, 14.0f)), middle - 350.0f, statusTop, 700.0f, 25.0f * scale);
 
 		// The limbs, below that and above the meters.
 		Core::PerLimb<Core::Point> points;
@@ -324,8 +415,8 @@ namespace VATS::Screen
 		// Keep clear of the strike list, unless the text is so large that there is no room left.
 		const float listEnd = a_view.showMeters && scale <= 1.7f ? 24.0f + 190.0f * scale : 0.0f;
 		labels = Core::FitLabels(Core::LabelLayout(points, scale), { frame.left + listEnd + labelWidth * 0.5f + 12.0f, statusTop + 25.0f * scale + labelHeight * 0.5f + 6.0f },
-			{ frame.right - labelWidth * 0.5f - 12.0f, frame.bottom - 84.0f * scale - labelHeight * 0.5f - 6.0f });
-		const auto colorOf = [&](std::size_t a_limb) { return !a_view.limbs[a_limb].usable ? kDim : a_limb == Core::Index(a_view.selected) ? kBright : kGreen; };
+			{ frame.right - labelWidth * 0.5f - 12.0f, footTop - labelHeight * 0.5f - 12.0f });
+		const auto colorOf = [&](std::size_t a_limb) { return !a_view.limbs[a_limb].usable ? ink.dim : a_limb == Core::Index(a_view.selected) ? ink.bright : ink.base; };
 		// All the lines first, so that none runs over a label. The chosen limb comes last, on top.
 		std::array<std::size_t, Core::kLimbCount> order{};
 		for (std::size_t i = 0, next = 0; i < order.size(); ++i) {
@@ -368,24 +459,26 @@ namespace VATS::Screen
 				Bar(x + 10.0f * scale, lowTop + 4.0f * scale, labelWidth - 20.0f * scale, 4.0f * scale, static_cast<Core::Limb>(i) == Core::Limb::kTorso ? a_view.health : limb.left, color);
 			}
 
+			const float symbol = 27.0f * scale;
+			DrawSymbol(static_cast<Core::Limb>(i), x + 8.0f * scale, y + 6.0f * scale, symbol, color);
 			std::string head = a_view.showChances ? limb.usable ? std::format("{}%", limb.chance) : std::string("--") : std::string(Core::kLimbs[i].name);
 			if (limb.queued > 0) {
 				head += std::format("  x{}", limb.queued);
 			}
 			const std::string below = a_view.showChances ? std::string(Core::kLimbs[i].name) : std::string{};
 			SetText(kFirstLimb + i, std::format("<p align='center'>{}<br>{}</p>", Styled(head, color, 18.0f), Styled(below, color, 11.0f)),
-				x, y - 3.0f, labelWidth, labelHeight + 6.0f);
+				x + symbol + 8.0f * scale, y - 3.0f, labelWidth - symbol - 10.0f * scale, labelHeight + 6.0f);
 		}
 
-		SetText(kHints, std::format("<p align='center'>{}</p>", Hints(a_view.hints)), frame.left + 20.0f, frame.bottom - 32.0f * scale, width - 40.0f, 24.0f * scale);
+		SetText(kHints, std::format("<p align='center'>{}</p>", Hints(a_view.hints)), frame.left + 20.0f, hintsTop, width - 40.0f, 24.0f * scale);
 
 		// The strikes, on the left.
 		if (a_view.showMeters || a_view.playing) {
-			std::string queue = Styled(a_view.playing ? std::string("Strikes") : std::format("Strikes  {} / {}", a_view.queue.size(), a_view.most), kBright, 15.0f);
+			std::string queue = Styled(a_view.playing ? std::string("Strikes") : std::format("Strikes  {} / {}", a_view.queue.size(), a_view.most), ink.bright, 15.0f);
 			for (std::size_t i = 0; i < a_view.queue.size(); ++i) {
 				const auto& line = a_view.queue[i];
 				const bool  now = line.starts_with("> ");
-				const int   color = !a_view.playing || now ? kBright : line.ends_with(": Miss") ? kDim : line.find(": ") != std::string::npos ? kGreen : kMid;
+				const int   color = !a_view.playing || now ? ink.bright : line.ends_with(": Miss") ? ink.dim : line.find(": ") != std::string::npos ? ink.base : ink.mid;
 				queue += "<br>" + Styled(Escape(std::format("{}  {}", i + 1, now ? line.substr(2) : line)), color, 13.0f);
 			}
 			const float left = frame.left + 24.0f;
@@ -393,8 +486,8 @@ namespace VATS::Screen
 			const float queueWidth = (a_view.playing ? 300.0f : 190.0f) * scale;
 			const float queueHeight = (30.0f + 18.0f * static_cast<float>(a_view.queue.size())) * scale;
 			Box(left, top, queueWidth, queueHeight, kBlack, 72.0f);
-			Frame(left, top, queueWidth, queueHeight, 1.0f, kGreen, 40.0f);
-			Box(left, top, 4.0f, queueHeight, kGreen, 100.0f);
+			Frame(left, top, queueWidth, queueHeight, 1.0f, ink.base, 40.0f);
+			Box(left, top, 4.0f, queueHeight, ink.base, 100.0f);
 			SetText(kQueue, queue, left + 12.0f, top + 2.0f, queueWidth - 16.0f, queueHeight + 4.0f);
 			if (!a_view.playing) {
 				// One square for each strike: queued, still affordable, or out of reach.
@@ -403,9 +496,9 @@ namespace VATS::Screen
 					const float x = left + queueWidth - 10.0f * scale - static_cast<float>(Core::Queue::kMax - i) * (size + gap) + gap;
 					const float y = top + 4.0f + 4.4f * scale;
 					if (i < a_view.queue.size()) {
-						Box(x, y, size, size, kBright, 100.0f);
+						Box(x, y, size, size, ink.bright, 100.0f);
 					} else {
-						Frame(x, y, size, size, 1.0f, i < a_view.most ? kGreen : kDim, i < a_view.most ? 100.0f : 60.0f);
+						Frame(x, y, size, size, 1.0f, i < a_view.most ? ink.base : ink.dim, i < a_view.most ? 100.0f : 60.0f);
 					}
 				}
 			}
@@ -413,35 +506,18 @@ namespace VATS::Screen
 			SetText(kQueue, "", 0.0f, 0.0f, 10.0f, 10.0f);
 		}
 
-		// Your own health, stamina and critical meter. The game's bars are hidden behind this screen.
-		const float barWidth = 200.0f;
-		const float meterTop = frame.bottom - 50.0f * scale;
-		const auto  meter = [&](std::size_t a_field, float a_column, const char* a_name, float a_share, bool a_bright) {
-			const float x = middle + a_column * (barWidth + 34.0f) - barWidth * 0.5f;
-			Bar(x, meterTop, barWidth, 9.0f, a_share, a_bright ? kBright : kGreen);
-			SetText(a_field, Styled(a_name, a_bright ? kBright : kGreen, 13.0f), x - 4.0f, meterTop - 25.0f * scale, barWidth + 8.0f, 24.0f * scale);
-			return x;
-		};
-		const auto critical = a_view.criticalArmed ? std::string("Critical: next strike") : a_view.criticals > 1 ? std::format("Critical: {} ready", a_view.criticals) : std::string(a_view.criticals == 1 ? "Critical: ready" : "Critical");
-		const bool criticalNow = a_view.criticalArmed || a_view.criticals > 0;
-		if (!a_view.showMeters) {
-			SetText(kStamina, "", 0.0f, 0.0f, 10.0f, 10.0f);
-			if (a_view.playing) {
-				meter(kHealth, -0.5f, "Your health", a_view.own, false);
-				meter(kCritical, 0.5f, critical.c_str(), a_view.critical, criticalNow);
-			} else {
-				SetText(kCritical, "", 0.0f, 0.0f, 10.0f, 10.0f);
-				SetText(kHealth, "", 0.0f, 0.0f, 10.0f, 10.0f);
-			}
+		// The critical meter: its name on the left of the bar.
+		if (!a_view.showMeters && !a_view.playing) {
+			SetText(kCritical, "", 0.0f, 0.0f, 10.0f, 10.0f);
 			return;
 		}
-		meter(kHealth, -1.0f, "Your health", a_view.own, false);
-		const float stamina = meter(kStamina, 0.0f, "Stamina", a_view.stamina, false);
-		if (a_view.reserved > 0.0f) {
-			const float used = std::min(a_view.reserved, a_view.stamina);
-			Box(stamina + barWidth * (a_view.stamina - used), meterTop, barWidth * used, 9.0f, kBright, 100.0f);
-		}
-		meter(kCritical, 1.0f, critical.c_str(), a_view.critical, criticalNow);
+		const auto  critical = a_view.criticalArmed ? std::string("Critical: next strike") : a_view.criticals > 1 ? std::format("Critical: {} ready", a_view.criticals) : std::string(a_view.criticals == 1 ? "Critical: ready" : "Critical");
+		const int   criticalInk = a_view.criticalArmed || a_view.criticals > 0 ? ink.bright : ink.base;
+		const float nameWidth = 150.0f * scale;
+		const float barWidth = 200.0f;
+		const float left = middle - (nameWidth + 12.0f + barWidth) * 0.5f;
+		SetText(kCritical, std::format("<p align='right'>{}</p>", Styled(critical, criticalInk, 13.0f)), left, footTop, nameWidth, 24.0f * scale);
+		Bar(left + nameWidth + 12.0f, footTop + 2.0f + 7.3f * scale - 3.5f, barWidth, 7.0f, a_view.critical, criticalInk);
 	}
 
 	void DrawMessage(RE::GFxMovieView* a_movie, const std::string& a_text)
@@ -452,11 +528,12 @@ namespace VATS::Screen
 		}
 		Show();
 		ShowGameHud(true);
+		ink = Core::PaletteFor(GetSettings());
 		Blank(0);
 		clip.SetMember("_alpha", 100.0);
 		const auto  frame = a_movie->GetVisibleFrameRect();
 		const float middle = (frame.left + frame.right) * 0.5f;
-		SetText(kTitle, std::format("<p align='center'>{}</p>", Styled(Escape(a_text), kBright, 20.0f)), middle - 400.0f, frame.top + 40.0f, 800.0f, 36.0f * GetSettings().textSize);
+		SetText(kTitle, std::format("<p align='center'>{}</p>", Styled(Escape(a_text), ink.bright, 20.0f)), middle - 400.0f, frame.top + 40.0f, 800.0f, 36.0f * GetSettings().textSize);
 	}
 
 	void Hide()
