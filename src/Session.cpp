@@ -6,6 +6,7 @@
 #include "Pace.h"
 #include "Notify.h"
 #include "Screen.h"
+#include "AutoTest.h"
 #include "SelfTest.h"
 #include "Settings.h"
 #include "Slicing.h"
@@ -80,6 +81,8 @@ namespace VATS::Session
 		constexpr float kRecoverSpeed = 1.0f;
 
 		std::recursive_mutex lock;
+		std::optional<bool>  rigged;  // set by the automatic test
+		Round                lastRound;
 		State                state = State::kIdle;
 		Core::Queue          queue;
 		std::string          status;
@@ -283,10 +286,12 @@ namespace VATS::Session
 		void Stop(std::string a_reason)
 		{
 			SKSE::log::info("VATS ends: {}, {} strikes left in the queue", a_reason, queue.Size());
+			lastRound = { a_reason, 0, 0 };
 			if (state == State::kPlaying && !plays.empty()) {
 				const auto done = std::ranges::count_if(plays, [](const Play& a_play) { return !a_play.result.empty(); });
 				Say(std::format("{} of {} strikes hit", landed, done));
 				messageTime = 3.5f;
+				lastRound = { a_reason, static_cast<int>(done), landed };
 			}
 			plays.clear();
 			landed = 0;
@@ -470,7 +475,7 @@ namespace VATS::Session
 				++strikeNumber;
 				strike.weapon = weapon;
 				const int roll = std::uniform_int_distribution<int>{ 0, 99 }(dice);
-				strike.hits = plan->critical || Core::RollHits(plan->chance, roll);
+				strike.hits = rigged.value_or(plan->critical || Core::RollHits(plan->chance, roll));
 				player->AsActorValueOwner()->DamageActorValue(RE::ActorValue::kStamina, plan->cost);
 				SetPhase(Core::Info(weapon).ranged ? Phase::kTurn : Phase::kStep);
 				status = std::format("{} - {}%{}", NameOn(plan->target, plan->limb), plan->chance, plan->critical ? " critical" : "");
@@ -1109,6 +1114,7 @@ namespace VATS::Session
 		}
 		viewChanged = false;
 		ClearPicture();
+		AutoTest::Cancel();
 		SelfTest::Cancel();
 		Slicing::RestoreGlobals();
 		Slicing::Reset();
@@ -1190,6 +1196,10 @@ namespace VATS::Session
 		if (const auto text = SelfTest::Update(delta); !text.empty()) {
 			Say(text);
 		}
+		if (const auto text = AutoTest::Update(delta); !text.empty()) {
+			Say(text);
+			messageTime = 4.0f;
+		}
 		messageTime = std::max(0.0f, messageTime - delta);
 
 		switch (state) {
@@ -1198,7 +1208,7 @@ namespace VATS::Session
 				if (action == Input::Action::kEnter) {
 					Enter();
 				} else if (action == Input::Action::kSelfTest) {
-					SelfTest::Toggle();
+					AutoTest::Toggle();
 				}
 			}
 			break;
@@ -1308,6 +1318,34 @@ namespace VATS::Session
 		SKSE::log::info("hit {}: base {:.1f}, dealt {:.1f} of {:.1f} health, limb {:.2f} -> {:.2f}, boss {}, {}", name, hit.damage, out.bodyDamage, hit.health, hit.limbLeft,
 			out.limbLeft, hit.boss, status);
 		return false;
+	}
+
+	Status Now()
+	{
+		std::scoped_lock guard(lock);
+		Status           out;
+		out.doing = state == State::kTargeting ? Doing::kChoosing : state == State::kPlaying ? Doing::kStriking : state == State::kFinisher ? Doing::kFinisher : Doing::kNothing;
+		out.usable = Usable();
+		out.queued = queue.Size();
+		return out;
+	}
+
+	Round LastRound()
+	{
+		std::scoped_lock guard(lock);
+		return lastRound;
+	}
+
+	void Select(Core::Limb a_limb)
+	{
+		std::scoped_lock guard(lock);
+		selected = a_limb;
+	}
+
+	void Rig(std::optional<bool> a_hits)
+	{
+		std::scoped_lock guard(lock);
+		rigged = a_hits;
 	}
 
 	std::optional<Cinema::Scene> Filming()

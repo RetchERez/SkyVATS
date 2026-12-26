@@ -337,6 +337,8 @@ namespace VATS::Input
 		Walk(false);
 	}
 
+	void Press(Action a_action) { Push(a_action); }
+
 	bool UsingGamepad() { return gamepad; }
 
 	void Walk(bool a_forward) { walking = a_forward; }

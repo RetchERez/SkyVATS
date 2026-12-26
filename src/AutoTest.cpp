@@ -1,0 +1,571 @@
+#include "AutoTest.h"
+
+#include "Game.h"
+#include "Input.h"
+#include "LimbStore.h"
+#include "SelfTest.h"
+#include "Session.h"
+#include "Slicing.h"
+
+namespace VATS::AutoTest
+{
+	namespace
+	{
+		using Core::Limb;
+
+		constexpr RE::FormID kTestRoom = 0x00032AE7;  // QASmoke
+		constexpr RE::FormID kArrow = 0x0001397D;
+		constexpr RE::FormID kSword = 0x000139B1;     // ebony, so the tougher ones feel it
+		constexpr RE::FormID kBow = 0x000139AD;
+		constexpr RE::FormID kChief = 0x0003DF09;
+
+		enum class Kind
+		{
+			kFight,
+			kMiss,      // every strike is made to miss: the enemy must not be hurt
+			kSever,     // a critical on a crippled limb
+			kFinisher,  // a killing blow outside VATS
+			kCuts       // the 20 cuts of SelfTest
+		};
+
+		struct Test
+		{
+			const char* name;
+			RE::FormID  enemy;
+			RE::FormID  weapon;
+			int         limbs{ 6 };  // how many the enemy should have
+			int         strikes{ 2 };
+			Limb        first{ Limb::kHead };
+			Kind        kind{ Kind::kFight };
+			bool        still{ false };  // no mind of its own
+		};
+
+		constexpr auto kTests = std::to_array<Test>({
+			{ "Sword on a bandit chief", kChief, 0x00012EB7, 6, 3, Limb::kRightArm },
+			{ "War axe", kChief, 0x00013790, 6, 2, Limb::kLeftArm },
+			{ "Dagger", kChief, 0x0001397E, 6, 2, Limb::kHead },
+			{ "Mace", kChief, 0x00013982, 6, 2, Limb::kRightLeg },
+			{ "Greatsword", kChief, 0x0001359D, 6, 2, Limb::kLeftLeg },
+			{ "Battleaxe", kChief, 0x00013980, 6, 2, Limb::kTorso },
+			{ "Warhammer", kChief, 0x00013981, 6, 2, Limb::kRightArm },
+			{ "Bow", kChief, 0x00013985, 6, 3, Limb::kHead },
+			{ "Misses with a sword", kChief, 0x00012EB7, 6, 2, Limb::kHead, Kind::kMiss },
+			{ "Misses with a bow", kChief, 0x00013985, 6, 2, Limb::kHead, Kind::kMiss },
+			{ "Critical takes an arm", 0x0003DE8A, kSword, 6, 1, Limb::kRightArm, Kind::kSever },
+			{ "Critical takes a leg", 0x0003DE8A, kSword, 6, 1, Limb::kLeftLeg, Kind::kSever },
+			{ "Critical takes a head", 0x0003DE8A, kSword, 6, 1, Limb::kHead, Kind::kSever },
+			{ "Finisher moment", 0x0003DE8A, kSword, 6, 0, Limb::kLeftArm, Kind::kFinisher },
+			{ "Wolf", 0x00023ABE, kSword },
+			{ "Skeever", 0x00023AB7, kSword },
+			{ "Mudcrab", 0x000E4010, kSword, 5, 2, Limb::kRightArm },
+			{ "Frostbite spider", 0x00023AAA, kSword },
+			{ "Chaurus", 0x000A5600, kSword },
+			{ "Bear", 0x00023A8A, kSword },
+			{ "Sabre cat", 0x00023AB5, kSword },
+			{ "Troll", 0x00023ABA, kSword },
+			{ "Giant", 0x00023AAE, kSword, 6, 2, Limb::kRightLeg },
+			{ "Mammoth", 0x00023AB4, kSword, 6, 2, Limb::kRightLeg },
+			{ "Horker", 0x00023AB1, kSword },
+			{ "Draugr", 0x0005593B, kSword },
+			{ "Falmer", 0x00052382, kSword },
+			{ "Hagraven", 0x00023AB0, kSword },
+			{ "Spriggan", 0x00023AB9, kSword },
+			{ "Werewolf", 0x00023ABC, kSword },
+			{ "Dragon priest", 0x00023A93, kBow },
+			{ "Flame atronach", 0x00023AA6, kSword },
+			{ "Frost atronach", 0x00023AA7, kSword },
+			{ "Storm atronach", 0x00023AA8, kSword },
+			{ "Ice wraith", 0x00023AB3, kSword, 2 },
+			{ "Dwarven spider", 0x0010EC86, kSword },
+			{ "Dwarven sphere", 0x0010EC89, kSword },
+			{ "Dwarven centurion", 0x0010F9B9, kSword, 6, 2, Limb::kRightLeg },
+			{ "Dragon, with a bow", 0x0001CA03, kBow, 6, 2, Limb::kRightArm, Kind::kFight, true },
+			{ "Dragon, with a sword", 0x0001CA03, kSword, 6, 2, Limb::kHead, Kind::kFight, true },
+			{ "Twenty cuts", 0, 0, 0, 0, Limb::kHead, Kind::kCuts },
+		});
+
+		enum class Step
+		{
+			kPrepare,
+			kArrive,
+			kEnter,
+			kChoose,
+			kPlay,
+			kKill,
+			kFinish,
+			kAfter,
+			kCuts
+		};
+
+		bool                     running = false;
+		bool                     madeImmortal = false;
+		std::size_t              at = 0;
+		std::size_t              passed = 0;
+		Step                     step{};
+		float                    time = 0.0f;
+		float                    since = 0.0f;  // the last key press
+		int                      added = 0;
+		bool                     shot = false;
+		float                    healthBefore = 0.0f;
+		RE::ActorHandle          enemy;
+		std::string              text;
+		std::vector<std::string> wrong;
+		std::vector<std::string> failed;
+
+		const Test& Now() { return kTests[at]; }
+
+		void Go(Step a_step)
+		{
+			step = a_step;
+			time = since = 0.0f;
+		}
+
+		void Wrong(std::string a_what)
+		{
+			SKSE::log::warn("TEST   {}: {}", Now().name, a_what);
+			wrong.push_back(std::move(a_what));
+		}
+
+		void Photo(const char* a_what)
+		{
+			auto* menus = RE::MenuControls::GetSingleton();
+			if (menus && menus->screenshotHandler) {
+				menus->screenshotHandler->screenshotQueued = true;
+				SKSE::log::info("TEST   screenshot: {}, {}", Now().name, a_what);
+			}
+		}
+
+		void Command(const char* a_text)
+		{
+			auto* factory = RE::IFormFactory::GetConcreteFormFactoryByType<RE::Script>();
+			if (auto* script = factory ? factory->Create() : nullptr) {
+				script->SetCommand(a_text);
+				script->CompileAndRun(RE::PlayerCharacter::GetSingleton());
+				delete script;
+			}
+		}
+
+		void Remove()
+		{
+			if (const auto actor = enemy.get()) {
+				actor->Disable();
+				actor->SetDelete(true);
+			}
+			enemy = {};
+		}
+
+		RE::NiPoint3 InFront(float a_distance)
+		{
+			const auto* player = RE::PlayerCharacter::GetSingleton();
+			const float yaw = player->data.angle.z;
+			return player->GetPosition() + RE::NiPoint3{ std::sin(yaw) * a_distance, std::cos(yaw) * a_distance, 5.0f };
+		}
+
+		bool Bow() { return Now().weapon == kBow || Now().weapon == 0x00013985; }
+
+		void Prepare()
+		{
+			auto* player = RE::PlayerCharacter::GetSingleton();
+			auto* values = player->AsActorValueOwner();
+			auto* equip = RE::ActorEquipManager::GetSingleton();
+			for (const auto skill : { RE::ActorValue::kOneHanded, RE::ActorValue::kTwoHanded, RE::ActorValue::kArchery }) {
+				values->SetActorValue(skill, 50.0f);
+			}
+			values->SetActorValue(RE::ActorValue::kStamina, 400.0f);
+			values->RestoreActorValue(RE::ActorValue::kStamina, 1000.0f);
+			values->RestoreActorValue(RE::ActorValue::kHealth, 1000.0f);
+			auto* weapon = RE::TESForm::LookupByID<RE::TESBoundObject>(Now().weapon);
+			auto* arrows = RE::TESForm::LookupByID<RE::TESBoundObject>(kArrow);
+			if (!weapon || !equip) {
+				Wrong("the weapon does not exist");
+				return;
+			}
+			player->AddObjectToContainer(weapon, nullptr, 1, nullptr);
+			if (Bow() && arrows) {
+				player->AddObjectToContainer(arrows, nullptr, 50, nullptr);
+				equip->EquipObject(player, arrows, nullptr, 50, nullptr, true, false, false);
+			}
+			equip->EquipObject(player, weapon, nullptr, 1, nullptr, true, false, false);
+			player->DrawWeaponMagicHands(true);
+			player->SetLooking(0.0f);
+			// Every test starts in first person, and must end there.
+			if (auto* camera = RE::PlayerCamera::GetSingleton(); camera && !camera->IsInFirstPerson()) {
+				camera->ForceFirstPerson();
+			}
+		}
+
+		void Bring()
+		{
+			auto* player = RE::PlayerCharacter::GetSingleton();
+			auto* base = RE::TESForm::LookupByID<RE::TESNPC>(Now().enemy);
+			const auto ref = base ? player->PlaceObjectAtMe(base, false) : nullptr;
+			auto*      actor = ref ? ref->As<RE::Actor>() : nullptr;
+			if (!actor) {
+				Wrong("the enemy could not be brought in");
+				return;
+			}
+			actor->SetPosition(InFront(Bow() ? 700.0f : 220.0f), true);
+			if (Now().still || Now().kind == Kind::kSever) {
+				actor->EnableAI(false);
+			}
+			enemy = actor->GetHandle();
+		}
+
+		void Finish()
+		{
+			Session::Rig(std::nullopt);
+			passed += wrong.empty() ? 1 : 0;
+			if (wrong.empty()) {
+				SKSE::log::info("TEST PASS {}/{} {}", at + 1, kTests.size(), Now().name);
+			} else {
+				std::string all;
+				for (const auto& what : wrong) {
+					all += (all.empty() ? "" : "; ") + what;
+				}
+				SKSE::log::warn("TEST FAIL {}/{} {}: {}", at + 1, kTests.size(), Now().name, all);
+				failed.emplace_back(Now().name);
+			}
+			wrong.clear();
+			Remove();
+			if (++at >= kTests.size()) {
+				std::string all;
+				for (const auto& name : failed) {
+					all += (all.empty() ? "" : ", ") + name;
+				}
+				SKSE::log::info("TEST DONE: {} of {} passed. Failed: {}", passed, kTests.size(), all.empty() ? "none" : all);
+				text = std::format("All tests finished: {} of {} passed. Quit without saving.", passed, kTests.size());
+				Cancel();
+				return;
+			}
+			Go(Step::kPrepare);
+		}
+
+		// Presses a key as the player would, not more often than a person.
+		bool Press(Input::Action a_action, float a_every = 0.25f)
+		{
+			if (since < a_every) {
+				return false;
+			}
+			since = 0.0f;
+			Input::Press(a_action);
+			return true;
+		}
+
+		void CheckEnemy(RE::Actor* a_actor)
+		{
+			const auto anatomy = Game::AnatomyOf(a_actor);
+			const auto count = static_cast<int>(std::ranges::count_if(anatomy.parts, [](const auto* a_part) { return a_part != nullptr; }));
+			if (count != Now().limbs) {
+				Wrong(std::format("{} limbs instead of {}", count, Now().limbs));
+			}
+			std::string where;
+			for (std::size_t i = 0; i < Core::kLimbCount; ++i) {
+				if (anatomy.parts[i]) {
+					const auto off = Game::LimbPosition(a_actor, static_cast<Limb>(i)) - a_actor->GetPosition();
+					where += std::format(" {} ({:.0f},{:.0f},{:.0f})", Core::LimbName(anatomy.body, static_cast<Limb>(i)), off.x, off.y, off.z);
+				}
+			}
+			SKSE::log::info("TEST   {}: health {:.0f}, armor {:.0f} stops {:.0f}%, limbs{}", Now().name, Game::Health(a_actor), Game::ArmorRating(a_actor), Game::ArmorStops(a_actor), where);
+		}
+
+		void Choose(RE::Actor* a_actor)
+		{
+			const auto now = Session::Now();
+			if (now.doing != Session::Doing::kChoosing) {
+				Wrong(std::format("VATS closed while choosing ({})", Session::LastRound().reason));
+				Go(Step::kAfter);
+				return;
+			}
+			if (time < 0.9f) {
+				return;
+			}
+			if (added < Now().strikes) {
+				if (since < 0.3f) {
+					return;
+				}
+				since = 0.0f;
+				// The chosen limb first, then any others in reach.
+				const auto from = Core::Index(Now().first);
+				std::optional<Limb> pick;
+				for (std::size_t i = 0; i < Core::kLimbCount && !pick; ++i) {
+					const auto limb = (from + static_cast<std::size_t>(added) + i) % Core::kLimbCount;
+					if (now.usable[limb]) {
+						pick = static_cast<Limb>(limb);
+					}
+				}
+				if (!pick) {
+					Wrong("no limb can be chosen");
+					Session::Interrupt("test");
+					Go(Step::kAfter);
+					return;
+				}
+				if (added == 0 && Core::Index(*pick) != from) {
+					SKSE::log::info("TEST   {}: {} is out of reach or sight, taking {}", Now().name, Game::LimbName(a_actor, Now().first), Game::LimbName(a_actor, *pick));
+				}
+				Session::Select(*pick);
+				if (Now().kind == Kind::kSever) {
+					Input::Press(Input::Action::kCritical);
+				}
+				Input::Press(Input::Action::kAdd);
+				++added;
+				return;
+			}
+			if (!shot && since > 0.3f) {
+				shot = true;
+				since = 0.0f;
+				if (now.queued != static_cast<std::size_t>(Now().strikes)) {
+					Wrong(std::format("{} strikes queued instead of {}", now.queued, Now().strikes));
+				}
+				Photo("choosing");
+				return;
+			}
+			if (shot && since > 0.6f) {
+				healthBefore = Game::Health(a_actor);
+				shot = false;
+				Input::Press(Input::Action::kExecute);
+				Go(Step::kPlay);
+			}
+		}
+
+		void CheckRound(RE::Actor* a_actor)
+		{
+			const auto  round = Session::LastRound();
+			const float after = Game::Health(a_actor);
+			SKSE::log::info("TEST   {}: {} of {} strikes landed in {:.1f} s, health {:.0f} -> {:.0f}{}, ended: {}", Now().name, round.landed, round.done, time, healthBefore, after,
+				a_actor->IsDead() ? " (dead)" : "", round.reason);
+			if (Now().kind == Kind::kMiss) {
+				if (round.landed != 0 || after < healthBefore - 0.5f) {
+					Wrong("a strike that should miss did damage");
+				}
+				return;
+			}
+			if (round.landed == 0) {
+				Wrong("no strike landed");
+			} else if (round.landed < round.done) {
+				Wrong(std::format("only {} of {} strikes landed although all should", round.landed, round.done));
+			}
+			if (round.landed > 0 && after >= healthBefore && !a_actor->IsDead()) {
+				Wrong("the strikes did no damage");
+			}
+			if (round.reason != "strikes done") {
+				Wrong("ended early: " + round.reason);
+			}
+			if (Now().kind == Kind::kSever && (!Slicing::IsCut(a_actor, Now().first) || !a_actor->IsDead())) {
+				Wrong("the limb did not come off");
+			}
+		}
+
+		void CheckNormal()
+		{
+			const auto* camera = RE::PlayerCamera::GetSingleton();
+			if (Session::Now().doing != Session::Doing::kNothing) {
+				Wrong("VATS is still running");
+			}
+			if (!Core::Near(RE::BSTimer::QGlobalTimeMultiplierTarget(), 1.0f)) {
+				Wrong("time is still slow");
+			}
+			if (camera && !camera->IsInFirstPerson()) {
+				Wrong("the view did not return to first person");
+			}
+		}
+
+		void Run(float a_delta)
+		{
+			time += a_delta;
+			since += a_delta;
+			auto*      player = RE::PlayerCharacter::GetSingleton();
+			const auto actor = enemy.get();
+			const bool needsEnemy = step == Step::kEnter || step == Step::kChoose || step == Step::kPlay || step == Step::kKill || step == Step::kFinish;
+			if (needsEnemy && !actor) {
+				Wrong("the enemy vanished");
+				Finish();
+				return;
+			}
+			switch (step) {
+			case Step::kPrepare:
+				if (time < 0.4f) {
+					return;
+				}
+				added = 0;
+				shot = false;
+				text = std::format("Test {} of {}: {}", at + 1, kTests.size(), Now().name);
+				SKSE::log::info("TEST START {}/{} {}", at + 1, kTests.size(), Now().name);
+				if (Now().kind == Kind::kCuts) {
+					SelfTest::Toggle();
+					Go(Step::kCuts);
+					return;
+				}
+				Prepare();
+				Bring();
+				if (!enemy) {
+					Finish();
+					return;
+				}
+				Go(Step::kArrive);
+				break;
+			case Step::kArrive:
+				if (actor && actor->Is3DLoaded() && time > 1.6f && player->AsActorState()->IsWeaponDrawn()) {
+					CheckEnemy(actor.get());
+					Session::Rig(Now().kind != Kind::kMiss);
+					if (Now().kind == Kind::kSever) {
+						LimbStore::SetLeft(actor.get(), Now().first, 0.0f);
+						LimbStore::AddCritical(100.0f, 1);
+					}
+					if (!Now().still && Now().kind != Kind::kSever) {
+						actor->StartCombat(player);
+					}
+					Go(Now().kind == Kind::kFinisher ? Step::kKill : Step::kEnter);
+				} else if (time > 8.0f) {
+					Wrong(actor && actor->Is3DLoaded() ? "the weapon was not drawn" : "the enemy did not appear");
+					Finish();
+				}
+				break;
+			case Step::kEnter:
+				Game::TurnTowards(player, Game::LimbPosition(actor.get(), Limb::kTorso), 0.3f);
+				if (Session::Now().doing == Session::Doing::kChoosing) {
+					Go(Step::kChoose);
+				} else if (actor->IsDead()) {
+					Wrong("the enemy died before VATS opened");
+					Finish();
+				} else if (time > 12.0f) {
+					Wrong(std::format("VATS did not open, enemy {:.0f} units away", player->GetPosition().GetDistance(actor->GetPosition())));
+					Photo("VATS did not open");
+					Go(Step::kAfter);
+				} else if (time > 0.5f && Press(Input::Action::kEnter, 1.2f) && time > 4.0f) {
+					// It wandered off or cannot reach us.
+					actor->SetPosition(InFront(Bow() ? 500.0f : 170.0f), true);
+				}
+				break;
+			case Step::kChoose:
+				Choose(actor.get());
+				break;
+			case Step::kPlay:
+				if (!shot && time > 1.3f) {
+					shot = true;
+					Photo("striking");
+				}
+				if (time > 0.5f && Session::Now().doing == Session::Doing::kNothing) {
+					CheckRound(actor.get());
+					Go(Step::kAfter);
+				} else if (time > 60.0f) {
+					Wrong("the strikes never ended");
+					Session::Interrupt("test");
+					Go(Step::kAfter);
+				}
+				break;
+			case Step::kKill:
+				Game::TurnTowards(player, Game::LimbPosition(actor.get(), Limb::kTorso), 0.3f);
+				if (Session::Now().doing == Session::Doing::kFinisher) {
+					Go(Step::kFinish);
+				} else if (actor->IsDead()) {
+					Wrong("the enemy died without a finisher moment");
+					Go(Step::kAfter);
+				} else if (time > 15.0f) {
+					Wrong("the killing blow never landed");
+					Go(Step::kAfter);
+				} else if (since > 1.3f) {
+					since = 0.0f;
+					const float health = Game::Health(actor.get());
+					if (health > 2.0f) {
+						actor->AsActorValueOwner()->DamageActorValue(RE::ActorValue::kHealth, health - 2.0f);
+					}
+					if (player->GetPosition().GetDistance(actor->GetPosition()) > 130.0f) {
+						actor->SetPosition(InFront(100.0f), true);
+					}
+					Game::StartAttack();
+				}
+				break;
+			case Step::kFinish:
+				if (!shot && time > 0.8f) {
+					shot = true;
+					Photo("finisher");
+				} else if (shot && time > 1.4f && Session::Now().doing == Session::Doing::kFinisher) {
+					Press(Input::Action::kExecute, 0.5f);
+				} else if (Session::Now().doing == Session::Doing::kNothing && time > 2.5f) {
+					const bool cut = std::ranges::any_of(std::array{ Limb::kHead, Limb::kRightArm, Limb::kLeftArm, Limb::kRightLeg, Limb::kLeftLeg },
+						[&](Limb a_limb) { return Slicing::IsCut(actor.get(), a_limb); });
+					if (!cut) {
+						Wrong("nothing came off");
+					}
+					Go(Step::kAfter);
+				} else if (time > 10.0f) {
+					Wrong("the finisher never ended");
+					Session::Interrupt("test");
+					Go(Step::kAfter);
+				}
+				break;
+			case Step::kAfter:
+				if (time > 1.0f) {
+					CheckNormal();
+					if (at < 3 || Now().kind == Kind::kSever || Now().kind == Kind::kFinisher) {
+						Photo("afterwards");
+					}
+					Finish();
+				}
+				break;
+			case Step::kCuts:
+				if (!SelfTest::Running()) {
+					if (SelfTest::Right() < 20) {
+						Wrong(std::format("{} of 20 cuts right", SelfTest::Right()));
+					}
+					Finish();
+				} else if (time > 240.0f) {
+					Wrong("the cuts never ended");
+					SelfTest::Cancel();
+					Finish();
+				}
+				break;
+			}
+		}
+	}
+
+	bool Running() { return running; }
+
+	void Toggle()
+	{
+		if (running) {
+			SKSE::log::info("TEST stopped by hand at {} of {}", at + 1, kTests.size());
+			text = "Tests stopped";
+			Cancel();
+			return;
+		}
+		// Anywhere else it would litter someone's real game.
+		const auto* cell = RE::PlayerCharacter::GetSingleton()->GetParentCell();
+		if (!cell || cell->GetFormID() != kTestRoom) {
+			text = "The tests only run in the test room. In the main menu, open the console and type: coc qasmoke";
+			return;
+		}
+		running = true;
+		at = passed = 0;
+		wrong.clear();
+		failed.clear();
+		if (!RE::PlayerCharacter::IsGodMode()) {
+			Command("tgm");
+			madeImmortal = RE::PlayerCharacter::IsGodMode();
+		}
+		SKSE::log::info("TEST RUN: {} tests, cannot die: {}", kTests.size(), RE::PlayerCharacter::IsGodMode());
+		Go(Step::kPrepare);
+	}
+
+	void Cancel()
+	{
+		if (!running) {
+			return;
+		}
+		running = false;
+		Session::Rig(std::nullopt);
+		SelfTest::Cancel();
+		Remove();
+		if (std::exchange(madeImmortal, false) && RE::PlayerCharacter::IsGodMode()) {
+			Command("tgm");
+		}
+	}
+
+	std::string Update(float a_realDelta)
+	{
+		if (running) {
+			Run(a_realDelta);
+		}
+		return std::exchange(text, {});
+	}
+}

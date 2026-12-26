@@ -16,5 +16,34 @@ namespace VATS::Session
 	bool OnHit(RE::Actor* a_target, RE::HitData& a_hit);
 	void OnArrow(RE::Projectile* a_arrow);
 
+	// ---- For the automatic test ----
+
+	enum class Doing
+	{
+		kNothing,
+		kChoosing,
+		kStriking,
+		kFinisher
+	};
+
+	struct Status
+	{
+		Doing               doing{};
+		Core::PerLimb<bool> usable{};
+		std::size_t         queued{ 0 };
+	};
+
+	struct Round
+	{
+		std::string reason;
+		int         done{ 0 };
+		int         landed{ 0 };
+	};
+
+	Status Now();
+	Round  LastRound();
+	void   Select(Core::Limb a_limb);
+	void   Rig(std::optional<bool> a_hits);  // decides every strike instead of the dice
+
 	std::optional<Cinema::Scene> Filming();  // what the camera should show, if strikes are playing
 }

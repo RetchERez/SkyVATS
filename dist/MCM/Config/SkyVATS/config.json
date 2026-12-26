@@ -510,8 +510,8 @@
         {
           "id": "iKeySelfTest:Keys",
           "type": "keymap",
-          "text": "Cut test",
-          "help": "Brings in 20 bandits, one by one, and checks that the right limb comes off. Use a save you do not keep.",
+          "text": "Automatic test",
+          "help": "Fights every kind of enemy by itself and writes the results to the log. Works only in the test room (coc qasmoke).",
           "valueOptions": {
             "sourceType": "ModSettingInt"
           }

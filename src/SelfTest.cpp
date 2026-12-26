@@ -81,6 +81,9 @@ namespace VATS::SelfTest
 		text = "Cut test started: look at the ground in front of you";
 	}
 
+	bool Running() { return running; }
+	int  Right() { return right; }
+
 	void Cancel()
 	{
 		running = false;

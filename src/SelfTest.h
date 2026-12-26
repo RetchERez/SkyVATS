@@ -7,6 +7,8 @@ namespace VATS::SelfTest
 {
 	void        Toggle();
 	void        Cancel();
+	bool        Running();
+	int         Right();  // cuts that came off where they should, so far
 	std::string Update(float a_realDelta);  // text to show, or nothing
 	void        OnReport(const Slicing::Report& a_report);
 }

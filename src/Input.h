@@ -27,6 +27,7 @@ namespace VATS::Input
 
 	void  Install();
 	Frame Take(float a_realDelta);
+	void  Press(Action a_action);  // as if its key was pressed; for the automatic test
 
 	// While captured, the game itself gets no input.
 	void Capture(bool a_on);
