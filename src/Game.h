@@ -22,6 +22,8 @@ namespace VATS::Game
 	float                PlayerDamageMult();  // difficulty setting, for damage the player deals
 	float                Health(RE::Actor* a_actor);
 	float                MaxHealth(RE::Actor* a_actor);
+	float                ArmorRating(RE::Actor* a_actor);
+	float                ArmorStops(RE::Actor* a_actor);  // percent of weapon damage
 	bool                 AnyOtherEnemy(RE::Actor* a_player, RE::Actor* a_except);
 	void                 TurnTowards(RE::PlayerCharacter* a_player, const RE::NiPoint3& a_point, float a_share);
 	bool                 ClearLine(const RE::NiPoint3& a_from, const RE::NiPoint3& a_to, RE::Actor* a_one, RE::Actor* a_other);  // walls block, these two do not

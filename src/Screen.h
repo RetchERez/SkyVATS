@@ -30,6 +30,8 @@ namespace VATS::Screen
 		bool                     playing{ false };  // the strikes are running; only the list of them is shown
 		float                    health{ 0.0f };    // shares, 0 to 1
 		float                    critical{ 0.0f };
+		int                      armor{ -1 };       // the enemy's rating; below 0 is not shown
+		int                      armorStops{ 0 };   // percent of your damage it takes away
 		bool                     criticalArmed{ false };
 		int                      criticals{ 0 };  // ready to use
 		std::size_t              most{ 0 };       // strikes the player's stamina allows

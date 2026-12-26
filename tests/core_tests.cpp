@@ -199,6 +199,7 @@ static void Choosing()
 			}
 		}
 	}
+	CHECK(std::fabs(ArmorStops(100.0f, 0.12f, 0.12f, 80.0f) - 24.0f) < 0.01f && ArmorStops(2000.0f, 0.12f, 0.12f, 80.0f) == 80.0f && ArmorStops(-50.0f, 0.0f, 0.12f, 80.0f) == 0.0f);
 	// Colours: silver unless the file says otherwise, and never too dark to see.
 	{
 		Settings look;

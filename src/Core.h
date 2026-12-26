@@ -428,6 +428,12 @@ namespace VATS::Core
 	// a_roll is a whole number from 0 to 99.
 	constexpr bool RollHits(int a_chance, int a_roll) { return a_roll < a_chance; }
 
+	// Percent of a weapon's damage that armor stops. Every worn piece counts a little, whatever its rating.
+	inline float ArmorStops(float a_rating, float a_pieces, float a_perPoint, float a_most)
+	{
+		return std::clamp(a_rating * a_perPoint + a_pieces * 100.0f, 0.0f, std::max(a_most, 0.0f));
+	}
+
 	// ---- Growing with skill ----
 
 	// A beginner tires quickly: two or three strikes at first, a long queue for a master.

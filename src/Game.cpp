@@ -200,6 +200,13 @@ namespace VATS::Game
 
 	float MaxHealth(RE::Actor* a_actor) { return std::max(1.0f, a_actor->AsActorValueOwner()->GetPermanentActorValue(RE::ActorValue::kHealth)); }
 
+	float ArmorRating(RE::Actor* a_actor) { return std::max(0.0f, a_actor->CalcArmorRating()); }
+
+	float ArmorStops(RE::Actor* a_actor)
+	{
+		return Core::ArmorStops(ArmorRating(a_actor), std::max(0.0f, a_actor->GetArmorBaseFactorSum()), GameSetting("fArmorScalingFactor", 0.12f), GameSetting("fMaxArmorRating", 80.0f));
+	}
+
 	bool AnyOtherEnemy(RE::Actor* a_player, RE::Actor* a_except)
 	{
 		auto* lists = RE::ProcessLists::GetSingleton();

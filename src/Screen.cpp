@@ -17,6 +17,7 @@ namespace VATS::Screen
 			kHints,
 			kQueue,
 			kCritical,
+			kArmor,
 			kFirstTag,  // CRIPPLED or SEVER, in place of the limb's bar
 			kFields = kFirstTag + Core::kLimbCount
 		};
@@ -214,7 +215,7 @@ namespace VATS::Screen
 			}
 		}
 
-		void DrawSymbol(Core::Limb a_limb, float a_x, float a_y, float a_size, int a_color)
+		void DrawSymbol(const Symbol& symbol, bool flip, float a_x, float a_y, float a_size, int a_color)
 		{
 			const auto  fill = [&](const Outline& a_outline, bool a_flip, int a_ink) {
 				const auto go = [&](const char* a_name, Core::Point a_at) {
@@ -227,9 +228,6 @@ namespace VATS::Screen
 				}
 				clip.Invoke("endFill");
 			};
-			const auto& symbol = SymbolFor(a_limb);
-			// The enemy faces us, so its right hand and foot are the ones on our left.
-			const bool flip = a_limb == Core::Limb::kRightArm || a_limb == Core::Limb::kRightLeg;
 			for (const bool gaps : { false, true }) {
 				for (const auto& outline : gaps ? symbol.gaps : symbol.solid) {
 					fill(outline, flip, gaps ? kBlack : a_color);
@@ -238,6 +236,21 @@ namespace VATS::Screen
 					}
 				}
 			}
+		}
+
+		void DrawLimb(Core::Limb a_limb, float a_x, float a_y, float a_size, int a_color)
+		{
+			// The enemy faces us, so its right hand and foot are the ones on our left.
+			DrawSymbol(SymbolFor(a_limb), a_limb == Core::Limb::kRightArm || a_limb == Core::Limb::kRightLeg, a_x, a_y, a_size, a_color);
+		}
+
+		void DrawShield(float a_x, float a_y, float a_size, int a_color)
+		{
+			static const Symbol shield{
+				{ { { 12, 1 }, { 3, 4 }, { 3, 12 }, { 5.5f, 17.5f }, { 12, 23 } } },
+				{ { { 11.2f, 4.5f }, { 12, 4.5f }, { 12, 19 }, { 11.2f, 18.4f } }, { { 5.4f, 9.4f }, { 12, 9.4f }, { 12, 11 }, { 5.4f, 11 } } }, true
+			};
+			DrawSymbol(shield, false, a_x, a_y, a_size, a_color);
 		}
 
 		// Darkens the edge of the screen softly, so text stays readable over snow and sky.
@@ -405,6 +418,16 @@ namespace VATS::Screen
 		}
 		SetText(kStatus, std::format("<p align='center'>{}</p>", Styled(Escape(a_view.status), ink.base, 14.0f)), middle - 350.0f, statusTop, 700.0f, 25.0f * scale);
 
+		// Its armor, beside the bar.
+		if (a_view.armor >= 0) {
+			const float size = 18.0f * scale;
+			const float center = barTop + 3.5f;
+			DrawShield(middle + 164.0f, center - size * 0.5f, size, ink.base);
+			SetText(kArmor, Styled(std::format("{}", a_view.armor), ink.bright, 15.0f) + Styled(std::format("  stops {}%", a_view.armorStops), ink.base, 12.0f), middle + 168.0f + size, center - 2.0f - 8.4f * scale, 160.0f * scale, 26.0f * scale);
+		} else {
+			SetText(kArmor, "", 0.0f, 0.0f, 10.0f, 10.0f);
+		}
+
 		// The limbs, below that and above the meters.
 		Core::PerLimb<Core::Point> points;
 		for (std::size_t i = 0; i < points.size(); ++i) {
@@ -460,7 +483,7 @@ namespace VATS::Screen
 			}
 
 			const float symbol = 27.0f * scale;
-			DrawSymbol(static_cast<Core::Limb>(i), x + 8.0f * scale, y + 6.0f * scale, symbol, color);
+			DrawLimb(static_cast<Core::Limb>(i), x + 8.0f * scale, y + 6.0f * scale, symbol, color);
 			std::string head = a_view.showChances ? limb.usable ? std::format("{}%", limb.chance) : std::string("--") : std::string(Core::kLimbs[i].name);
 			if (limb.queued > 0) {
 				head += std::format("  x{}", limb.queued);

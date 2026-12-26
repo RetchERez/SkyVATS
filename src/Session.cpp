@@ -944,6 +944,8 @@ namespace VATS::Session
 				view.criticals = std::max(0, CriticalsReady());
 				view.most = MostStrikes();
 				view.criticalArmed = criticalArmed;
+				view.armor = static_cast<int>(std::lround(Game::ArmorRating(target.get())));
+				view.armorStops = static_cast<int>(std::lround(Game::ArmorStops(target.get())));
 				for (const auto& plan : queue.Strikes()) {
 					view.queue.push_back(std::format("{} {}%{}", Core::Info(plan.limb).name, plan.chance, plan.critical ? " critical" : ""));
 				}
@@ -1263,6 +1265,7 @@ namespace VATS::Session
 		hit.boss = Game::IsBoss(a_target);
 		const auto out = Core::Resolve(hit, settings);
 
+		const float before = a_hit.totalDamage;
 		a_hit.totalDamage = out.bodyDamage / mult;
 		a_hit.hitPosition = Game::LimbPosition(a_target, limb);
 		// We say which limb comes off, if any does.
@@ -1287,6 +1290,8 @@ namespace VATS::Session
 			values->RestoreActorValue(RE::ActorValue::kStamina, std::max(0.0f, missing));
 			status += " - stamina restored";
 		}
+		SKSE::log::info("armor of {}: rating {:.0f}, should stop {:.0f}%; the game says physical {:.1f}, stopped {:.1f}, total {:.1f}", a_target->GetName(), Game::ArmorRating(a_target),
+			Game::ArmorStops(a_target), a_hit.physicalDamage, a_hit.resistedPhysicalDamage, before);
 		SKSE::log::info("hit {}: base {:.1f}, dealt {:.1f} of {:.1f} health, limb {:.2f} -> {:.2f}, boss {}, {}", name, hit.damage, out.bodyDamage, hit.health, hit.limbLeft,
 			out.limbLeft, hit.boss, status);
 		return false;
