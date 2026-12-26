@@ -1,49 +1,63 @@
-# Skyrim VATS
+# SkyVATS
 
-Fallout-style limb targeting for Skyrim Anniversary Edition. Working title, early test build.
+Fallout-style limb targeting for Skyrim Anniversary Edition.
 
-**Build 0.1 is a test, not a playable mod.** It answers two questions: does time slow and stop
-safely, and does the limb you choose come off every time?
+**This is a candidate for 1.0, not a release.** Seen working in the game so far: slow time, the targeting
+screen, war axe strikes, the strike camera, limb damage from normal hits, and an arm cut off. Not yet seen
+working: sword, bow, criticals, the finisher, leg and head cuts, and the twenty-bandit cut test.
+
+## What it does
+
+- Slows time (or stops it) and shows your chance to hit each limb of an enemy
+- Queues up to ten strikes, on different limbs and enemies, paid for with stamina; a beginner manages two or three
+- Plays the strikes back with your own bow, crossbow or melee weapon
+- Cripples limbs: a hurt leg slows, a hurt right arm hits weaker, a hurt left arm cannot block
+- Cuts off the limb you aimed at when a blade kills, or when a critical lands on a crippled limb
+- Finisher moment: when your blade is about to kill the last enemy, time slows and you choose what comes off
+- Works on keyboard and gamepad at the same time; everything is in the settings menu
 
 ## You need
 
-- Skyrim 1.7.104 on Steam
-- SKSE64 2.3.1
-- Address Library v13
-- Dismembering Framework 1.2.3 **and its Humanoid Asset Pack**
+- Skyrim 1.7.104 on Steam, SKSE64 2.3.1 and Address Library v13
+- Dismembering Framework 1.2.3 and its Official Humanoid Asset Pack, for the cutting
+- SkyUI and MCM Helper, for the settings menu
 
-## Install
+## Controls
 
-1. Open the **Actions** tab, then the newest green run.
-2. Download **SkyrimVATS-0.1** under Artifacts.
-3. Install the zip with your mod manager and start the game through SKSE.
+| Action | Keyboard and mouse | Gamepad |
+| --- | --- | --- |
+| Open VATS, weapon drawn | V | Hold D-pad down |
+| Choose limb | Move the mouse, or W / S | Left stick |
+| Add a strike | Left click or V | Right trigger |
+| Undo last strike | Right click | Left trigger |
+| Critical, when the meter is full | Space | X |
+| Switch enemy | A / D | Right stick |
+| Strike | E | A |
+| Leave or stop | Tab or Esc | B |
+| Cut test (test builds) | F10 | |
 
-## Keys
+A short press on D-pad down still opens Favorites.
 
-| Key | What it does |
-| --- | --- |
-| V | Time: normal, slow (10%), stopped, normal |
-| B | Choose the next limb |
-| K | **Kill the enemy at your crosshair** and cut the chosen limb |
+## Test it
 
-Change them in `SKSE/Plugins/SkyrimVATS.ini`.
+Make a new save first and do not keep it. The cut test brings in bandits and kills them.
 
-## The test
+1. **Cut test.** Stand somewhere flat and open and press F10. Twenty bandits appear and lose a limb, one by
+   one. The score is shown at the top of the screen and written to the log.
+2. **Bow.** Draw a bow, face an enemy, press V, add strikes and press E.
+3. **Sword.** The same, close to an enemy.
+4. **Finisher.** Kill the last enemy with a normal sword swing.
+5. **Gamepad.** Repeat 2 and 3.
 
-**Make a new save first, and do not save over it afterwards.** K really kills people. It refuses
-children, essential characters, followers and anything that is not humanoid.
+The log is `Documents/My Games/Skyrim Special Edition/SKSE/SkyVATS.log`.
 
-1. Find a group of bandits. Do not hit them first.
-2. Press B until you see the limb you want, then look at a bandit and press K.
-3. The corner of the screen shows PASS or FAIL and a running count.
-4. Do 20 cuts: four for each limb, some with time normal, some slow and some stopped.
-5. Check with your own eyes that the message matches what you see.
+## Known limits
 
-Pass mark: 20 out of 20, and time always returns to normal.
-
-Cuts have no sound in this build. That is expected.
-
-Then send back `Documents/My Games/Skyrim Special Edition/SKSE/SkyrimVATS.log`.
+- With the shoulder and hip setting on, the whole arm or leg disappears, but the piece that flies off is only
+  the forearm or calf, and the wound has no cap of its own.
+- Draugr, skeletons and creatures can be targeted but not cut: the asset pack has nothing for them.
+- No shout or power to open VATS yet.
+- Arms and legs cut off are remembered in the save. The framework itself decides what it remembers.
 
 ## License
 

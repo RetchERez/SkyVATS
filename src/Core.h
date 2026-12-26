@@ -8,15 +8,20 @@
 #include <cmath>
 #include <cstdint>
 #include <istream>
+#include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace VATS::Core
 {
+	// ---- Limbs ----
+
 	enum class Limb : std::uint8_t
 	{
 		kHead,
+		kTorso,
 		kRightArm,
 		kLeftArm,
 		kRightLeg,
@@ -26,153 +31,194 @@ namespace VATS::Core
 
 	inline constexpr std::size_t kLimbCount = static_cast<std::size_t>(Limb::kTotal);
 
+	template <class T>
+	using PerLimb = std::array<T, kLimbCount>;
+
 	struct LimbInfo
 	{
 		std::string_view name;
-		// First entry is the root of the limb. The rest are tried, in order, when the
-		// installed Dismembering Framework pack has no cut defined at the root.
-		std::array<const char*, 3> nodes;
+		// Where the limb is cut. The first entry is the top of the limb. The rest are tried, in
+		// order, when the installed Dismembering Framework pack has no cut defined at the top.
+		std::array<const char*, 3> cutNodes;
+		// Points used for aiming and for checking how much of the limb is in view.
+		std::array<const char*, 3> aimNodes;
+		float                      baseChance;    // percent
+		float                      healthShare;   // limb health as a share of the enemy's maximum; 0 = cannot be crippled
+		float                      damageToBody;  // multiplier on the damage to the enemy's health
 	};
 
-	inline constexpr std::array<LimbInfo, kLimbCount> kLimbs{ {
-		{ "Head", { "NPC Head [Head]", "NPC Neck [Neck]", nullptr } },
-		{ "Right arm", { "NPC R UpperArm [RUar]", "NPC R Forearm [RLar]", "NPC R Hand [RHnd]" } },
-		{ "Left arm", { "NPC L UpperArm [LUar]", "NPC L Forearm [LLar]", "NPC L Hand [LHnd]" } },
-		{ "Right leg", { "NPC R Thigh [RThg]", "NPC R Calf [RClf]", "NPC R Foot [Rft ]" } },
-		{ "Left leg", { "NPC L Thigh [LThg]", "NPC L Calf [LClf]", "NPC L Foot [Lft ]" } },
+	// Limb health, damage and the differences in chance between limbs are those of a human in Fallout 4
+	// (HumanBodyPartData in Fallout4.esm).
+	inline constexpr PerLimb<LimbInfo> kLimbs{ {
+		{ "Head", { "NPC Head [Head]", "NPC Neck [Neck]", nullptr }, { "NPC Head [Head]", "NPC Neck [Neck]", nullptr }, 40.0f, 0.20f, 2.0f },
+		{ "Torso", { nullptr, nullptr, nullptr }, { "NPC Spine2 [Spn2]", "NPC Spine1 [Spn1]", "NPC Pelvis [Pelv]" }, 70.0f, 0.0f, 1.0f },
+		{ "Right arm", { "NPC R UpperArm [RUar]", "NPC R Forearm [RLar]", "NPC R Hand [RHnd]" }, { "NPC R Forearm [RLar]", "NPC R UpperArm [RUar]", "NPC R Hand [RHnd]" }, 55.0f, 0.25f, 1.0f },
+		{ "Left arm", { "NPC L UpperArm [LUar]", "NPC L Forearm [LLar]", "NPC L Hand [LHnd]" }, { "NPC L Forearm [LLar]", "NPC L UpperArm [LUar]", "NPC L Hand [LHnd]" }, 55.0f, 0.25f, 1.0f },
+		{ "Right leg", { "NPC R Thigh [RThg]", "NPC R Calf [RClf]", "NPC R Foot [Rft ]" }, { "NPC R Calf [RClf]", "NPC R Thigh [RThg]", "NPC R Foot [Rft ]" }, 60.0f, 0.35f, 1.0f },
+		{ "Left leg", { "NPC L Thigh [LThg]", "NPC L Calf [LClf]", "NPC L Foot [Lft ]" }, { "NPC L Calf [LClf]", "NPC L Thigh [LThg]", "NPC L Foot [Lft ]" }, 60.0f, 0.35f, 1.0f },
 	} };
 
-	constexpr const LimbInfo& Info(Limb a_limb) { return kLimbs[static_cast<std::size_t>(a_limb)]; }
+	constexpr std::size_t     Index(Limb a_limb) { return static_cast<std::size_t>(a_limb); }
+	constexpr const LimbInfo& Info(Limb a_limb) { return kLimbs[Index(a_limb)]; }
+	constexpr bool            CanBeCut(Limb a_limb) { return Info(a_limb).cutNodes[0] != nullptr; }
 
-	constexpr Limb Next(Limb a_limb)
+	// ---- Weapons ----
+
+	enum class Weapon : std::uint8_t
 	{
-		return static_cast<Limb>((static_cast<std::size_t>(a_limb) + 1) % kLimbCount);
-	}
-
-	// ---- Cut result ----
-
-	enum class Result
-	{
-		kRight,    // the chosen limb came off and nothing else did
-		kWrong,    // some other limb came off
-		kNothing,  // the enemy died but no limb came off
+		kNone,
+		kDagger,
+		kSword,
+		kWarAxe,
+		kMace,
+		kGreatsword,
+		kBattleaxe,
+		kWarhammer,
+		kBow,
+		kCrossbow,
+		kTotal
 	};
 
-	// a_cut[i] is true when limb i is missing. The head can be removed without its bone being
-	// hidden, so for the head the framework's own "something was cut" flag also counts.
-	constexpr Result Classify(Limb a_chosen, const std::array<bool, kLimbCount>& a_cut, bool a_anythingCut)
+	struct WeaponInfo
 	{
-		const auto chosen = static_cast<std::size_t>(a_chosen);
-		for (std::size_t i = 0; i < kLimbCount; ++i) {
-			if (i != chosen && a_cut[i]) {
-				return Result::kWrong;
-			}
-		}
-		if (a_cut[chosen]) {
-			return Result::kRight;
-		}
-		if (!a_anythingCut) {
-			return Result::kNothing;
-		}
-		// Something came off and it was none of the four limbs: that is the head.
-		return a_chosen == Limb::kHead ? Result::kRight : Result::kWrong;
-	}
-
-	struct Tally
-	{
-		std::uint32_t right{ 0 };
-		std::uint32_t total{ 0 };
-
-		void Add(bool a_right)
-		{
-			++total;
-			right += a_right ? 1 : 0;
-		}
+		float stamina;
+		float limbDamage;  // multiplier on damage to the limb
+		bool  cutsOnKill;
+		bool  cutsOnCritical;
+		bool  ranged;
 	};
 
-	// ---- Time ownership ----
+	inline constexpr std::array<WeaponInfo, static_cast<std::size_t>(Weapon::kTotal)> kWeapons{ {
+		{ 0.0f, 1.0f, false, false, false },   // none
+		{ 15.0f, 1.0f, false, true, false },   // dagger
+		{ 20.0f, 1.0f, true, true, false },    // sword
+		{ 22.0f, 1.25f, true, true, false },   // war axe
+		{ 24.0f, 1.5f, false, false, false },  // mace
+		{ 35.0f, 1.0f, true, true, false },    // greatsword
+		{ 35.0f, 1.25f, true, true, false },   // battleaxe
+		{ 35.0f, 1.5f, false, false, false },  // warhammer
+		{ 25.0f, 1.0f, false, true, true },    // bow
+		{ 30.0f, 1.0f, false, true, true },    // crossbow
+	} };
 
-	enum class TimeMode : std::uint8_t
-	{
-		kNormal,
-		kSlow,
-		kStop
-	};
-
-	constexpr bool Near(float a, float b) { return (a > b ? a - b : b - a) < 0.005f; }
-
-	// Decides when we may change the game speed. We only take over from normal speed, and only
-	// give back a speed that is still ours, so other slow motion mods are never overwritten.
-	class TimeOwner
-	{
-	public:
-		struct Change
-		{
-			bool  apply{ false };
-			float speed{ 1.0f };
-			bool  blocked{ false };  // another mod is controlling time
-		};
-
-		// Normal -> Slow -> Stop -> Normal
-		Change Cycle(float a_current, float a_slowSpeed)
-		{
-			Refresh(a_current);
-			switch (mode_) {
-			case TimeMode::kNormal:
-				if (!Near(a_current, 1.0f)) {
-					return { false, a_current, true };
-				}
-				return Take(TimeMode::kSlow, a_slowSpeed);
-			case TimeMode::kSlow:
-				return Take(TimeMode::kStop, 0.0f);
-			default:
-				return Release(a_current);
-			}
-		}
-
-		Change Release(float a_current)
-		{
-			Refresh(a_current);
-			if (mode_ == TimeMode::kNormal) {
-				return { false, a_current, false };
-			}
-			mode_ = TimeMode::kNormal;
-			return { true, 1.0f, false };
-		}
-
-		// Returns true when something else changed the speed and we just lost control of it.
-		bool Refresh(float a_current)
-		{
-			if (mode_ != TimeMode::kNormal && !Near(a_current, applied_)) {
-				mode_ = TimeMode::kNormal;
-				return true;
-			}
-			return false;
-		}
-
-		TimeMode Mode() const { return mode_; }
-
-	private:
-		Change Take(TimeMode a_mode, float a_speed)
-		{
-			mode_ = a_mode;
-			applied_ = a_speed;
-			return { true, a_speed, false };
-		}
-
-		TimeMode mode_{ TimeMode::kNormal };
-		float    applied_{ 1.0f };
-	};
+	constexpr const WeaponInfo& Info(Weapon a_weapon) { return kWeapons[static_cast<std::size_t>(a_weapon)]; }
 
 	// ---- Settings ----
 
+	// SKSE key codes: keyboard, then mouse from 256, then gamepad from 266.
+	inline constexpr std::int32_t kNoKey = -1;
+	inline constexpr std::int32_t kFirstPad = 266;
+	inline constexpr std::int32_t kLastKey = 281;
+
+	enum class FinisherWhen : std::int32_t
+	{
+		kLastEnemy,
+		kChance,
+		kAlways
+	};
+
 	struct Settings
 	{
-		float         slowSpeed{ 0.10f };
-		std::uint32_t keyTime{ 47 };  // V
-		std::uint32_t keyLimb{ 48 };  // B
-		std::uint32_t keyCut{ 37 };   // K
+		bool  stopTime{ false };
+		float slowSpeed{ 0.10f };
+		float rangedSpeed{ 0.25f };
+		float meleeSpeed{ 0.50f };  // Fallout 4 uses 0.70; slower is the owner's choice
+
+		float maxChance{ 95.0f };
+		float staminaCost{ 1.0f };
+		float criticalFill{ 100.0f };  // percent of Fallout 4's rate
+		float damageTaken{ 0.10f };  // share of a blow the player feels during VATS, as in Fallout 4
+		float limbHealth{ 1.0f };
+		bool  damageMultipliers{ true };
+		bool  normalHits{ true };  // hits outside VATS wear limbs down too
+
+		bool slicing{ true };
+		bool severStrikes{ true };
+		bool cutHigh{ true };
+
+		bool         finisher{ true };
+		std::int32_t finisherWhen{ 0 };
+		float        finisherChance{ 50.0f };
+		float        finisherTime{ 2.5f };
+
+		float textSize{ 1.25f };
+		float soundVolume{ 0.5f };
+		std::int32_t camera{ 2 };  // while strikes play: 0 own view, 1 third person, 2 cinematic
+		bool  vatsSkills{ true };
+		bool  testTools{ true };
+
+		// As in Fallout 4's own VATS screen (VATSMenu.swf), except how VATS opens and that a strike can be undone.
+		std::int32_t keyEnter{ 47 };       // V; adds a strike once VATS is open, like Fallout 4's Q
+		std::int32_t keyCancel{ 15 };      // Tab
+		std::int32_t keyAdd{ 256 };        // left mouse
+		std::int32_t keyUndo{ 257 };       // right mouse
+		std::int32_t keyCritical{ 57 };    // Space
+		std::int32_t keyExecute{ 18 };     // E
+		std::int32_t keyNextEnemy{ 32 };   // D
+		std::int32_t keyPrevEnemy{ 30 };   // A
+		std::int32_t keySelfTest{ 68 };    // F10
+		std::int32_t padEnter{ 267 };      // D-pad down
+		bool         padHold{ true };
+		std::int32_t padAdd{ 281 };        // right trigger
+		std::int32_t padUndo{ 280 };       // left trigger
+		std::int32_t padCritical{ 278 };   // X
+		std::int32_t padExecute{ 276 };    // A
+		std::int32_t padCancel{ 277 };     // B
 	};
+
+	struct FloatSetting
+	{
+		std::string_view name;
+		float Settings::*member;
+		float            min;
+		float            max;
+	};
+
+	inline constexpr std::array kFloatSettings{
+		FloatSetting{ "fSlowSpeed", &Settings::slowSpeed, 0.10f, 0.50f },
+		FloatSetting{ "fRangedSpeed", &Settings::rangedSpeed, 0.10f, 1.0f },
+		FloatSetting{ "fMeleeSpeed", &Settings::meleeSpeed, 0.10f, 1.0f },
+		FloatSetting{ "fMaxChance", &Settings::maxChance, 50.0f, 100.0f },
+		FloatSetting{ "fStaminaCost", &Settings::staminaCost, 0.0f, 3.0f },
+		FloatSetting{ "fCriticalFill", &Settings::criticalFill, 0.0f, 500.0f },
+		FloatSetting{ "fDamageTaken", &Settings::damageTaken, 0.0f, 1.0f },
+		FloatSetting{ "fLimbHealth", &Settings::limbHealth, 0.25f, 4.0f },
+		FloatSetting{ "fFinisherChance", &Settings::finisherChance, 0.0f, 100.0f },
+		FloatSetting{ "fFinisherTime", &Settings::finisherTime, 1.0f, 5.0f },
+		FloatSetting{ "fTextSize", &Settings::textSize, 0.75f, 2.0f },
+		FloatSetting{ "fSoundVolume", &Settings::soundVolume, 0.0f, 1.0f },
+	};
+
+	inline constexpr std::array<std::pair<std::string_view, bool Settings::*>, 10> kBoolSettings{ {
+		{ "bNormalHits", &Settings::normalHits },
+		{ "bStopTime", &Settings::stopTime },
+		{ "bDamageMultipliers", &Settings::damageMultipliers },
+		{ "bSlicing", &Settings::slicing },
+		{ "bSeverStrikes", &Settings::severStrikes },
+		{ "bCutHigh", &Settings::cutHigh },
+		{ "bFinisher", &Settings::finisher },
+		{ "bTestTools", &Settings::testTools },
+		{ "bPadHold", &Settings::padHold },
+		{ "bVatsSkills", &Settings::vatsSkills },
+	} };
+
+	inline constexpr std::array<std::pair<std::string_view, std::int32_t Settings::*>, 15> kKeySettings{ {
+		{ "iKeyEnter", &Settings::keyEnter },
+		{ "iKeyCancel", &Settings::keyCancel },
+		{ "iKeyAdd", &Settings::keyAdd },
+		{ "iKeyUndo", &Settings::keyUndo },
+		{ "iKeyCritical", &Settings::keyCritical },
+		{ "iKeyExecute", &Settings::keyExecute },
+		{ "iKeyNextEnemy", &Settings::keyNextEnemy },
+		{ "iKeyPrevEnemy", &Settings::keyPrevEnemy },
+		{ "iKeySelfTest", &Settings::keySelfTest },
+		{ "iPadEnter", &Settings::padEnter },
+		{ "iPadAdd", &Settings::padAdd },
+		{ "iPadUndo", &Settings::padUndo },
+		{ "iPadCritical", &Settings::padCritical },
+		{ "iPadExecute", &Settings::padExecute },
+		{ "iPadCancel", &Settings::padCancel },
+	} };
 
 	inline std::string_view Trim(std::string_view a_text)
 	{
@@ -197,52 +243,618 @@ namespace VATS::Core
 		return true;
 	}
 
-	// Bad lines keep the default value and are reported in a_problems.
-	inline Settings ReadSettings(std::istream& a_in, std::vector<std::string>& a_problems)
+	inline bool ApplySetting(Settings& a_settings, std::string_view a_key, std::string_view a_value)
 	{
-		Settings    settings;
+		for (const auto& setting : kFloatSettings) {
+			if (setting.name == a_key) {
+				float value{};
+				if (!ParseNumber(a_value, value) || !std::isfinite(value)) {
+					return false;
+				}
+				a_settings.*setting.member = std::clamp(value, setting.min, setting.max);
+				return true;
+			}
+		}
+		std::int32_t value{};
+		if (!ParseNumber(a_value, value)) {
+			return false;
+		}
+		for (const auto& [name, member] : kBoolSettings) {
+			if (name == a_key) {
+				a_settings.*member = value != 0;
+				return true;
+			}
+		}
+		for (const auto& [name, member] : kKeySettings) {
+			if (name == a_key) {
+				if (value == 0 || value < kNoKey || value > kLastKey) {
+					return false;
+				}
+				a_settings.*member = value;
+				return true;
+			}
+		}
+		if (a_key == "iCamera") {
+			a_settings.camera = std::clamp(value, 0, 2);
+			return true;
+		}
+		if (a_key == "iFinisherWhen") {
+			a_settings.finisherWhen = std::clamp(value, 0, 2);
+			return true;
+		}
+		return false;
+	}
+
+	// Changes only what the file sets. Bad lines are skipped and reported in a_problems.
+	inline void ReadSettings(std::istream& a_in, Settings& a_settings, std::vector<std::string>& a_problems)
+	{
 		std::string raw;
+		bool        first = true;
 		while (std::getline(a_in, raw)) {
 			std::string_view line{ raw };
+			// MCM Helper saves its file with a UTF-8 marker in front.
+			if (std::exchange(first, false) && line.starts_with("\xEF\xBB\xBF")) {
+				line.remove_prefix(3);
+			}
 			line = Trim(line.substr(0, line.find(';')));
 			if (line.empty() || line.front() == '[') {
 				continue;
 			}
 			const auto equals = line.find('=');
-			if (equals == std::string_view::npos) {
-				a_problems.emplace_back(line);
-				continue;
-			}
-			const auto key = Trim(line.substr(0, equals));
-			const auto value = Trim(line.substr(equals + 1));
-
-			const auto readKey = [&](std::uint32_t& a_out) {
-				std::uint32_t code{};
-				if (!ParseNumber(value, code) || code == 0 || code > 255) {
-					return false;
-				}
-				a_out = code;
-				return true;
-			};
-
-			bool ok = false;
-			if (key == "fSlowSpeed") {
-				float speed{};
-				ok = ParseNumber(value, speed) && std::isfinite(speed);
-				if (ok) {
-					settings.slowSpeed = std::clamp(speed, 0.10f, 0.50f);
-				}
-			} else if (key == "iKeyTime") {
-				ok = readKey(settings.keyTime);
-			} else if (key == "iKeyLimb") {
-				ok = readKey(settings.keyLimb);
-			} else if (key == "iKeyCut") {
-				ok = readKey(settings.keyCut);
-			}
-			if (!ok) {
+			if (equals == std::string_view::npos || !ApplySetting(a_settings, Trim(line.substr(0, equals)), Trim(line.substr(equals + 1)))) {
 				a_problems.emplace_back(line);
 			}
 		}
-		return settings;
+	}
+
+	inline std::string KeyName(std::int32_t a_key)
+	{
+		constexpr std::array<std::string_view, 16> pad{
+			"D-pad up", "D-pad down", "D-pad left", "D-pad right", "Start", "Back", "LS", "RS",
+			"LB", "RB", "A", "B", "X", "Y", "LT", "RT"
+		};
+		if (a_key >= kFirstPad && a_key <= kLastKey) {
+			return std::string{ pad[static_cast<std::size_t>(a_key - kFirstPad)] };
+		}
+		switch (a_key) {
+		case 256: return "LMB";
+		case 257: return "RMB";
+		case 258: return "MMB";
+		case 57: return "Space";
+		case 28: return "Enter";
+		case 15: return "Tab";
+		case 1: return "Esc";
+		case 42: return "Shift";
+		case 29: return "Ctrl";
+		case 56: return "Alt";
+		default: break;
+		}
+		constexpr std::string_view row1{ "1234567890" }, row2{ "QWERTYUIOP" }, row3{ "ASDFGHJKL" }, row4{ "ZXCVBNM" };
+		const auto                 from = [a_key](std::string_view a_row, std::int32_t a_first) {
+			const auto at = a_key - a_first;
+			return at >= 0 && at < static_cast<std::int32_t>(a_row.size()) ? std::string(1, a_row[static_cast<std::size_t>(at)]) : std::string{};
+		};
+		for (const auto& name : { from(row1, 2), from(row2, 16), from(row3, 30), from(row4, 44) }) {
+			if (!name.empty()) {
+				return name;
+			}
+		}
+		if (a_key >= 59 && a_key <= 68) {
+			return "F" + std::to_string(a_key - 58);
+		}
+		return "Key " + std::to_string(a_key);
+	}
+
+	// ---- Odds and costs ----
+
+	struct Shot
+	{
+		Weapon weapon{ Weapon::kNone };
+		float  skill{ 0.0f };       // 0 to 100
+		float  metres{ 0.0f };
+		float  visibility{ 1.0f };  // 0 to 1
+		bool   sprinting{ false };
+	};
+
+	// Whole percent, because that is what the screen shows and what the roll uses.
+	inline int HitChance(Limb a_limb, const Shot& a_shot, float a_max)
+	{
+		if (a_shot.visibility <= 0.0f || a_shot.weapon == Weapon::kNone) {
+			return 0;
+		}
+		const float range = Info(a_shot.weapon).ranged ? 1.0f - 0.7f * std::clamp((a_shot.metres - 10.0f) / 50.0f, 0.0f, 1.0f) : 1.0f;
+		const float chance = (Info(a_limb).baseChance + 0.4f * std::clamp(a_shot.skill, 0.0f, 100.0f)) * range *
+		                     std::min(a_shot.visibility, 1.0f) * (a_shot.sprinting ? 0.8f : 1.0f);
+		return static_cast<int>(std::lround(std::clamp(chance, 5.0f, a_max)));
+	}
+
+	// a_roll is a whole number from 0 to 99.
+	constexpr bool RollHits(int a_chance, int a_roll) { return a_roll < a_chance; }
+
+	// ---- Growing with skill ----
+
+	// A beginner tires quickly: two or three strikes at first, a long queue for a master.
+	inline float StrikeCost(Weapon a_weapon, float a_skill)
+	{
+		return Info(a_weapon).stamina * (1.4f - 0.6f * std::clamp((a_skill - 15.0f) / 85.0f, 0.0f, 1.0f));
+	}
+
+	// Percent of the critical meter per hit: 5 + 1.5 per point of Luck in Fallout 4, with skill 100 as Luck 10.
+	inline float CriticalPerHit(float a_skill, float a_rate) { return (5.0f + 0.15f * std::clamp(a_skill, 0.0f, 100.0f)) * a_rate / 100.0f; }
+
+	// How many criticals can be saved up.
+	constexpr int StoredCriticals(float a_skill) { return 1 + (a_skill >= 50.0f) + (a_skill >= 75.0f) + (a_skill >= 100.0f); }
+
+	// Percent chance that a kill gives all stamina back.
+	constexpr int SecondWindChance(float a_skill) { return a_skill >= 90.0f ? 35 : a_skill >= 60.0f ? 25 : a_skill >= 30.0f ? 15 : 0; }
+
+	// Every further strike at the same limb is easier than the one before.
+	constexpr int FocusBonus(float a_skill) { return a_skill >= 80.0f ? 10 : a_skill >= 40.0f ? 5 : 0; }
+
+	constexpr int FocusedChance(int a_chance, int a_bonus, std::size_t a_before, float a_max)
+	{
+		return a_chance <= 0 ? 0 : std::max(a_chance, std::min(a_chance + a_bonus * static_cast<int>(a_before), static_cast<int>(a_max)));
+	}
+
+	// ---- Camera ----
+
+	struct Vector
+	{
+		float x{ 0.0f };
+		float y{ 0.0f };
+		float z{ 0.0f };
+	};
+
+	// Rows of the rotation for a camera looking along a_way: right, forward and up are its columns.
+	inline std::optional<std::array<std::array<float, 3>, 3>> LookAxes(Vector a_way)
+	{
+		const float length = std::sqrt(a_way.x * a_way.x + a_way.y * a_way.y + a_way.z * a_way.z);
+		const float flat = std::hypot(a_way.x, a_way.y);
+		if (length < 0.001f || flat < 0.001f * length) {
+			return std::nullopt;  // straight up or down has no right side
+		}
+		const Vector f{ a_way.x / length, a_way.y / length, a_way.z / length };
+		const Vector r{ a_way.y / flat, -a_way.x / flat, 0.0f };
+		const Vector u{ r.y * f.z - r.z * f.y, r.z * f.x - r.x * f.z, r.x * f.y - r.y * f.x };
+		return std::array<std::array<float, 3>, 3>{ { { r.x, f.x, u.x }, { r.y, f.y, u.y }, { r.z, f.z, u.z } } };
+	}
+
+	// The same rotation as w, x, y, z.
+	inline std::array<float, 4> ToQuaternion(const std::array<std::array<float, 3>, 3>& m)
+	{
+		const float trace = m[0][0] + m[1][1] + m[2][2];
+		if (trace > 0.0f) {
+			const float s = 2.0f * std::sqrt(trace + 1.0f);
+			return { 0.25f * s, (m[2][1] - m[1][2]) / s, (m[0][2] - m[2][0]) / s, (m[1][0] - m[0][1]) / s };
+		}
+		const std::size_t    i = m[0][0] > m[1][1] && m[0][0] > m[2][2] ? 0 : m[1][1] > m[2][2] ? 1 : 2;
+		const std::size_t    j = (i + 1) % 3, k = (i + 2) % 3;
+		const float          s = 2.0f * std::sqrt(std::max(1e-6f, 1.0f + m[i][i] - m[j][j] - m[k][k]));
+		std::array<float, 4> q{};
+		q[0] = (m[k][j] - m[j][k]) / s;
+		q[i + 1] = 0.25f * s;
+		q[j + 1] = (m[j][i] + m[i][j]) / s;
+		q[k + 1] = (m[k][i] + m[i][k]) / s;
+		return q;
+	}
+
+	// ---- Speed ----
+
+	// Each one's speed on top of the game speed.
+	struct Pace
+	{
+		float you{ 1.0f };
+		float target{ 1.0f };
+		float others{ 1.0f };
+	};
+
+	enum class Moment
+	{
+		kChoosing,
+		kSwing,   // stepping in and swinging
+		kDraw,    // turning, drawing and letting go
+		kFlight,  // the arrow is on its way
+		kAfter,   // what it did
+		kImpact   // slow motion on a heavy hit
+	};
+
+	// The numbers are those in Fallout 4's own data: choosing runs at 0.04, its melee cameras use
+	// you 1.4, target 0.7, world 0.7 and its shooting cameras you 1.5, target 0.1, world 0.75. Ours leaves
+	// out your own extra speed: the owner wants all of VATS slow, your swing included.
+	inline Pace PaceFor(Moment a_moment, float a_gameSpeed)
+	{
+		// The game speed itself should not go below 0.10, so the last bit is taken from the people.
+		if (a_moment == Moment::kChoosing) {
+			const float all = a_gameSpeed > 0.0f && a_gameSpeed <= 0.101f ? 0.4f : 1.0f;
+			return { all, all, all };
+		}
+		switch (a_moment) {
+		case Moment::kSwing:
+			return { 1.0f, 0.7f, 1.0f };
+		case Moment::kDraw:
+			return { 1.0f, 0.1f, 1.0f };
+		default:
+			return {};
+		}
+	}
+
+	// ---- Queue ----
+
+	struct Strike
+	{
+		std::uint32_t target{ 0 };
+		Limb          limb{ Limb::kTorso };
+		bool          critical{ false };
+		float         cost{ 0.0f };
+		int           chance{ 100 };  // what the screen promised when it was queued
+	};
+
+	class Queue
+	{
+	public:
+		static constexpr std::size_t kMax = 10;
+
+		enum class Add
+		{
+			kOk,
+			kFull,
+			kNoStamina
+		};
+
+		Add Push(const Strike& a_strike, float a_stamina)
+		{
+			if (strikes_.size() >= kMax) {
+				return Add::kFull;
+			}
+			if (Reserved() + a_strike.cost > a_stamina + 0.01f) {
+				return Add::kNoStamina;
+			}
+			strikes_.push_back(a_strike);
+			return Add::kOk;
+		}
+
+		bool Pop()
+		{
+			if (strikes_.empty()) {
+				return false;
+			}
+			strikes_.pop_back();
+			return true;
+		}
+
+		std::optional<Strike> Take()
+		{
+			if (strikes_.empty()) {
+				return std::nullopt;
+			}
+			const auto strike = strikes_.front();
+			strikes_.erase(strikes_.begin());
+			return strike;
+		}
+
+		// Turns the next waiting strike into the critical one.
+		bool MakeNextCritical()
+		{
+			const auto next = std::ranges::find_if(strikes_, [](const Strike& s) { return !s.critical; });
+			if (next == strikes_.end()) {
+				return false;
+			}
+			next->critical = true;
+			next->chance = 100;
+			return true;
+		}
+
+		std::size_t DropTarget(std::uint32_t a_target)
+		{
+			return std::erase_if(strikes_, [a_target](const Strike& s) { return s.target == a_target; });
+		}
+
+		float Reserved() const
+		{
+			float total = 0.0f;
+			for (const auto& strike : strikes_) {
+				total += strike.cost;
+			}
+			return total;
+		}
+
+		int Criticals() const { return static_cast<int>(std::ranges::count_if(strikes_, &Strike::critical)); }
+
+		bool HasCritical() const
+		{
+			return std::ranges::any_of(strikes_, &Strike::critical);
+		}
+
+		std::size_t Count(std::uint32_t a_target, Limb a_limb) const
+		{
+			return static_cast<std::size_t>(std::ranges::count_if(strikes_, [&](const Strike& s) { return s.target == a_target && s.limb == a_limb; }));
+		}
+
+		void                       Clear() { strikes_.clear(); }
+		std::size_t                Size() const { return strikes_.size(); }
+		const std::vector<Strike>& Strikes() const { return strikes_; }
+
+	private:
+		std::vector<Strike> strikes_;
+	};
+
+	// ---- What a hit does ----
+
+	struct Hit
+	{
+		Limb   limb{ Limb::kTorso };
+		Weapon weapon{ Weapon::kNone };
+		bool   critical{ false };
+		float  damage{ 0.0f };     // after armor and difficulty
+		float  health{ 0.0f };     // the enemy's health now
+		float  maxHealth{ 0.0f };
+		float  limbLeft{ 1.0f };   // 1 = unhurt, 0 = crippled
+		bool   cutAllowed{ false };
+		bool   essential{ false };
+		bool   boss{ false };
+	};
+
+	struct Outcome
+	{
+		float bodyDamage{ 0.0f };
+		float limbLeft{ 1.0f };
+		bool  cripples{ false };
+		bool  sever{ false };  // a critical that takes a crippled limb and the enemy's life
+		bool  kills{ false };
+		bool  cuts{ false };
+	};
+
+	inline Outcome Resolve(const Hit& a_hit, const Settings& a_settings)
+	{
+		const auto& limb = Info(a_hit.limb);
+		const auto& weapon = Info(a_hit.weapon);
+		const float damage = a_hit.damage * (a_hit.critical ? 2.0f : 1.0f);
+		const bool  mayCut = a_hit.cutAllowed && a_settings.slicing && CanBeCut(a_hit.limb) && !a_hit.essential;
+
+		Outcome out;
+		out.bodyDamage = damage * (a_settings.damageMultipliers ? limb.damageToBody : 1.0f);
+		out.limbLeft = a_hit.limbLeft;
+
+		const float limbHealth = a_hit.maxHealth * limb.healthShare * a_settings.limbHealth;
+		if (limbHealth > 0.0f && a_hit.limbLeft > 0.0f) {
+			out.limbLeft = std::max(0.0f, a_hit.limbLeft - damage * weapon.limbDamage / limbHealth);
+			out.cripples = out.limbLeft <= 0.0f;
+		}
+
+		const bool alreadyCrippled = limbHealth > 0.0f && a_hit.limbLeft <= 0.0f;
+		if (a_hit.critical && alreadyCrippled && mayCut && a_settings.severStrikes && weapon.cutsOnCritical) {
+			if (a_hit.boss) {
+				out.bodyDamage *= 1.5f;  // bosses only take heavy damage
+			} else {
+				out.sever = true;
+				out.bodyDamage = std::max(out.bodyDamage, a_hit.health + 1.0f);
+			}
+		}
+
+		out.kills = !a_hit.essential && out.bodyDamage >= a_hit.health;
+		out.cuts = out.kills && mayCut && (weapon.cutsOnKill || (a_hit.critical && weapon.cutsOnCritical));
+		return out;
+	}
+
+	// How crippled limbs weaken an enemy.
+	struct Weakness
+	{
+		float moveSpeed{ 0.0f };    // points taken from 100
+		float weaponDamage{ 1.0f };
+		float attackSpeed{ 1.0f };
+		bool  noBlock{ false };
+
+		bool operator==(const Weakness&) const = default;
+	};
+
+	inline Weakness WeaknessFrom(const PerLimb<bool>& a_crippled)
+	{
+		Weakness   out;
+		const auto lost = [&](Limb a_limb) { return a_crippled[Index(a_limb)]; };
+		if (lost(Limb::kRightLeg) && lost(Limb::kLeftLeg)) {
+			out.moveSpeed = 60.0f;
+		} else if (lost(Limb::kRightLeg) || lost(Limb::kLeftLeg)) {
+			out.moveSpeed = 40.0f;
+		}
+		if (lost(Limb::kRightArm)) {
+			out.weaponDamage = 0.5f;
+		}
+		if (lost(Limb::kHead)) {
+			out.attackSpeed = 0.75f;
+		}
+		out.noBlock = lost(Limb::kLeftArm);
+		return out;
+	}
+
+	// ---- Choosing on screen ----
+
+	struct Point
+	{
+		float x{ 0.0f };
+		float y{ 0.0f };  // down is positive
+	};
+
+	// The next limb in the list that can be chosen, for keys that only go up and down.
+	inline Limb StepLimb(const PerLimb<bool>& a_usable, Limb a_from, int a_step)
+	{
+		constexpr int count = static_cast<int>(kLimbCount);
+		int           at = static_cast<int>(a_from);
+		for (int i = 0; i < count && a_step != 0; ++i) {
+			at = (at + (a_step > 0 ? 1 : count - 1)) % count;
+			if (a_usable[static_cast<std::size_t>(at)]) {
+				return static_cast<Limb>(at);
+			}
+		}
+		return a_from;
+	}
+
+	// The limb you reach by pushing the mouse or stick in a direction. Null when there is none.
+	inline std::optional<Limb> PickInDirection(const PerLimb<Point>& a_points, const PerLimb<bool>& a_usable, Limb a_from, Point a_push)
+	{
+		const float length = std::hypot(a_push.x, a_push.y);
+		if (length <= 0.0f) {
+			return std::nullopt;
+		}
+		const auto          origin = a_points[Index(a_from)];
+		std::optional<Limb> best;
+		float               bestScore = 0.0f;
+		for (std::size_t i = 0; i < kLimbCount; ++i) {
+			if (i == Index(a_from) || !a_usable[i]) {
+				continue;
+			}
+			const float dx = a_points[i].x - origin.x;
+			const float dy = a_points[i].y - origin.y;
+			const float distance = std::hypot(dx, dy);
+			if (distance < 1.0f) {
+				continue;
+			}
+			const float straight = (dx * a_push.x + dy * a_push.y) / (distance * length);
+			if (straight < 0.35f) {
+				continue;
+			}
+			const float score = std::pow(straight, 4.0f) / distance;  // direction matters more than closeness
+			if (score > bestScore) {
+				bestScore = score;
+				best = static_cast<Limb>(i);
+			}
+		}
+		return best;
+	}
+
+	// Moves the labels off the body and apart from each other, however far away the enemy is.
+	inline PerLimb<Point> LabelLayout(const PerLimb<Point>& a_limbs, float a_scale)
+	{
+		const auto torso = a_limbs[Index(Limb::kTorso)];
+		const auto side = [&](Limb a_limb, Limb a_other) {
+			// Facing us, the enemy's right is on our left.
+			const float dx = a_limbs[Index(a_limb)].x - a_limbs[Index(a_other)].x;
+			if (std::fabs(dx) > 1.0f) {
+				return dx > 0.0f ? 1.0f : -1.0f;
+			}
+			return a_limb == Limb::kRightArm || a_limb == Limb::kRightLeg ? -1.0f : 1.0f;
+		};
+		PerLimb<Point> out;
+		out[Index(Limb::kTorso)] = torso;
+		out[Index(Limb::kHead)] = { torso.x, std::min(a_limbs[Index(Limb::kHead)].y - 45.0f * a_scale, torso.y - 80.0f * a_scale) };
+		const auto place = [&](Limb a_limb, Limb a_other, float a_minX, float a_minY) {
+			const auto& limb = a_limbs[Index(a_limb)];
+			const float reach = std::max(std::fabs(limb.x - torso.x) + 70.0f * a_scale, a_minX * a_scale);
+			out[Index(a_limb)] = { torso.x + side(a_limb, a_other) * reach, a_minY > 0.0f ? std::max(limb.y, torso.y + a_minY * a_scale) : torso.y };
+		};
+		place(Limb::kRightArm, Limb::kLeftArm, 170.0f, 0.0f);
+		place(Limb::kLeftArm, Limb::kRightArm, 170.0f, 0.0f);
+		place(Limb::kRightLeg, Limb::kLeftLeg, 110.0f, 80.0f);
+		place(Limb::kLeftLeg, Limb::kRightLeg, 110.0f, 80.0f);
+		return out;
+	}
+
+	// Moves the whole set of labels into the free part of the screen, keeping their pattern.
+	inline PerLimb<Point> FitLabels(PerLimb<Point> a_labels, Point a_min, Point a_max)
+	{
+		const auto shift = [&](float Point::*a_axis) {
+			float low = a_labels[0].*a_axis, high = low;
+			for (const auto& label : a_labels) {
+				low = std::min(low, label.*a_axis);
+				high = std::max(high, label.*a_axis);
+			}
+			const float first = a_min.*a_axis, last = a_max.*a_axis;
+			const float move = high - low > last - first ? (first + last - low - high) * 0.5f : low < first ? first - low : high > last ? last - high : 0.0f;
+			for (auto& label : a_labels) {
+				label.*a_axis = std::clamp(label.*a_axis + move, first, last);
+			}
+		};
+		shift(&Point::x);
+		shift(&Point::y);
+		return a_labels;
+	}
+
+	// Lets the camera rest: it starts to turn when the target is well off, and stops once it is there.
+	class Steady
+	{
+	public:
+		// a_off is the angle to the target, in degrees.
+		bool ShouldTurn(float a_off)
+		{
+			turning_ = turning_ ? a_off > 0.5f : a_off > 4.0f;
+			return turning_;
+		}
+		void Start() { turning_ = true; }
+
+	private:
+		bool turning_{ false };
+	};
+
+	// ---- Time ownership ----
+
+	constexpr bool Near(float a, float b) { return (a > b ? a - b : b - a) < 0.005f; }
+
+	// Decides when we may change the game speed. We only take over from normal speed, and only
+	// give back a speed that is still ours, so other slow motion mods are never overwritten.
+	class TimeOwner
+	{
+	public:
+		// The speed to set, or nothing when we must keep our hands off.
+		std::optional<float> Take(float a_current, float a_speed)
+		{
+			Refresh(a_current);
+			if (!owned_ && !Near(a_current, 1.0f)) {
+				return std::nullopt;
+			}
+			owned_ = true;
+			applied_ = a_speed;
+			return a_speed;
+		}
+
+		std::optional<float> Release(float a_current)
+		{
+			Refresh(a_current);
+			if (!std::exchange(owned_, false)) {
+				return std::nullopt;
+			}
+			return 1.0f;
+		}
+
+		// Returns true when something else changed the speed and we just lost control of it.
+		bool Refresh(float a_current)
+		{
+			if (owned_ && !Near(a_current, applied_)) {
+				owned_ = false;
+				return true;
+			}
+			return false;
+		}
+
+		bool Owned() const { return owned_; }
+
+	private:
+		bool  owned_{ false };
+		float applied_{ 1.0f };
+	};
+
+	// ---- Checking a cut ----
+
+	enum class CutResult
+	{
+		kRight,    // the chosen limb came off and nothing else did
+		kWrong,    // some other limb came off
+		kNothing,  // no limb came off
+	};
+
+	// a_cut[i] is true when limb i is missing. The head can be removed without its bone being
+	// hidden, so for the head the framework's own "something was cut" flag also counts.
+	constexpr CutResult Classify(Limb a_chosen, const PerLimb<bool>& a_cut, bool a_anythingCut)
+	{
+		for (std::size_t i = 0; i < kLimbCount; ++i) {
+			if (i != Index(a_chosen) && a_cut[i]) {
+				return CutResult::kWrong;
+			}
+		}
+		if (a_cut[Index(a_chosen)]) {
+			return CutResult::kRight;
+		}
+		if (!a_anythingCut) {
+			return CutResult::kNothing;
+		}
+		return a_chosen == Limb::kHead ? CutResult::kRight : CutResult::kWrong;
 	}
 }

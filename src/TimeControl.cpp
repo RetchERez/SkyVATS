@@ -1,7 +1,5 @@
 #include "TimeControl.h"
 
-#include "Notify.h"
-
 namespace VATS::TimeControl
 {
 	namespace
@@ -10,46 +8,33 @@ namespace VATS::TimeControl
 
 		float Current() { return RE::BSTimer::QGlobalTimeMultiplierTarget(); }
 
-		void Apply(const Core::TimeOwner::Change& a_change)
+		void Apply(float a_speed)
 		{
-			if (!a_change.apply) {
-				return;
-			}
 			if (auto* timer = RE::BSTimer::GetSingleton()) {
-				timer->SetGlobalTimeMultiplier(a_change.speed, true);
-				SKSE::log::info("game speed set to {:.2f}, game reports {:.2f}", a_change.speed, Current());
+				timer->SetGlobalTimeMultiplier(a_speed, true);
+				SKSE::log::info("game speed set to {:.2f}, game reports {:.2f}", a_speed, Current());
 			}
 		}
 	}
 
-	void Cycle(float a_slowSpeed)
+	bool Set(float a_speed)
 	{
-		const auto change = owner.Cycle(Current(), a_slowSpeed);
-		if (change.blocked) {
-			Notify("VATS: another effect is already changing time");
-			return;
+		if (owner.Owned() && Core::Near(Current(), a_speed)) {
+			return true;
 		}
-		Apply(change);
-		switch (owner.Mode()) {
-		case Core::TimeMode::kSlow:
-			Notify("VATS: time slowed");
-			break;
-		case Core::TimeMode::kStop:
-			Notify("VATS: time stopped");
-			break;
-		default:
-			Notify("VATS: time normal");
-			break;
+		const auto speed = owner.Take(Current(), a_speed);
+		if (speed) {
+			Apply(*speed);
 		}
+		return speed.has_value();
 	}
 
 	void Release(const char* a_reason)
 	{
-		const auto change = owner.Release(Current());
-		if (change.apply) {
+		if (const auto speed = owner.Release(Current())) {
 			SKSE::log::info("returning time to normal: {}", a_reason);
+			Apply(*speed);
 		}
-		Apply(change);
 	}
 
 	void Update()
@@ -59,5 +44,5 @@ namespace VATS::TimeControl
 		}
 	}
 
-	Core::TimeMode Mode() { return owner.Mode(); }
+	bool Owned() { return owner.Owned(); }
 }

@@ -1,0 +1,467 @@
+{
+  "modName": "SkyVATS",
+  "displayName": "SkyVATS",
+  "minMcmVersion": 11,
+  "cursorFillMode": "topToBottom",
+  "pages": [
+    {
+      "pageDisplayName": "Fighting",
+      "cursorFillMode": "topToBottom",
+      "content": [
+        {
+          "type": "header",
+          "text": "Time"
+        },
+        {
+          "id": "bStopTime:Time",
+          "type": "toggle",
+          "text": "Stop time completely",
+          "help": "On: time stands still while you choose, like Fallout 3. Off: slow motion, like Fallout 4.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        },
+        {
+          "id": "fSlowSpeed:Time",
+          "type": "slider",
+          "text": "Slow speed",
+          "help": "Game speed while you choose. At 0.10, people move at 4% of normal speed, as in Fallout 4.",
+          "valueOptions": {
+            "min": 0.1,
+            "max": 0.5,
+            "step": 0.01,
+            "formatString": "{2}",
+            "sourceType": "ModSettingFloat"
+          }
+        },
+        {
+          "id": "fRangedSpeed:Time",
+          "type": "slider",
+          "text": "Arrow speed",
+          "help": "Game speed while an arrow flies. While you draw, the game runs at half speed and your target hardly moves.",
+          "valueOptions": {
+            "min": 0.1,
+            "max": 1,
+            "step": 0.05,
+            "formatString": "{2}",
+            "sourceType": "ModSettingFloat"
+          }
+        },
+        {
+          "id": "fMeleeSpeed:Time",
+          "type": "slider",
+          "text": "Swing speed",
+          "help": "Game speed while you step in and swing. 0.50 is half speed. Your target moves slower still.",
+          "valueOptions": {
+            "min": 0.1,
+            "max": 1,
+            "step": 0.05,
+            "formatString": "{2}",
+            "sourceType": "ModSettingFloat"
+          }
+        },
+        {
+          "type": "header",
+          "text": "Balance"
+        },
+        {
+          "id": "fMaxChance:Balance",
+          "type": "slider",
+          "text": "Highest hit chance",
+          "help": "The best odds you can ever get, in percent.",
+          "valueOptions": {
+            "min": 50,
+            "max": 100,
+            "step": 1,
+            "formatString": "{0}%",
+            "sourceType": "ModSettingFloat"
+          }
+        },
+        {
+          "id": "fStaminaCost:Balance",
+          "type": "slider",
+          "text": "Stamina cost",
+          "help": "1.0 is normal. 0 makes strikes free.",
+          "valueOptions": {
+            "min": 0,
+            "max": 3,
+            "step": 0.1,
+            "formatString": "{1}x",
+            "sourceType": "ModSettingFloat"
+          }
+        },
+        {
+          "id": "fCriticalFill:Balance",
+          "type": "slider",
+          "text": "Critical meter speed",
+          "help": "100% is as in Fallout 4: each hit fills about 7% of the meter for a beginner and 20% for a master of the weapon.",
+          "valueOptions": {
+            "min": 0,
+            "max": 500,
+            "step": 10,
+            "formatString": "{0}%",
+            "sourceType": "ModSettingFloat"
+          }
+        },
+        {
+          "id": "fDamageTaken:Balance",
+          "type": "slider",
+          "text": "Damage you take in VATS",
+          "help": "Share of a weapon blow you feel while VATS is open. 0.10 is 10%, like Fallout 4. 1.00 is full damage. Spells are not reduced.",
+          "valueOptions": {
+            "min": 0,
+            "max": 1,
+            "step": 0.05,
+            "formatString": "{2}",
+            "sourceType": "ModSettingFloat"
+          }
+        },
+        {
+          "id": "bVatsSkills:Balance",
+          "type": "toggle",
+          "text": "VATS skills",
+          "help": "As your weapon skill grows, you store more criticals, aim better with repeated strikes at one limb, and may get your stamina back on a kill.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        },
+        {
+          "id": "fLimbHealth:Balance",
+          "type": "slider",
+          "text": "Limb health",
+          "help": "Lower makes limbs easier to cripple.",
+          "valueOptions": {
+            "min": 0.25,
+            "max": 4,
+            "step": 0.25,
+            "formatString": "{2}x",
+            "sourceType": "ModSettingFloat"
+          }
+        },
+        {
+          "id": "bDamageMultipliers:Balance",
+          "type": "toggle",
+          "text": "Limb damage multipliers",
+          "help": "Head strikes in VATS do double damage. Turn off if another mod already does this.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        },
+        {
+          "id": "bNormalHits:Balance",
+          "type": "toggle",
+          "text": "Limb damage outside VATS",
+          "help": "Your normal hits also wear down the limb they land on. Turn off if you use a locational damage mod.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        },
+        {
+          "type": "header",
+          "text": "Screen"
+        },
+        {
+          "id": "fTextSize:Screen",
+          "type": "slider",
+          "text": "Text size",
+          "help": "Size of the VATS text on screen.",
+          "valueOptions": {
+            "min": 0.75,
+            "max": 2,
+            "step": 0.05,
+            "formatString": "{2}x",
+            "sourceType": "ModSettingFloat"
+          }
+        },
+        {
+          "id": "iCamera:Screen",
+          "type": "enum",
+          "text": "Camera during strikes",
+          "help": "Cinematic changes angle with every strike and follows your arrows. You get your own view back afterwards.",
+          "valueOptions": {
+            "options": [
+              "Your own view",
+              "Third person",
+              "Cinematic"
+            ],
+            "sourceType": "ModSettingInt"
+          }
+        },
+        {
+          "id": "fSoundVolume:Screen",
+          "type": "slider",
+          "text": "Sound volume",
+          "help": "Volume of the VATS sounds. 0 is silent.",
+          "valueOptions": {
+            "min": 0,
+            "max": 1,
+            "step": 0.05,
+            "formatString": "{2}",
+            "sourceType": "ModSettingFloat"
+          }
+        }
+      ]
+    },
+    {
+      "pageDisplayName": "Slicing",
+      "cursorFillMode": "topToBottom",
+      "content": [
+        {
+          "type": "header",
+          "text": "Slicing"
+        },
+        {
+          "id": "bSlicing:Slicing",
+          "type": "toggle",
+          "text": "Cut limbs off",
+          "help": "Needs Dismembering Framework and an asset pack.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        },
+        {
+          "id": "bSeverStrikes:Slicing",
+          "type": "toggle",
+          "text": "Sever strikes",
+          "help": "A critical on a crippled limb takes it off and kills. Bosses take heavy damage instead.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        },
+        {
+          "id": "bCutHigh:Slicing",
+          "type": "toggle",
+          "text": "Cut at shoulder and hip",
+          "help": "Off: at the elbow and knee.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        },
+        {
+          "type": "header",
+          "text": "Finisher moment"
+        },
+        {
+          "id": "bFinisher:Finisher",
+          "type": "toggle",
+          "text": "Finisher moment",
+          "help": "When your blade is about to kill, time slows and you choose the limb. Replaces the game's own killmoves.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        },
+        {
+          "id": "iFinisherWhen:Finisher",
+          "type": "enum",
+          "text": "When",
+          "help": "Which kills give you a finisher moment.",
+          "valueOptions": {
+            "options": [
+              "Last enemy",
+              "By chance",
+              "Every kill"
+            ],
+            "sourceType": "ModSettingInt"
+          }
+        },
+        {
+          "id": "fFinisherChance:Finisher",
+          "type": "slider",
+          "text": "Chance",
+          "help": "Only used with By chance.",
+          "valueOptions": {
+            "min": 0,
+            "max": 100,
+            "step": 5,
+            "formatString": "{0}%",
+            "sourceType": "ModSettingFloat"
+          }
+        },
+        {
+          "id": "fFinisherTime:Finisher",
+          "type": "slider",
+          "text": "Time to choose",
+          "help": "Real seconds before it picks for you.",
+          "valueOptions": {
+            "min": 1,
+            "max": 5,
+            "step": 0.5,
+            "formatString": "{1} s",
+            "sourceType": "ModSettingFloat"
+          }
+        }
+      ]
+    },
+    {
+      "pageDisplayName": "Controls",
+      "cursorFillMode": "topToBottom",
+      "content": [
+        {
+          "type": "header",
+          "text": "Keyboard and mouse"
+        },
+        {
+          "id": "iKeyEnter:Keys",
+          "type": "keymap",
+          "text": "Open VATS",
+          "help": "Press it again in VATS to add a strike, as in Fallout 4.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt"
+          }
+        },
+        {
+          "id": "iKeyCancel:Keys",
+          "type": "keymap",
+          "text": "Leave or stop",
+          "help": "Esc also leaves.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt"
+          }
+        },
+        {
+          "id": "iKeyAdd:Keys",
+          "type": "keymap",
+          "text": "Add a strike",
+          "help": "At the chosen limb.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt"
+          }
+        },
+        {
+          "id": "iKeyUndo:Keys",
+          "type": "keymap",
+          "text": "Undo last strike",
+          "help": "Takes the last strike out of the queue.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt"
+          }
+        },
+        {
+          "id": "iKeyCritical:Keys",
+          "type": "keymap",
+          "text": "Critical",
+          "help": "Makes your next strike a critical when the meter is full.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt"
+          }
+        },
+        {
+          "id": "iKeyExecute:Keys",
+          "type": "keymap",
+          "text": "Strike",
+          "help": "Plays the strikes you queued.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt"
+          }
+        },
+        {
+          "id": "iKeyNextEnemy:Keys",
+          "type": "keymap",
+          "text": "Next enemy",
+          "help": "The enemy to the right.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt"
+          }
+        },
+        {
+          "id": "iKeyPrevEnemy:Keys",
+          "type": "keymap",
+          "text": "Previous enemy",
+          "help": "The enemy to the left.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt"
+          }
+        },
+        {
+          "type": "header",
+          "text": "Gamepad"
+        },
+        {
+          "id": "iPadEnter:Keys",
+          "type": "keymap",
+          "text": "Open VATS",
+          "help": "Limbs are chosen with the left stick, enemies with the right stick, as in Fallout 4.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt"
+          }
+        },
+        {
+          "id": "bPadHold:Keys",
+          "type": "toggle",
+          "text": "Hold to open",
+          "help": "On: hold the button to open VATS. A short press still does what the game uses it for.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        },
+        {
+          "id": "iPadAdd:Keys",
+          "type": "keymap",
+          "text": "Add a strike",
+          "help": "At the chosen limb.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt"
+          }
+        },
+        {
+          "id": "iPadUndo:Keys",
+          "type": "keymap",
+          "text": "Undo last strike",
+          "help": "Takes the last strike out of the queue.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt"
+          }
+        },
+        {
+          "id": "iPadCritical:Keys",
+          "type": "keymap",
+          "text": "Critical",
+          "help": "Makes your next strike a critical when the meter is full.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt"
+          }
+        },
+        {
+          "id": "iPadExecute:Keys",
+          "type": "keymap",
+          "text": "Strike",
+          "help": "Plays the strikes you queued.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt"
+          }
+        },
+        {
+          "id": "iPadCancel:Keys",
+          "type": "keymap",
+          "text": "Leave VATS",
+          "help": "Leaves without striking.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt"
+          }
+        },
+        {
+          "type": "header",
+          "text": "Testing"
+        },
+        {
+          "id": "bTestTools:Test",
+          "type": "toggle",
+          "text": "Test key",
+          "help": "Turns the cut test key on.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        },
+        {
+          "id": "iKeySelfTest:Keys",
+          "type": "keymap",
+          "text": "Cut test",
+          "help": "Brings in 20 bandits, one by one, and checks that the right limb comes off. Use a save you do not keep.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt"
+          }
+        }
+      ]
+    }
+  ]
+}

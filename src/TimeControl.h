@@ -4,8 +4,9 @@
 
 namespace VATS::TimeControl
 {
-	void Cycle(float a_slowSpeed);
+	// False when another effect is already changing time.
+	bool Set(float a_speed);
 	void Release(const char* a_reason);
 	void Update();
-	Core::TimeMode Mode();
+	bool Owned();
 }

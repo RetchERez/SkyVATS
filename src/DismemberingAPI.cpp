@@ -4,8 +4,10 @@ namespace DismemberingFramework
 {
 	API* Get()
 	{
+		// Asked once. Whether it is installed does not change while the game runs.
 		static API* api = nullptr;
-		if (api) {
+		static bool asked = false;
+		if (std::exchange(asked, true)) {
 			return api;
 		}
 
@@ -16,10 +18,7 @@ namespace DismemberingFramework
 			return nullptr;
 		}
 		if (const auto version = found->GetVersion(); version != kVersion) {
-			static bool reported = false;
-			if (!std::exchange(reported, true)) {
-				SKSE::log::error("Dismembering Framework interface is version {:X}, but this build needs {:X}", version, kVersion);
-			}
+			SKSE::log::error("Dismembering Framework interface is version {:X}, but this build needs {:X}", version, kVersion);
 			return nullptr;
 		}
 		api = found;

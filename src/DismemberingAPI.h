@@ -6,7 +6,17 @@
 
 namespace DismemberingFramework
 {
-	struct DismembermentParams;
+	// Must match DismembermentParams in the framework's API, member for member.
+	struct DismembermentParams
+	{
+		bool         forceExecution = false;
+		std::string  specificNode;
+		bool         ignoreArmorClass = false;
+		bool         noLimbImpulse = false;
+		bool         noSoundEffect = false;
+		bool         noPlayerEffect = false;
+		RE::HitData* hitData = nullptr;
+	};
 
 	class API
 	{

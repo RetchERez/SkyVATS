@@ -1,0 +1,37 @@
+#pragma once
+
+#include "Core.h"
+
+// Keyboard, mouse and gamepad. Actions are collected here and handled once a frame by Session.
+namespace VATS::Input
+{
+	enum class Action
+	{
+		kEnter,
+		kAdd,
+		kUndo,
+		kCritical,
+		kExecute,
+		kNextEnemy,
+		kPrevEnemy,
+		kCancel,
+		kSelfTest
+	};
+
+	struct Frame
+	{
+		std::vector<Action> actions;
+		Core::Point         push;       // direction to move the limb choice, zero when there is none
+		int                 step{ 0 };  // or one limb further or back in the list
+	};
+
+	void  Install();
+	Frame Take(float a_realDelta);
+
+	// While captured, the game itself gets no input.
+	void Capture(bool a_on);
+	bool UsingGamepad();
+
+	// Walks the player forward, through the game's normal controls.
+	void Walk(bool a_forward);
+}

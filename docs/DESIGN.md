@@ -1,4 +1,4 @@
-# Skyrim VATS: 1.0 master design
+# SkyVATS: 1.0 master design
 
 Design as of 26 December 2026.
 
@@ -15,6 +15,9 @@ Press a key and the fight slows to a crawl, or stops. You pick an enemy’s limb
 | Limb health and crippling on enemies | Crippling on the player |
 | Slicing off the chosen limb on a kill | Enemies that fight on after losing a limb |
 | Humanoid enemies | Skyrim VR |
+| Finisher moment on a killing melee blow | |
+| Shout or power as a second way in | |
+| Settings menu (MCM) | |
 
 Three rules settle any argument about a feature:
 
@@ -29,22 +32,31 @@ Three rules settle any argument about a feature:
 3. **Queue strikes.** Each click adds one strike and reserves its stamina. Strikes can go to different limbs or enemies.
 4. **Arm a critical (optional).** With a full meter, mark one queued strike as a critical.
 5. **Execute.** The strikes play in order at quarter speed. You cannot move, but you can still be hit.
-6. **Return.** Time goes back to normal when the queue ends, you cancel, or you are staggered.
+6. **Return.** Time goes back to normal when the queue ends, you cancel, or you are staggered while choosing. While the strikes play, blows still hurt but do not stagger you. They are shown in third person, then you get your own view back (can be turned off).
 
 If a target dies early, its remaining strikes are dropped and their stamina is returned.
 
+### Two ways in
+
+Decided by the owner on 26 December 2026. Reasons and risks are in [ENTRY_OPTIONS.md](ENTRY_OPTIONS.md).
+
+- **Full VATS** starts with the targeting key, or later with a shout or power that does the same thing.
+- **Finisher moment** starts by itself when the player's melee hit would kill. Time slows, the player picks
+  the limb, and it replaces the killmove. It costs no stamina and can be switched off.
+
 ### Controls
 
-Every control can be changed. These defaults still need checking against the game’s own bindings and your other mods.
+Every control can be changed. These are the buttons of Fallout 4’s own VATS screen (`VATSMenu.swf`, read 2026-12-26). Opening differs (Q and LB there, both taken in Skyrim), and removing a strike is ours.
 
 | Action | Keyboard and mouse | Gamepad |
 | --- | --- | --- |
-| Enter or cancel | V | Hold D-pad down |
-| Choose limb | Move mouse | Right stick |
-| Switch enemy | A / D | Left stick |
-| Queue a strike | Left click | Right trigger |
+| Enter | V | Hold D-pad down |
+| Leave or stop | Tab or Esc | B |
+| Choose limb | Move mouse, or W / S | Left stick |
+| Switch enemy | A / D | Right stick |
+| Queue a strike | Left click or V | Right trigger |
 | Remove last strike | Right click | Left trigger |
-| Arm a critical | Space | Y |
+| Arm a critical | Space | X |
 | Execute | E | A |
 
 ## Targeting screen
@@ -64,7 +76,7 @@ Queue: 2 of 5 · Right arm, right arm\
 Stamina: 50 of 100\
 Critical: ready
 
-Limbs you cannot see show 0% and cannot be queued. A crippled limb is marked in red. A limb your next critical would sever gets a blade icon.
+Limbs you cannot see show 0% and cannot be queued. Every limb has its own damage bar; the torso's bar is the enemy's health. A crippled limb says CRIPPLED. The whole screen is Fallout 4 green, with our own electronic sounds (owner, 2026-12-26; nothing copied from Fallout). A limb your next critical would sever says SEVER.
 
 ### Slow or stop
 
@@ -73,7 +85,15 @@ Limbs you cannot see show 0% and cannot be queued. A crippled limb is marked in 
 | Slow (default) | 10% | Like Fallout 4: enemies creep forward, so waiting has a cost |
 | Stop | 0% | Like Fallout 3 and New Vegas: take as long as you want |
 
-Strikes play back at 25% speed in both modes.
+Playback runs at half speed, slower than Fallout 4 (owner, 2026-12-26); how fast people move next to each other follows Fallout 4's own data file (VATS camera records in Fallout4.esm, read 2026-12-26). Each camera there has a speed for you, your target and the world; we read the first two as multiplied by the third, because the pairs nearly always give about 1.0 for you.
+
+| Moment | You | Your target | Everyone else |
+|---|---|---|---|
+| Choosing (`fVATSTimeMultTargetSelect` 0.04) | 4% | 4% | 4% |
+| Stepping in and swinging (Fallout 4: 98%, 49%, 70%) | 50% | 35% | 50% |
+| Drawing and shooting (Fallout 4: 113%, 8%, 75%) | 50% | 5% | 50% |
+| Arrow in flight (ours, Fallout 4 uses 10% to 50%) | 25% | 25% | 25% |
+| Close-up of a kill, cut, cripple or critical (Fallout 4: 10% to 25%) | 15% | 15% | 15% |
 
 The [UESP console page](https://en.uesp.net/wiki/Skyrim:Console) reportedly warns that speeds below 10% cause problems, except exactly 0, so 10% is the floor for Slow. We only saw that in a search summary, so the first test build must confirm both speeds.
 
@@ -97,7 +117,7 @@ For the bandit above, range at 30 m is 0.72. The head is (40 + 20) × 0.72 = 43%
 
 ## Stamina and criticals
 
-Stamina replaces Fallout’s Action Points. It does not refill while you are targeting, and the queue holds five strikes at most.
+Stamina replaces Fallout’s Action Points. It does not refill while you are targeting, and the queue holds ten strikes at most. Strikes cost 1.4 times the listed stamina at weapon skill 15, falling to 0.8 times at 100, so a new character gets two or three (owner, 2026-12-26).
 
 | Weapon | Stamina per strike |
 | --- | --- |
@@ -131,7 +151,7 @@ no\
 yes\
 no
 
-A **sever strike** kills an enemy outright, even at high health. It takes setup: a full meter, a crippled limb and a weapon that can cut. If the cut rules fail, the critical just deals its damage.
+A **sever strike** kills a normal enemy outright, even at high health. Bosses never die from it: they take 1.5 times the critical’s damage, and the limb only comes off if that kills them. It takes setup: a full meter, a crippled limb and a weapon that can cut. If the cut rules fail, the critical just deals its damage.
 
 ### Cut rules
 
@@ -145,19 +165,39 @@ All of these must pass:
 
 The torso can be hit but never cut.
 
+### Where the cut goes
+
+Arms come off at the upper arm, just below the shoulder, and legs at the thigh, just below the hip. This
+is the owner's choice (2026-12-26) and matches Fallout: New Vegas, whose own body data
+(`DefaultBodyPartData` in `FalloutNV.esm`) cuts at `L/R UpperArm`, `L/R Thigh` and `Neck1`.
+
+The Official Humanoid Asset Pack 1.0.1 only has pieces for the forearm, calf and neck, so with it alone
+limbs come off at the elbow and knee. We need our own data for `NPC L/R UpperArm` and `NPC L/R Thigh`:
+
+- **Hiding the limb** needs no new code. The framework shrinks whichever bone the data names, and
+  everything below it.
+- **The severed limb and the stump** are new work: a whole arm, a whole leg and a cap for each stump, for
+  male and female. The piece also has to match what the enemy was wearing.
+- **First idea to test:** use a copy of the enemy with everything except the limb hidden, so clothes and
+  skin match by themselves. If that fails, build fixed pieces per armor type, as the pack does.
+- **Fallback:** the elbow or knee cut, whenever there is no upper piece for that enemy.
+
+The pack covers the playable races, their vampires, elders, Dremora and the Afflicted. It has nothing for
+draugr or skeletons.
+
 ### Limb damage
 
-Each strike lowers both the enemy’s health and the chosen limb’s health.
+Each strike lowers both the enemy’s health and the chosen limb’s health. The numbers are those of a human in Fallout 4’s data (`HumanBodyPartData`; torso there: 75%, which we leave out). The critical meter fills by 5% plus 1.5% per ten points of skill, Fallout 4’s settings with skill in place of Luck.
 
 | Limb | Limb health (share of enemy’s maximum) | Damage to enemy’s health | When crippled |
 | --- | --- | --- | --- |
-| Head | 35% | 1.5× | One heavy stagger, then attacks 25% slower |
+| Head | 20% | 2.0× | One heavy stagger, then attacks 25% slower |
 | Torso | None | 1.0× | Cannot be crippled |
-| Right arm | 25% | 0.7× | Weapon damage halved, 30% chance to drop the weapon |
-| Left arm | 25% | 0.7× | Cannot block or use an off-hand weapon |
-| Leg | 30% | 0.7× | Moves 40% slower and cannot sprint; 60% slower with both crippled |
+| Right arm | 25% | 1.0× | Weapon damage halved, 30% chance to drop the weapon |
+| Left arm | 25% | 1.0× | Cannot block or use an off-hand weapon |
+| Leg | 35% | 1.0× | Moves 40% slower and cannot sprint; 60% slower with both crippled |
 
-Example: a bandit has 100 health and your sword deals 20 after armor. Two hits on the right arm cripple it and take 28 health. A critical on that arm then severs it.
+Example: a bandit has 100 health and your sword deals 20 after armor. Two hits on the right arm cripple it and take 40 health. A critical on that arm then severs it.
 
 Crippling lasts until the enemy is back to full health or has been out of combat for 60 seconds.
 
@@ -201,10 +241,10 @@ The mod is one SKSE plugin in C++, built on [CommonLibSSE-NG](https://github.com
 | Time control | Slow, stop, restore | The game’s own global time setting |
 | Limb map | Where each limb is on screen | Skeleton bones, because Skyrim’s body part list has no arms or legs |
 | Odds | One number for screen and roll | The hit chance formula, plus line-of-sight checks on each limb |
-| Strikes | Fire arrows, drive melee | The game’s arrow launch function; attack animations for melee |
+| Strikes | Fire arrows, drive melee | Presses the game’s own attack control, then steers the real arrow; hits are counted against the chosen limb |
 | Limb health | Damage and crippling | Kept per enemy and stored in the save |
 | Slicing | Cut the chosen limb | Dismembering Framework’s plugin interface |
-| Screen | Odds, queue, meters | Prisma UI, which draws HTML, so the look can be designed outside the game |
+| Screen | Odds, queue, meters | Drawn at runtime inside Skyrim’s own HUD, so no extra mod is needed |
 
 ### Slicing the right limb
 
@@ -237,7 +277,7 @@ Step 2 prevents a second, unwanted limb from coming off. It depends on our code 
 
 ## Settings
 
-Every number in this design is a starting value to tune in play. These are the ones players can change in the menu:
+Every number in this design is a starting value to tune in play. These are the ones players can change in the menu (MCM), which uses [MCM Helper](https://github.com/Exit-9B/MCM-Helper). Each build adds the settings for what it contains:
 
 | Setting | Default | Range |
 | --- | --- | --- |
@@ -251,16 +291,22 @@ Every number in this design is a starting value to tune in play. These are the o
 | Slicing | On | On, Off |
 | Sever strikes | On | On, Off |
 | Our damage multipliers | On | On, Off |
+| Finisher moment | On | On, Off |
+| When finishers happen | Last enemy | Last enemy, Chance, Always |
+| Keys | See Controls | Any key |
 
 ## Build order
 
+**Changed 2026-12-26:** the owner asked for a complete 1.0 candidate in one go and will test that. The steps
+below are now the order to test and fix things in, not separate builds.
+
 Each build must pass its test in the real game before the next one starts. The riskiest unknowns come first.
 
-1. **0.1 Time and cut test.** A key slows or stops time, and a second key kills the enemy and cuts a chosen limb. *Pass: 20 cuts out of 20 take the right limb, and time always returns to normal.*
-2. **0.2 Bow targeting.** Six limbs with a plain overlay, one shot at a time. *Pass: over 100 shots shown at 50%, between 40 and 60 hit the chosen limb.*
-3. **0.3 Queue and screen.** Stamina, five-strike queue, playback and the finished screen. *Pass: the whole loop works on keyboard and gamepad.*
-4. **0.4 Limbs.** Limb health, crippling, criticals and sever strikes. *Pass: limb state survives saving and loading.*
-5. **0.5 Melee.** Step-in, swings and slicing with blades. *Pass: no getting stuck in walls, and hits count against the chosen limb.*
+1. **0.1 Time and cut test.** Includes the first settings menu. A key slows or stops time, and a second key kills the enemy and cuts a chosen limb. *Pass: 20 cuts out of 20 take the right limb, and time always returns to normal.*
+2. **0.2 Bow targeting.** Six limbs with a plain overlay, one shot at a time. Also a prototype of the shoulder and hip cut on one unarmored bandit. *Pass: over 100 shots shown at 50%, between 40 and 60 hit the chosen limb.*
+3. **0.3 Queue and screen.** Stamina, five-strike queue, playback and the finished screen. Then the shout or power. *Pass: the whole loop works on keyboard and gamepad.*
+4. **0.4 Limbs.** Limb health, crippling, criticals, sever strikes, and shoulder and hip cuts for all covered races and armor. *Pass: limb state survives saving and loading, and arms and legs come off at the shoulder and hip.*
+5. **0.5 Melee.** Step-in, swings, slicing with blades, and the finisher moment. *Pass: no getting stuck in walls, and hits count against the chosen limb.*
 6. **0.9 Compatibility.** Every mod in the table above, on a real load order. *Pass: a two-hour play session with no crash or stuck slow motion.*
 7. **1.0 Release.** Tuned numbers, settings menu and mod page.
 
@@ -268,11 +314,11 @@ Melee is the piece to move to 1.1 if it holds up the release.
 
 ## Decisions for you
 
-- [ ] Confirm your game reads 1.7.104: right-click SkyrimSE.exe, then Properties, then Details.
-- [ ] Should the default be Slow or Stop? This design assumes Slow.
-- [ ] Is stamina the right cost, or do you want a separate Action Point bar? This design assumes stamina.
-- [ ] Should a sever strike kill bosses outright? This design says yes, unless they are essential.
-- [ ] What is the mod called? “Skyrim VATS” is a working title.
+- [x] Game version: 1.7.104 on Steam, checked 2026-12-26.
+- [x] Default is Slow (owner, 2026-12-26).
+- [x] Strikes cost stamina (owner, 2026-12-26).
+- [x] Sever strikes do not kill bosses; they deal heavy damage (owner, 2026-12-26).
+- [x] The mod is called SkyVATS (owner, 2026-12-26). Its files have that name too.
 
 ## Prior work
 
@@ -285,3 +331,15 @@ No released Skyrim mod found so far combines slow time, limb choice and hit chan
 | [Line-o-Fire](https://github.com/JoshStLee/ArrowTrajectorySKSE) | Skyrim | Predicting where an arrow will go; GPL-3.0 |
 | [TurnBasedSkyrim](https://github.com/AspardLight/TurnBasedSkyrim) | Skyrim | An early prototype that freezes enemies one by one; no license stated, so ideas only |
 | [VATS Unchained](https://www.nexusmods.com/fallout4/mods/109665) | Fallout 4 | Its page reportedly calls melee limb targeting a work in progress; seen in search results only |
+
+## Checked against Fallout 4 (2026-12-26)
+
+Looked up in guides, player posts and mod pages; the main wikis could not be opened, only their search summaries.
+
+- Time is slowed, not stopped, and hit chances follow the moving enemy: same here.
+- Criticals are called by a button while the queued shots play, and always hit: added (arming beforehand still works).
+- The player takes about 10% damage in VATS (`fVATSPlayerDamageMult` 0.1): added as `fDamageTaken`, weapon blows only.
+- Shots left over are dropped when the target dies: same here.
+- The queue is limited by action points (one guide says 16 shots); ours by stamina, ten at most.
+- Fallout has several VATS cameras. Ours (`src/Cinema.cpp`) has five angles, one of them behind the arrow; with no free angle it falls back to third person.
+- Instead of new perks, weapon skill gives: more stored criticals (2, 3, 4 at 50, 75, 100), 5 or 10 points for each further strike at the same limb (40, 80), and a 15/25/35% chance to regain all stamina on a kill (30, 60, 90).

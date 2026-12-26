@@ -17,106 +17,337 @@ static int failures = 0;
 
 static void Limbs()
 {
-	std::set<std::string_view> names, nodes;
-	auto                       limb = Limb::kHead;
-	for (std::size_t i = 0; i < kLimbCount; ++i, limb = Next(limb)) {
-		names.insert(Info(limb).name);
-		CHECK(Info(limb).nodes[0] != nullptr);
-		nodes.insert(Info(limb).nodes[0]);
-	}
-	CHECK(limb == Limb::kHead);
-	CHECK(names.size() == kLimbCount);
-	CHECK(nodes.size() == kLimbCount);
-}
-
-static void Results()
-{
-	for (std::size_t chosen = 0; chosen < kLimbCount; ++chosen) {
-		const auto limb = static_cast<Limb>(chosen);
-		CHECK(Classify(limb, {}, false) == Result::kNothing);
-		for (std::size_t lost = 0; lost < kLimbCount; ++lost) {
-			std::array<bool, kLimbCount> cut{};
-			cut[lost] = true;
-			CHECK(Classify(limb, cut, true) == (lost == chosen ? Result::kRight : Result::kWrong));
-			cut[chosen] = true;  // the right limb plus an extra one is still a failure
-			CHECK(Classify(limb, cut, true) == (lost == chosen ? Result::kRight : Result::kWrong));
+	std::set<std::string_view> names, cuts, aims;
+	for (std::size_t i = 0; i < kLimbCount; ++i) {
+		const auto& info = kLimbs[i];
+		names.insert(info.name);
+		aims.insert(info.aimNodes[0]);
+		if (info.cutNodes[0]) {
+			cuts.insert(info.cutNodes[0]);
 		}
 	}
-	// A head cut that leaves the head bone visible.
-	CHECK(Classify(Limb::kHead, {}, true) == Result::kRight);
-	CHECK(Classify(Limb::kLeftArm, {}, true) == Result::kWrong);
+	CHECK(names.size() == kLimbCount && aims.size() == kLimbCount && cuts.size() == kLimbCount - 1);
+	CHECK(!CanBeCut(Limb::kTorso) && CanBeCut(Limb::kHead));
+}
 
-	Tally tally;
-	tally.Add(true);
-	tally.Add(false);
-	CHECK(tally.right == 1 && tally.total == 2);
+static void Odds()
+{
+	// The example in docs/DESIGN.md: bow, Archery 50, 30 m.
+	const Shot bow{ Weapon::kBow, 50.0f, 30.0f, 1.0f, false };
+	CHECK(HitChance(Limb::kHead, bow, 95.0f) == 43);
+	CHECK(HitChance(Limb::kTorso, bow, 95.0f) == 65);
+	CHECK(HitChance(Limb::kRightArm, bow, 95.0f) == 54);
+	CHECK(HitChance(Limb::kLeftLeg, bow, 95.0f) == 58);
+
+	auto shot = bow;
+	shot.visibility = 0.0f;
+	CHECK(HitChance(Limb::kTorso, shot, 95.0f) == 0);
+	shot.visibility = 0.01f;
+	CHECK(HitChance(Limb::kTorso, shot, 95.0f) == 5);
+	CHECK(HitChance(Limb::kTorso, { Weapon::kBow, 100.0f, 5.0f }, 95.0f) == 95);
+	CHECK(HitChance(Limb::kTorso, { Weapon::kBow, 100.0f, 5.0f }, 60.0f) == 60);
+	CHECK(HitChance(Limb::kTorso, { Weapon::kNone, 100.0f, 5.0f }, 95.0f) == 0);
+	// Range does not matter for melee, and sprinting costs a fifth.
+	CHECK(HitChance(Limb::kHead, { Weapon::kSword, 50.0f, 60.0f }, 95.0f) == 60);
+	CHECK(HitChance(Limb::kHead, { Weapon::kSword, 50.0f, 1.0f, 1.0f, true }, 95.0f) == 48);
+
+	for (int chance : { 0, 5, 50, 95, 100 }) {
+		int hits = 0;
+		for (int roll = 0; roll < 100; ++roll) {
+			hits += RollHits(chance, roll) ? 1 : 0;
+		}
+		CHECK(hits == chance);
+	}
+}
+
+static void QueueRules()
+{
+	Queue      queue;
+	const auto cost = Info(Weapon::kBow).stamina;
+	for (int i = 0; i < 4; ++i) {
+		CHECK(queue.Push({ 1, Limb::kRightArm, i == 1, cost }, 100.0f) == Queue::Add::kOk);
+	}
+	CHECK(queue.Push({ 1, Limb::kHead, false, cost }, 100.0f) == Queue::Add::kNoStamina);
+	CHECK(queue.Push({ 2, Limb::kHead, false, cost }, 500.0f) == Queue::Add::kOk);
+	for (std::size_t i = queue.Size(); i < Queue::kMax; ++i) {
+		CHECK(queue.Push({ 2, Limb::kHead, false, 0.0f }, 500.0f) == Queue::Add::kOk);
+	}
+	CHECK(queue.Push({ 2, Limb::kHead, false, 0.0f }, 500.0f) == Queue::Add::kFull);
+	while (queue.Size() > 5) {
+		queue.Pop();
+	}
+	CHECK(queue.HasCritical() && queue.Count(1, Limb::kRightArm) == 4 && queue.Reserved() == 125.0f);
+	CHECK(queue.Take()->target == 1 && queue.Size() == 4);
+	CHECK(queue.DropTarget(1) == 3 && queue.Size() == 1 && queue.Reserved() == 25.0f && !queue.HasCritical());
+	CHECK(queue.Pop() && !queue.Pop() && !queue.Take());
+
+	Queue heavy;
+	CHECK(heavy.Push({ 1, Limb::kHead, false, 35.0f }, 100.0f) == Queue::Add::kOk);
+	CHECK(heavy.Push({ 1, Limb::kHead, false, 35.0f }, 100.0f) == Queue::Add::kOk);
+	CHECK(heavy.Push({ 1, Limb::kHead, false, 35.0f }, 100.0f) == Queue::Add::kNoStamina);
+}
+
+static void Hits()
+{
+	const Settings settings;
+	// The example in docs/DESIGN.md: 100 health, 20 damage, two hits cripple the arm and take 40.
+	Hit        hit{ Limb::kRightArm, Weapon::kSword, false, 20.0f, 100.0f, 100.0f, 1.0f, true, false, false };
+	const auto one = Resolve(hit, settings);
+	CHECK(Near(one.bodyDamage, 20.0f) && Near(one.limbLeft, 0.2f) && !one.cripples && !one.kills);
+	hit.health = 80.0f;
+	hit.limbLeft = one.limbLeft;
+	const auto two = Resolve(hit, settings);
+	CHECK(two.cripples && two.limbLeft == 0.0f && !two.sever && !two.cuts);
+	hit.health = 61.0f;
+	hit.limbLeft = 0.0f;
+	CHECK(!Resolve(hit, settings).cripples && !Resolve(hit, settings).kills);
+	hit.critical = true;
+	const auto three = Resolve(hit, settings);
+	CHECK(three.sever && three.kills && three.cuts && three.bodyDamage > 61.0f);
+
+	// Bosses take 1.5 times as much and live. A killing blow still takes the limb.
+	auto boss = hit;
+	boss.boss = true;
+	CHECK(!Resolve(boss, settings).sever && !Resolve(boss, settings).kills && Near(Resolve(boss, settings).bodyDamage, 60.0f));
+	boss.health = 40.0f;
+	CHECK(Resolve(boss, settings).kills && Resolve(boss, settings).cuts && !Resolve(boss, settings).sever);
+
+	auto essential = hit;
+	essential.essential = true;
+	essential.health = 1.0f;
+	CHECK(!Resolve(essential, settings).kills && !Resolve(essential, settings).cuts && !Resolve(essential, settings).sever);
+
+	auto off = settings;
+	off.severStrikes = false;
+	CHECK(!Resolve(hit, off).sever);
+	off = settings;
+	off.slicing = false;
+	CHECK(!Resolve(hit, off).sever && !Resolve(hit, off).cuts);
+	off = settings;
+	off.damageMultipliers = false;
+	hit.critical = false;
+	CHECK(Near(Resolve(hit, off).bodyDamage, 20.0f));
+
+	// Which weapons take a limb with a killing blow.
+	const auto cuts = [&](Weapon a_weapon, bool a_critical) {
+		return Resolve({ Limb::kLeftLeg, a_weapon, a_critical, 200.0f, 50.0f, 100.0f, 1.0f, true, false, false }, settings).cuts;
+	};
+	for (const auto weapon : { Weapon::kSword, Weapon::kGreatsword, Weapon::kWarAxe, Weapon::kBattleaxe }) {
+		CHECK(cuts(weapon, false) && cuts(weapon, true));
+	}
+	for (const auto weapon : { Weapon::kDagger, Weapon::kBow, Weapon::kCrossbow }) {
+		CHECK(!cuts(weapon, false) && cuts(weapon, true));
+	}
+	for (const auto weapon : { Weapon::kMace, Weapon::kWarhammer }) {
+		CHECK(!cuts(weapon, false) && !cuts(weapon, true));
+	}
+	const auto torso = Resolve({ Limb::kTorso, Weapon::kSword, true, 200.0f, 50.0f, 100.0f, 1.0f, true, false, false }, settings);
+	CHECK(torso.kills && !torso.cuts && !torso.cripples && torso.limbLeft == 1.0f);
+	CHECK(!Resolve({ Limb::kHead, Weapon::kSword, true, 200.0f, 50.0f, 100.0f, 1.0f, false, false, false }, settings).cuts);
+}
+
+static void Weaknesses()
+{
+	PerLimb<bool> lost{};
+	CHECK(WeaknessFrom(lost) == Weakness{});
+	lost[Index(Limb::kLeftLeg)] = true;
+	CHECK(WeaknessFrom(lost).moveSpeed == 40.0f);
+	lost[Index(Limb::kRightLeg)] = true;
+	CHECK(WeaknessFrom(lost).moveSpeed == 60.0f);
+	lost[Index(Limb::kRightArm)] = lost[Index(Limb::kLeftArm)] = lost[Index(Limb::kHead)] = true;
+	const auto all = WeaknessFrom(lost);
+	CHECK(all.weaponDamage == 0.5f && all.attackSpeed == 0.75f && all.noBlock);
+}
+
+static void Choosing()
+{
+	// Facing us, near and very far away.
+	const PerLimb<Point> near{ { { 640, 200 }, { 640, 330 }, { 570, 340 }, { 710, 340 }, { 610, 520 }, { 670, 520 } } };
+	const PerLimb<Point> far{ { { 640, 352 }, { 640, 360 }, { 637, 361 }, { 643, 361 }, { 639, 370 }, { 641, 370 } } };
+	for (const auto& body : { near, far }) {
+		const auto     labels = LabelLayout(body, 1.0f);
+		PerLimb<bool>  all;
+		all.fill(true);
+		const auto from = [&](Limb a_limb, float x, float y) { return PickInDirection(labels, all, a_limb, { x, y }); };
+		CHECK(from(Limb::kTorso, 0, -1) == Limb::kHead);
+		CHECK(from(Limb::kTorso, -1, 0) == Limb::kRightArm);
+		CHECK(from(Limb::kTorso, 1, 0) == Limb::kLeftArm);
+		CHECK(from(Limb::kTorso, -1, 1) == Limb::kRightLeg);
+		CHECK(from(Limb::kTorso, 1, 1) == Limb::kLeftLeg);
+		CHECK(from(Limb::kRightLeg, 1, 0) == Limb::kLeftLeg);
+		CHECK(from(Limb::kRightArm, 1, 0) == Limb::kTorso);
+		CHECK(from(Limb::kHead, 0, 1) == Limb::kTorso);
+		CHECK(!from(Limb::kHead, 0, -1) && !from(Limb::kTorso, 0, 0));
+		all[Index(Limb::kHead)] = false;
+		CHECK(!from(Limb::kTorso, 0, -1));
+		for (std::size_t a = 0; a < kLimbCount; ++a) {
+			for (std::size_t b = a + 1; b < kLimbCount; ++b) {
+				CHECK(std::fabs(labels[a].x - labels[b].x) >= 95.0f || std::fabs(labels[a].y - labels[b].y) >= 40.0f);
+			}
+		}
+	}
+	// An enemy at the very bottom of the screen, like in the first test game: nothing may overlap.
+	{
+		const PerLimb<Point> low{ { { 640, 760 }, { 640, 770 }, { 637, 771 }, { 643, 771 }, { 639, 790 }, { 641, 790 } } };
+		const auto           fitted = FitLabels(LabelLayout(low, 1.25f), { 90, 130 }, { 1190, 530 });
+		for (std::size_t a = 0; a < kLimbCount; ++a) {
+			CHECK(fitted[a].x >= 90 && fitted[a].x <= 1190 && fitted[a].y >= 130 && fitted[a].y <= 530);
+			for (std::size_t b = a + 1; b < kLimbCount; ++b) {
+				CHECK(std::fabs(fitted[a].x - fitted[b].x) >= 162.0f || std::fabs(fitted[a].y - fitted[b].y) >= 67.0f);
+			}
+		}
+	}
+	// A critical called while the strikes play lands on the next one, once.
+	{
+		Queue queue;
+		CHECK(!queue.MakeNextCritical());
+		CHECK(queue.Push({ 1, Limb::kHead, false, 10.0f, 40 }, 100.0f) == Queue::Add::kOk && queue.Push({ 1, Limb::kTorso, false, 10.0f, 60 }, 100.0f) == Queue::Add::kOk);
+		CHECK(queue.MakeNextCritical() && queue.Criticals() == 1);
+		const auto first = queue.Take();
+		const auto second = queue.Take();
+		CHECK(first && first->limb == Limb::kHead && first->critical && first->chance == 100 && second && second->limb == Limb::kTorso && !second->critical && !queue.Take());
+	}
+	// A new character with 100 stamina gets a few strikes, a master many.
+	{
+		const auto strikes = [](Weapon a_weapon, float a_skill, float a_stamina) { return static_cast<int>(a_stamina / StrikeCost(a_weapon, a_skill)); };
+		CHECK(strikes(Weapon::kSword, 15, 100) == 3 && strikes(Weapon::kWarAxe, 15, 100) == 3 && strikes(Weapon::kDagger, 15, 100) == 4);
+		CHECK(strikes(Weapon::kBow, 15, 100) == 2 && strikes(Weapon::kBattleaxe, 15, 100) == 2 && strikes(Weapon::kGreatsword, 15, 100) == 2);
+		CHECK(strikes(Weapon::kBow, 50, 150) == 5 && strikes(Weapon::kSword, 100, 200) == 12);
+		CHECK(StoredCriticals(15) == 1 && StoredCriticals(50) == 2 && StoredCriticals(100) == 4 && SecondWindChance(15) == 0 && SecondWindChance(95) == 35);
+		CHECK(FocusedChance(46, 5, 2, 95) == 56 && FocusedChance(94, 10, 3, 95) == 95 && FocusedChance(0, 10, 3, 95) == 0 && FocusedChance(46, 0, 3, 95) == 46);
+	}
+	// The camera looks where it should, with its head up.
+	{
+		for (const Vector way : { Vector{ 0, 1, 0 }, Vector{ 3, -4, 2 }, Vector{ -1, 0.2f, -5 }, Vector{ 0.1f, -1, 0 }, Vector{ -2, -1, 0.5f } }) {
+			const auto axes = LookAxes(way);
+			CHECK(axes.has_value());
+			const auto& m = *axes;
+			const auto  dot = [&](int a, int b) { return m[0][a] * m[0][b] + m[1][a] * m[1][b] + m[2][a] * m[2][b]; };
+			for (int a = 0; a < 3; ++a) {
+				for (int b = 0; b < 3; ++b) {
+					CHECK(std::fabs(dot(a, b) - (a == b ? 1.0f : 0.0f)) < 0.001f);
+				}
+			}
+			// Turned back into rows the way the game does it, it must be the same rotation.
+			const auto  q = ToQuaternion(m);
+			const float w = q[0], x = q[1], y = q[2], z = q[3];
+			const float back[3][3]{ { 1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y) }, { 2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x) },
+				{ 2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y) } };
+			for (int a = 0; a < 3; ++a) {
+				for (int b = 0; b < 3; ++b) {
+					CHECK(std::fabs(back[a][b] - m[a][b]) < 0.001f);
+				}
+			}
+			CHECK(m[0][1] * way.x + m[1][1] * way.y + m[2][1] * way.z > 0.0f && m[2][2] > 0.0f && std::fabs(m[2][0]) < 0.001f);
+		}
+		const auto north = LookAxes({ 0, 1, 0 });
+		CHECK((*north)[0][0] == 1.0f && (*north)[1][1] == 1.0f && (*north)[2][2] == 1.0f && !LookAxes({ 0, 0, 1 }));
+	}
+	// The camera settles and then stays put while the enemy only sways.
+	{
+		Steady steady;
+		steady.Start();
+		CHECK(steady.ShouldTurn(30.0f) && steady.ShouldTurn(2.0f) && !steady.ShouldTurn(0.4f));
+		CHECK(!steady.ShouldTurn(1.0f) && !steady.ShouldTurn(3.5f) && steady.ShouldTurn(5.0f));
+	}
+	// Seen from behind, their right arm is on our right.
+	auto back = near;
+	std::swap(back[Index(Limb::kRightArm)], back[Index(Limb::kLeftArm)]);
+	const auto labels = LabelLayout(back, 1.0f);
+	CHECK(labels[Index(Limb::kRightArm)].x > labels[Index(Limb::kLeftArm)].x);
 }
 
 static void Time()
 {
 	TimeOwner owner;
-	float     game = 1.0f;
-	const auto run = [&](TimeOwner::Change c) {
-		if (c.apply) {
-			game = c.speed;
-		}
-		return c;
-	};
-	run(owner.Cycle(game, 0.1f));
-	CHECK(owner.Mode() == TimeMode::kSlow && Near(game, 0.1f));
-	run(owner.Cycle(game, 0.1f));
-	CHECK(owner.Mode() == TimeMode::kStop && game == 0.0f);
-	run(owner.Cycle(game, 0.1f));
-	CHECK(owner.Mode() == TimeMode::kNormal && game == 1.0f);
-
-	// Another mod already slowed time: refuse and leave it alone.
-	game = 0.3f;
-	CHECK(run(owner.Cycle(game, 0.1f)).blocked);
-	CHECK(owner.Mode() == TimeMode::kNormal && game == 0.3f);
-
-	// Another mod takes over while we are slow: let go without touching its speed.
-	game = 1.0f;
-	run(owner.Cycle(game, 0.1f));
-	game = 0.5f;
-	CHECK(owner.Refresh(game));
-	CHECK(!owner.Refresh(game));
-	CHECK(!run(owner.Release(game)).apply && game == 0.5f);
-
-	// A killmove resets the speed to normal while we are stopped.
-	game = 1.0f;
-	run(owner.Cycle(game, 0.1f));
-	run(owner.Cycle(game, 0.1f));
-	game = 1.0f;
-	run(owner.Cycle(game, 0.1f));
-	CHECK(owner.Mode() == TimeMode::kSlow && Near(game, 0.1f));
-	run(owner.Release(game));
-	CHECK(game == 1.0f && owner.Mode() == TimeMode::kNormal);
+	CHECK(!owner.Release(1.0f));
+	CHECK(owner.Take(1.0f, 0.1f) == 0.1f && owner.Owned());
+	CHECK(owner.Take(0.1f, 0.25f) == 0.25f);
+	CHECK(!owner.Refresh(0.25f));
+	CHECK(owner.Release(0.25f) == 1.0f && !owner.Owned());
+	// Someone else is slowing time: leave it alone.
+	CHECK(!owner.Take(0.5f, 0.1f) && !owner.Owned());
+	// Someone else takes over while we hold it: let go and do not touch it.
+	CHECK(owner.Take(1.0f, 0.0f) == 0.0f);
+	CHECK(owner.Refresh(0.3f) && !owner.Owned() && !owner.Release(0.3f));
+	// A killmove resets the speed to normal: we may take it again.
+	CHECK(owner.Take(1.0f, 0.1f) && owner.Refresh(1.0f) && owner.Take(1.0f, 0.1f));
 }
 
-static void Config()
+static void SettingsFile()
 {
 	std::vector<std::string> problems;
-	std::istringstream       good("; note\r\n[Keys]\r\niKeyTime = 30 ; A\r\n\r\nfSlowSpeed=0.25\r\n");
-	auto                     s = ReadSettings(good, problems);
-	CHECK(problems.empty());
-	CHECK(s.keyTime == 30 && s.keyLimb == 48 && s.keyCut == 37 && Near(s.slowSpeed, 0.25f));
+	Settings                 settings;
+	{
+		CHECK(Near(CriticalPerHit(100.0f, 100.0f), 20.0f) && Near(CriticalPerHit(15.0f, 100.0f), 7.25f) && CriticalPerHit(50.0f, 0.0f) == 0.0f);
+		const auto swing = PaceFor(Moment::kSwing, 0.50f);
+		CHECK(swing.you == 1.0f && Near(swing.target * 0.50f, 0.35f) && swing.others == 1.0f);
+		CHECK(PaceFor(Moment::kDraw, 0.50f).you == 1.0f && Near(PaceFor(Moment::kDraw, 0.50f).target * 0.50f, 0.05f));
+		CHECK(std::fabs(PaceFor(Moment::kChoosing, 0.10f).target * 0.10f - 0.04f) < 0.001f && PaceFor(Moment::kChoosing, 0.30f).you == 1.0f);
+		for (const float speed : { 0.0f, 0.1f, 0.5f, 0.75f, 1.0f }) {
+			for (const auto moment : { Moment::kSwing, Moment::kDraw, Moment::kFlight, Moment::kAfter, Moment::kImpact }) {
+				const auto pace = PaceFor(moment, speed);
+				CHECK(pace.you == 1.0f && pace.others == 1.0f && pace.target > 0.0f && pace.target <= 1.0f);
+			}
+		}
+	}
 
-	std::istringstream bad("iKeyTime=abc\niKeyCut=0\niKeyLimb=999\nfSlowSpeed=nan\nwhat\nother=1\n");
-	s = ReadSettings(bad, problems);
-	CHECK(problems.size() == 6);
-	CHECK(s.keyTime == 47 && s.keyLimb == 48 && s.keyCut == 37 && Near(s.slowSpeed, 0.1f));
+	std::istringstream       menu("\xEF\xBB\xBF[Time]\r\nfSlowSpeed = 0.25\r\nbStopTime = 1\r\n[Keys]\niKeyEnter=258 ; mouse\niPadCancel = -1\niFinisherWhen = 2\n");
+	ReadSettings(menu, settings, problems);
+	CHECK(problems.empty() && settings.slowSpeed == 0.25f && settings.stopTime && settings.keyEnter == 258);
+	CHECK(settings.padCancel == kNoKey && settings.finisherWhen == 2 && settings.keyExecute == Settings{}.keyExecute);
 
-	problems.clear();
-	std::istringstream range("fSlowSpeed=0.01\n");
-	CHECK(Near(ReadSettings(range, problems).slowSpeed, 0.10f));
+	std::istringstream bad("iKeyEnter = 0\niKeyAdd = 999\nfSlowSpeed = fast\nnonsense\niUnknown = 3\nfSlowSpeed = 9\nfStaminaCost = nan\n");
+	Settings           after;
+	ReadSettings(bad, after, problems);
+	CHECK(problems.size() == 6 && after.keyEnter == Settings{}.keyEnter && after.keyAdd == Settings{}.keyAdd);
+	CHECK(after.slowSpeed == 0.5f && after.staminaCost == 1.0f);
+
+	CHECK(KeyName(47) == "V" && KeyName(18) == "E" && KeyName(30) == "A" && KeyName(32) == "D" && KeyName(68) == "F10");
+	CHECK(KeyName(256) == "LMB" && KeyName(267) == "D-pad down" && KeyName(276) == "A" && KeyName(281) == "RT" && KeyName(279) == "Y");
+
+	PerLimb<bool> all;
+	all.fill(true);
+	CHECK(StepLimb(all, Limb::kHead, 1) == Limb::kTorso && StepLimb(all, Limb::kHead, -1) == Limb::kLeftLeg && StepLimb(all, Limb::kLeftLeg, 1) == Limb::kHead);
+	all[Index(Limb::kTorso)] = false;
+	CHECK(StepLimb(all, Limb::kHead, 1) == Limb::kRightArm && StepLimb(all, Limb::kHead, 0) == Limb::kHead && StepLimb({}, Limb::kHead, 1) == Limb::kHead);
+	CHECK(KeyName(Settings{}.padCritical) == "X" && KeyName(Settings{}.keyCancel) == "Tab");
+
+	// No key does two jobs.
+	std::set<std::int32_t> used;
+	for (const auto& [name, member] : kKeySettings) {
+		CHECK(used.insert(Settings{}.*member).second);
+	}
+}
+
+static void Cuts()
+{
+	for (std::size_t chosen = 0; chosen < kLimbCount; ++chosen) {
+		const auto limb = static_cast<Limb>(chosen);
+		CHECK(Classify(limb, {}, false) == CutResult::kNothing);
+		for (std::size_t lost = 0; lost < kLimbCount; ++lost) {
+			PerLimb<bool> cut{};
+			cut[lost] = true;
+			CHECK(Classify(limb, cut, true) == (lost == chosen ? CutResult::kRight : CutResult::kWrong));
+			cut[chosen] = true;  // the right limb plus an extra one is still a failure
+			CHECK(Classify(limb, cut, true) == (lost == chosen ? CutResult::kRight : CutResult::kWrong));
+		}
+	}
+	CHECK(Classify(Limb::kHead, {}, true) == CutResult::kRight);
+	CHECK(Classify(Limb::kLeftArm, {}, true) == CutResult::kWrong);
 }
 
 int main()
 {
 	Limbs();
-	Results();
+	Odds();
+	QueueRules();
+	Hits();
+	Weaknesses();
+	Choosing();
 	Time();
-	Config();
-	std::cout << (failures ? "FAILED\n" : "all logic tests passed\n");
-	return failures != 0;
+	SettingsFile();
+	Cuts();
+	std::cout << (failures ? "FAILED: " + std::to_string(failures) : std::string("all core tests passed")) << "\n";
+	return failures ? 1 : 0;
 }

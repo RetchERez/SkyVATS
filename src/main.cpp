@@ -1,88 +1,185 @@
-#include "Core.h"
-#include "CutTest.h"
 #include "DismemberingAPI.h"
-#include "TimeControl.h"
+#include "Input.h"
+#include "LimbStore.h"
+#include "Screen.h"
+#include "Session.h"
+#include "Settings.h"
+#include "Slicing.h"
+#include "Pace.h"
+#include "Sound.h"
 
 namespace
 {
-	VATS::Core::Settings settings;
-
-	void LoadSettings()
+	// The HUD is updated every frame, even while time is stopped.
+	struct HudHook
 	{
-		constexpr auto path = "Data/SKSE/Plugins/SkyrimVATS.ini";
-		std::ifstream  file(path);
-		if (!file) {
-			SKSE::log::warn("{} not found, using defaults", path);
-			return;
-		}
-		std::vector<std::string> problems;
-		settings = VATS::Core::ReadSettings(file, problems);
-		for (const auto& line : problems) {
-			SKSE::log::warn("ignored setting: {}", line);
-		}
-	}
-
-	// Runs once a frame on the game's main thread.
-	struct PlayerUpdateHook
-	{
-		static void thunk(RE::PlayerCharacter* a_player, float a_delta)
+		static void thunk(RE::HUDMenu* a_menu, float a_interval, std::uint32_t a_time)
 		{
-			func(a_player, a_delta);
-			VATS::TimeControl::Update();
-			VATS::CutTest::Update();
+			func(a_menu, a_interval, a_time);
+			VATS::Session::Draw(a_menu->uiMovie.get());
 		}
 		static inline REL::Relocation<decltype(thunk)> func;
 
 		static void Install()
 		{
-			REL::Relocation<std::uintptr_t> vtable{ RE::VTABLE_PlayerCharacter[0] };
-			func = vtable.write_vfunc(0xAD, thunk);
+			REL::Relocation<std::uintptr_t> vtable{ RE::VTABLE_HUDMenu[0] };
+			func = vtable.write_vfunc(0x05, thunk);
 		}
 	};
 
-	class InputSink : public RE::BSTEventSink<RE::InputEvent*>
+	// The game asks its third person state where to look from. While strikes play, we answer.
+	struct CameraHook
+	{
+		static void Update(RE::ThirdPersonState* a_state, RE::BSTSmartPointer<RE::TESCameraState>& a_next)
+		{
+			update(a_state, a_next);
+			VATS::Cinema::Update(VATS::Session::Filming());
+		}
+
+		static void Rotation(RE::ThirdPersonState* a_state, RE::NiQuaternion& a_rotation)
+		{
+			rotation(a_state, a_rotation);
+			if (const auto& pose = VATS::Cinema::Current()) {
+				a_rotation = pose->turn;
+			}
+		}
+
+		static void Translation(RE::ThirdPersonState* a_state, RE::NiPoint3& a_translation)
+		{
+			translation(a_state, a_translation);
+			if (const auto& pose = VATS::Cinema::Current()) {
+				a_translation = pose->from;
+			}
+		}
+
+		static void Placed(RE::TESCamera* a_camera)
+		{
+			placed(a_camera);
+			VATS::Cinema::Settle(a_camera->cameraRoot.get());
+		}
+
+		static inline REL::Relocation<decltype(Update)>      update;
+		static inline REL::Relocation<decltype(Placed)>      placed;
+		static inline REL::Relocation<decltype(Rotation)>    rotation;
+		static inline REL::Relocation<decltype(Translation)> translation;
+
+		static void Install()
+		{
+			REL::Relocation<std::uintptr_t> vtable{ RE::VTABLE_ThirdPersonState[0] };
+			update = vtable.write_vfunc(0x03, Update);
+			rotation = vtable.write_vfunc(0x04, Rotation);
+			translation = vtable.write_vfunc(0x05, Translation);
+			REL::Relocation<std::uintptr_t> camera{ RE::VTABLE_PlayerCamera[0] };
+			placed = camera.write_vfunc(0x02, Placed);
+		}
+	};
+
+	// How fast one person moves, for the player and for everyone else.
+	template <class T>
+	struct PaceHook
+	{
+		static void thunk(T* a_actor, RE::BSAnimationUpdateData& a_data)
+		{
+			func(a_actor, a_data);
+			a_data.deltaTime = VATS::Pace::Scale(a_actor, a_data.deltaTime);
+		}
+		static inline REL::Relocation<decltype(thunk)> func;
+
+		static void Install()
+		{
+			REL::Relocation<std::uintptr_t> vtable{ T::VTABLE[0] };
+			func = vtable.write_vfunc(0x79, thunk);
+		}
+	};
+
+	struct ArrowHook
+	{
+		static void thunk(RE::ArrowProjectile* a_arrow, float a_delta)
+		{
+			VATS::Session::OnArrow(a_arrow);
+			func(a_arrow, a_delta);
+		}
+		static inline REL::Relocation<decltype(thunk)> func;
+
+		static void Install()
+		{
+			REL::Relocation<std::uintptr_t> vtable{ RE::VTABLE_ArrowProjectile[0] };
+			func = vtable.write_vfunc(0xAB, thunk);
+		}
+	};
+
+	// The same place Dismembering Framework listens to. Installed after it, so we go first and
+	// it sees the hit where we moved it.
+	struct HitHook
+	{
+		static void thunk(RE::Actor* a_target, RE::HitData& a_hit)
+		{
+			if (!VATS::Session::OnHit(a_target, a_hit)) {
+				func(a_target, a_hit);
+			}
+		}
+		static inline REL::Relocation<decltype(thunk)> func;
+
+		static void Install()
+		{
+			REL::Relocation<std::uintptr_t> place{ RELOCATION_ID(37673, 38627), REL::Relocate(0x3C0, 0x4A8) };
+			if (*reinterpret_cast<const std::uint8_t*>(place.address()) != 0xE8) {
+				SKSE::log::error("the hit hook does not fit this game version; strikes cannot be aimed at limbs");
+				return;
+			}
+			func = place.write_call<5>(thunk);
+		}
+	};
+
+	// The settings menu is part of the pause menu, so read the settings again when that closes.
+	class MenuSink : public RE::BSTEventSink<RE::MenuOpenCloseEvent>
 	{
 	public:
-		static InputSink* GetSingleton()
+		static MenuSink* GetSingleton()
 		{
-			static InputSink singleton;
+			static MenuSink singleton;
 			return std::addressof(singleton);
 		}
 
-		RE::BSEventNotifyControl ProcessEvent(RE::InputEvent* const* a_event, RE::BSTEventSource<RE::InputEvent*>*) override
+		RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent* a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
 		{
-			for (auto* event = a_event ? *a_event : nullptr; event; event = event->next) {
-				const auto* button = event->AsButtonEvent();
-				if (button && button->IsDown() && button->GetDevice() == RE::INPUT_DEVICE::kKeyboard) {
-					OnKey(button->GetIDCode());
+			if (!a_event) {
+				return RE::BSEventNotifyControl::kContinue;
+			}
+			auto*      ui = RE::UI::GetSingleton();
+			const auto menu = a_event->opening && ui ? ui->GetMenu(a_event->menuName) : nullptr;
+			if ((menu && menu->PausesGame()) || (a_event->opening && a_event->menuName == RE::DialogueMenu::MENU_NAME) ||
+				(!a_event->opening && a_event->menuName == RE::HUDMenu::MENU_NAME)) {
+				VATS::Session::Interrupt("a menu opened");
+			}
+			if (!a_event->opening) {
+				if (a_event->menuName == RE::JournalMenu::MENU_NAME) {
+					VATS::LoadSettings();
+					VATS::Sound::Prepare();
+				} else if (a_event->menuName == RE::HUDMenu::MENU_NAME) {
+					VATS::Screen::Forget();
 				}
 			}
 			return RE::BSEventNotifyControl::kContinue;
 		}
+	};
 
-	private:
-		static void OnKey(std::uint32_t a_key)
+	// An area that resets rebuilds its people from scratch, without our crippling.
+	class ResetSink : public RE::BSTEventSink<RE::TESResetEvent>
+	{
+	public:
+		static ResetSink* GetSingleton()
 		{
-			const bool time = a_key == settings.keyTime;
-			const bool limb = a_key == settings.keyLimb;
-			const bool cut = a_key == settings.keyCut;
-			if (!time && !limb && !cut) {
-				return;
+			static ResetSink singleton;
+			return std::addressof(singleton);
+		}
+
+		RE::BSEventNotifyControl ProcessEvent(const RE::TESResetEvent* a_event, RE::BSTEventSource<RE::TESResetEvent>*) override
+		{
+			if (a_event && a_event->object) {
+				VATS::LimbStore::Drop(a_event->object->GetFormID());
 			}
-			auto* ui = RE::UI::GetSingleton();
-			auto* player = RE::PlayerCharacter::GetSingleton();
-			if (!ui || ui->GameIsPaused() || ui->IsMenuOpen(RE::Console::MENU_NAME) || !player || !player->Is3DLoaded()) {
-				return;
-			}
-			SKSE::GetTaskInterface()->AddTask([time, limb]() {
-				if (time) {
-					VATS::TimeControl::Cycle(settings.slowSpeed);
-				} else if (limb) {
-					VATS::CutTest::NextLimb();
-				} else {
-					VATS::CutTest::Start();
-				}
-			});
+			return RE::BSEventNotifyControl::kContinue;
 		}
 	};
 
@@ -90,21 +187,32 @@ namespace
 	{
 		switch (a_message->type) {
 		case SKSE::MessagingInterface::kDataLoaded:
-			LoadSettings();
-			PlayerUpdateHook::Install();
-			if (auto* input = RE::BSInputDeviceManager::GetSingleton()) {
-				input->AddEventSink(InputSink::GetSingleton());
+			VATS::LoadSettings();
+			VATS::Sound::Prepare();
+			HudHook::Install();
+			ArrowHook::Install();
+			CameraHook::Install();
+			PaceHook<RE::PlayerCharacter>::Install();
+			PaceHook<RE::Character>::Install();
+			HitHook::Install();
+			VATS::Input::Install();
+			if (auto* ui = RE::UI::GetSingleton()) {
+				ui->AddEventSink<RE::MenuOpenCloseEvent>(MenuSink::GetSingleton());
 			}
-			SKSE::log::info("ready: time key {}, limb key {}, cut key {}, slow speed {:.2f}",
-				settings.keyTime, settings.keyLimb, settings.keyCut, settings.slowSpeed);
+			if (auto* events = RE::ScriptEventSourceHolder::GetSingleton()) {
+				events->AddEventSink<RE::TESResetEvent>(ResetSink::GetSingleton());
+			}
+			SKSE::log::info("ready");
 			break;
 		case SKSE::MessagingInterface::kPreLoadGame:
 		case SKSE::MessagingInterface::kNewGame:
-			VATS::CutTest::Cancel();
-			VATS::TimeControl::Release("loading a game");
+			VATS::Session::Reset();
 			break;
 		case SKSE::MessagingInterface::kPostLoadGame:
 			SKSE::log::info("Dismembering Framework: {}", DismemberingFramework::Get() ? "connected" : "NOT FOUND");
+			break;
+		case SKSE::MessagingInterface::kSaveGame:
+			VATS::Slicing::RestoreGlobals();
 			break;
 		default:
 			break;
@@ -114,12 +222,13 @@ namespace
 
 SKSEPluginLoad(const SKSE::LoadInterface* a_skse)
 {
-	SKSE::Init(a_skse);
-	SKSE::log::info("SkyrimVATS {} on game {}", SKSE::GetPluginVersion().string("."), REL::Module::get().version().string("."));
+	SKSE::Init(a_skse, { .trampoline = true, .trampolineSize = 64 });
+	SKSE::log::info("SkyVATS {} on game {}", SKSE::GetPluginVersion().string("."), REL::Module::get().version().string("."));
 
 	if (REL::Module::IsVR()) {
 		SKSE::log::error("Skyrim VR is not supported");
 		return false;
 	}
+	VATS::LimbStore::Register();
 	return SKSE::GetMessagingInterface()->RegisterListener(OnMessage);
 }

@@ -1,4 +1,4 @@
-# Skyrim VATS
+# SkyVATS
 
 Read `HANDOFF.md` first: it has the current state, the next steps and the known risks.
 The full design is in `docs/DESIGN.md`.

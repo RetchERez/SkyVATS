@@ -1,4 +1,4 @@
-# Handoff: Skyrim VATS
+# Handoff: SkyVATS
 
 Written 26 December 2026, when work moved from a cloud session to the owner's PC.
 
@@ -10,80 +10,72 @@ mod. No released Skyrim mod that does this was found. `docs/DESIGN.md` has the f
 
 ## What the owner has decided
 
-- Game: the latest Anniversary Edition. That was 1.7.104 on Steam when this was written. The exact
-  version and store have not been checked on the PC.
-- The repository stays private until v1.0 works.
-
-These are still assumptions, so ask before building on them: Slow is the default rather than Stop,
-strikes cost stamina rather than a separate Action Point bar, sever strikes can kill bosses, and
-"Skyrim VATS" is only a working title.
+- Skyrim 1.7.104 on Steam. The repository stays private until v1.0 works and the owner says to publish.
+- Slow (10%) is the default. Strikes cost stamina. Sever strikes do not kill bosses.
+- Limbs come off at the shoulder and hip, like Fallout: New Vegas.
+- Both ways in: the VATS key, and a finisher moment on a killing melee blow. A shout or power comes later.
+- Keyboard and gamepad side by side. The name is SkyVATS (owner, 2026-12-26). Everything installed has that name too: SkyVATS.dll, SkyVATS.esp, SkyVATS.log. Only this project folder and the GitHub repo keep the old one.
 
 ## Where things stand
 
-| Item | State |
-| --- | --- |
-| Research and 1.0 design | Done |
-| Build 0.1 code | Written |
-| Logic tests (`tests/core_tests.cpp`) | Pass on Linux |
-| Windows compile | **Never done. Expect some compile errors.** |
-| In-game test | Never done |
-| GitHub build (`.github/workflows/build.yml`) | Never run |
+Build 0.9 is the whole 1.0 design in one candidate, made on 26 December 2026 because the owner asked to test
+it all at once. It compiles and the logic tests pass. **Nothing in it has been seen working in the game.**
+The GitHub build has never run.
 
-Build 0.1 is a test, not the mod. V cycles time (normal, slow, stopped), B picks a limb, and K kills
-the enemy at the crosshair and cuts that limb. It prints PASS or FAIL and writes a log.
+## Update, 26 December 2026 (owner's PC)
+
+- **PC check done.** Skyrim 1.7.104 on Steam, SKSE 2.3.1, Address Library v13, Mod Organizer 2.5.2: all right.
+  Dismembering Framework and its Humanoid Asset Pack were missing, so step 2 (limb names) is still open.
+- **Build with the library from source.** `COMMONLIB_PREBUILT=1` fails to link: that library needs a newer
+  Microsoft compiler than 14.44. Use `xmake f -y -p windows -a x64 -m releasedbg --vs=2022`, without the variable.
+- **How VATS starts is decided:** the mixture in `docs/ENTRY_OPTIONS.md`. Every build gets its settings in the MCM.
+- **Settings** moved from `SKSE/Plugins/SkyVATS.ini` to `MCM/Config/SkyVATS/settings.ini` (defaults) and
+  `MCM/Settings/SkyVATS.ini` (the player's changes, written by MCM Helper). They are read again when the
+  pause menu closes.
+- **`dist/SkyVATS.esp`** is made by `tools/make_plugin.py`. It attaches MCM Helper's own `MCM_ConfigBase`
+  script straight to the quest, so no Papyrus compiler is needed. If the menu does not appear in the game,
+  suspect this first and use a small script that extends `MCM_ConfigBase` instead.
+- **Beheading:** the framework has its own settings that refuse beheadings of unique characters or people in
+  full helmets. Check them before counting a head cut as a failure.
 
 ## Next steps
 
-1. **Check the PC, changing nothing.** Find the Skyrim folder, the version of `SkyrimSE.exe`, the
-   store (Steam or GOG), the mod manager, and the installed versions of SKSE, Address Library,
-   Dismembering Framework and its Humanoid Asset Pack. GOG was reportedly on 1.6.1179 and would need
-   SKSE's GOG build.
-2. **Check the limb names.** Open the asset pack's JSON files and compare their node names with
-   `kLimbs` in `src/Core.h`. The names there are standard skeleton bones, but the pack could not be
-   opened from the cloud, so which ones it can cut is a guess.
-3. **Install the build tools** (ask first, it is several GB):
-   - `winget install Git.Git`
-   - `winget install Xmake-io.xmake`
-   - `winget install Microsoft.VisualStudio.2022.BuildTools --override "--wait --passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"`
-4. **Compile** from the repository folder:
-   - `git submodule update --init --recursive`
-   - `xmake f -y -p windows -a x64 -m releasedbg`
-   - `xmake build -y SkyrimVATS`
+1. The owner runs the test in `README.md`. Skyrim must be started from Mod Organizer by the owner: started
+   from a Claude shell it fails with "Cannot start skse64_loader.exe".
+2. Read `Documents/My Games/Skyrim Special Edition/SKSE/SkyVATS.log`, plus `skse64.log` and
+   `DismemberingFramework.log`, fix, and repeat until the cut test scores 20 of 20 and every step works.
+3. Make our own shoulder and hip limb pieces ("Where the cut goes" in the design).
+4. The number is 1.0.0 since the candidate of 26 December 2026; it is a release only when the owner says so.
 
-   Setting `COMMONLIB_PREBUILT=1` first should download a ready-made library instead of compiling it.
-   If that causes linker errors, unset it, run `xmake f -c` and compile from source.
-5. **Install as its own mod** in the mod manager: `SkyrimVATS.dll` and `SkyrimVATS.ini`, both in
-   `SKSE/Plugins`.
-6. **Back up the saves**, then have the owner run the test in `README.md`.
-7. **Read the log:** `Documents/My Games/Skyrim Special Edition/SKSE/SkyrimVATS.log`. Also read
-   `skse64.log` and `DismemberingFramework.log` in the same folder if something fails.
-8. **Pass mark:** 20 right cuts out of 20, across all limbs and all three time modes, with time always
-   returning to normal. Then start 0.2 (bow targeting) from the build order in the design.
+To build: `xmake f -y -p windows -a x64 -m releasedbg --vs=2022`, then `xmake build -y SkyVATS`.
 
 ## How the code fits together
 
 | File | Job |
 | --- | --- |
-| `src/Core.h` | Limb list, pass or fail rules, time ownership, settings. No game code |
-| `src/TimeControl.cpp` | Applies slow and stop through the game's global time setting |
-| `src/DismemberingAPI.*` | Connects to Dismembering Framework's plugin interface |
-| `src/CutTest.cpp` | Finds the target, checks it is allowed, kills it, cuts, then checks the result |
-| `src/main.cpp` | Loading, keys, and the once-a-frame update |
+| `src/Core.h` | All rules: odds, queue, damage, crippling, limb choice, settings. No game code, tested alone |
+| `src/Session.cpp` | The state machine: choosing, playing back strikes, finisher moment, hits and arrows |
+| `src/Input.cpp` | Keyboard, mouse and gamepad; keeps input from the game while VATS is open; presses attack |
+| `src/Screen.cpp` | Draws the targeting screen inside the HUD |
+| `src/Slicing.cpp` | Cuts through Dismembering Framework and keeps it and killmoves quiet meanwhile |
+| `src/LimbStore.cpp` | Limb health, crippling effects and the critical meter, kept in the save |
+| `src/Game.cpp` | Questions about the world: weapon, line of sight, screen position, difficulty |
+| `src/SelfTest.cpp` | The 20 bandit cut test on F10 |
+| `src/TimeControl.cpp` | Game speed, shared politely with other slow motion mods |
 
 ## Facts that took work to find
 
 - **Forced cuts skip every safety check** in Dismembering Framework, including the one for essential
-  characters. `Refusal()` in `src/CutTest.cpp` has to do that job.
+  characters. `IsCuttable()` in `src/Game.cpp` has to do that job.
 - **The framework's C++ call does not kill the target.** Its script version does. We kill first, wait
   two frames, then cut.
-- **Passing no parameters** to that call gives no sound and no extra slow motion, so 0.1 is silent.
-  Sound needs the parameters struct, which holds a `std::string`, so both plugins must agree on its
-  layout.
+- **Sound needs the parameters struct,** which holds a `std::string`, so both plugins must agree on its
+  layout. Ours copies the framework's `DismembermentParams` member for member.
 - **The interface must be version 1.0.2,** and its functions must stay in the same order as the
   framework's `src/API.h`. A mismatch would crash the game.
 - **On normal hits, the framework cuts the limb nearest to the recorded hit position** and, by default,
-  waits a frame to confirm the death. The plan for 0.2 is to move that position to the chosen limb.
-  Our code must run before the framework's hook, which is untested.
+  waits a frame to confirm the death. We move that position to the chosen limb and switch
+  the framework's own cutting off for a moment. Our hook must run before the framework's, which is untested.
 - **Skyrim's body part list has no arms or legs,** only torso, head and a few others. That is why limbs
   come from skeleton bones.
 - **Speeds below 10% reportedly cause problems, except exactly 0.** This came from a search summary of
@@ -93,12 +85,11 @@ the enemy at the crosshair and cuts that limb. It prints PASS or FAIL and writes
 
 ## Not yet known
 
-- Whether the once-a-frame update still runs at 0% speed. If it stops, cuts will finish only when time
-  resumes.
+- Whether everything in 0.9 works at all. Riskiest: the screen's font, melee step-in, arrows meeting the limb.
 - Whether limbs and bodies behave when an enemy is killed while time is stopped.
-- Whether the installed asset pack can cut at the upper arm and thigh. The code tries the lower arm,
-  hand, calf and foot next.
-- Whether V, B or K clash with the owner's other mods.
+- How good a shoulder or hip cut looks. The asset pack (checked 2026-12-26) only cuts at the forearm,
+  calf and neck, so 0.9 cuts there and then shrinks the upper arm or thigh as well. See "Where the cut goes" in `docs/DESIGN.md`.
+- Whether V, F10 or holding D-pad down clash with the owner's other mods.
 - Nexus was only seen through search results, and Reddit was not reachable. Search both for "VATS",
   "limb targeting" and "bullet time" before release.
 
@@ -111,3 +102,75 @@ the enemy at the crosshair and cuts that limb. It prints PASS or FAIL and writes
 - [Precision](https://github.com/ersh1/Precision) and [True Directional Movement](https://github.com/ersh1/TrueDirectionalMovement): interfaces for melee hits and target lock
 
 This project is GPL-3.0, so GPL-3.0 code can be reused with credit.
+
+## First game test, 2026-12-26
+
+- The first 0.9 file did not load (error 45A): a HUD value was made with `new` at start-up, which needs the game's memory. Fixed.
+- F10 cut test in game: 20 right out of 20 by the log. The owner has not yet said how the cuts look.
+- VATS screen in first person: the view swung about and settled far above the enemy, and the labels overlapped.
+  Likely cause: aiming from the player's head bone, which moves with the view. Now it aims from the camera, rests once on
+  target, does its work on the main thread, keeps the labels apart and hides the normal HUD. Installed, NOT yet seen in game.
+  Check the log line "aim after one second": it should be near 0.50, 0.50.
+
+Second game test (13:11): aim fix confirmed by the log (0.4 degrees off, enemy at 0.50, 0.50) and the owner said "it worked".
+One Head strike queued at 46%, rolled a hit, but the player was staggered (or in a kill move) while drawing and the old code
+cancelled everything before an arrow left. Now installed, NOT yet seen in game: hits on the player during strikes do not
+stagger, a stagger retries the strike, bow draw at half speed, numbered strike list with results, "x of y strikes hit" at
+the end, each queued strike logged. 
+
+Polish round the same afternoon (installed, NOT yet seen in game): strikes play in third person and return to first (setting
+bOutsideView), own health bar on the VATS screen, numbered list sized to its lines, limb name kept beside CRIPPLED/SEVER,
+marker on each limb, "2 of 3" enemy count, last strike stays on screen a little longer, screen cleared when a menu opens,
+limb picking uses the labels as shown. Layout checked outside the game by running the real Screen.cpp against a stand-in HUD.
+
+Then, after comparing with Fallout 4: critical can be called during playback, weapon damage to the player x0.10 during VATS (setting fDamageTaken). Installed, not yet seen in game.
+
+Before the owner's sword/axe test: stamina cost by skill, queue of ten, VATS skills, shorter pauses, cinematic camera. NOT yet seen
+in game. Log lines to read: "camera check" (must say on), "camera for strike", "queued strike", "strike over".
+
+War axe test, 14:19: three strikes queued and in range, but no swing: the game ignored our pretended button press (it had never
+been proven to work). The camera code never ran either. Now installed, NOT yet seen in game: attacks use the game's own action
+(ActionRightAttack 13005, release 13454, interrupt 13456) with the animation event as fallback; the camera answers from
+ThirdPersonState (rotation and translation) with a cut to a close-up on a hit; every HUD part is hidden, not only the main one;
+speeds per person as in Fallout 4 (src/Pace.cpp, table in docs/DESIGN.md). Log lines to read: "attack command", "camera check",
+"camera for strike", "in x real seconds you moved".
+
+Same build: limb health 20/25/35%, damage 2.0 head and 1.0 elsewhere, chance gaps between limbs and critical fill (5 + 1.5 per
+ten skill) taken from Fallout4.esm; heavy hits get a longer close-up. Still different from Fallout 4: overall hit chance grows
+with skill by our own formula (the game's formula is not in its data), the torso cannot be crippled, choosing keeps arrows and
+the world at 10% while people move at 4%.
+
+Controls now follow Fallout 4's VATSMenu.swf: left stick limbs, right stick enemies, X critical, W/S limbs, Tab leaves, V adds a
+strike once open. Before this the sticks were the wrong way round. NOT yet seen in game, on keyboard or gamepad.
+
+War axe test 14:40 (build of 14:31): THREE SWINGS PLAYED, two hit, cinematic camera ran (angles 3, 0, 1), HUD parts hidden. Two flaws in
+the log: the target was not slowed (its animation does not go through UpdateAnimation; now ModifyAnimationUpdateData, vfunc 0x79,
+as Precision does) and the camera was 79 units off just after the first cut (now measured 0.3 s after every cut).
+New: normal hits outside VATS wear down the limb they land on (setting bNormalHits, `WearLimb`), the owner's request; body damage
+is left alone. The limb is the one nearest the hit position, log line "normal hit". NOT yet seen in game.
+
+Owner after the 14:40 test: play strikes slower, at 50% (was Fallout 4's 70%). Swings and bow draw now run at 0.50.
+Then: "slow down VATS itself, the time, so it's not fast" and "pick the best settings for me". The player's own extra speed from Fallout 4 is out: you swing at 50% too. Other defaults reviewed and kept. Turn bTestTools off before release.
+
+### Test 2026-12-26 14:51 (build of 14:45), owner: "worked great"
+- Three of four strikes hit, last one killed the bandit and cut the left arm; cut check RIGHT.
+- Owner wants the WHOLE arm / leg to come off as the flying piece, not only hand + forearm. Cause: the asset
+  pack only has cut points and models for forearm, calf and tail ("NPC L UpperArm [LUar]": no cut there).
+  Our code already hides the limb from the top. Plan: own models from upper arm / thigh down, own stump caps,
+  own Dismembering Framework data file. Not started.
+- To check: camera 73-101 units from its planned place 0.3 s after the cut (direction exact); the pace report
+  counts everything since the previous strike, not only the swing, so it does not show the swing speeds yet:
+  reset it when a strike starts.
+- DECIDED by the owner after this test: no whole-limb models. Keep the shoulder / hip setting on as it is; it does not matter that
+  the flying piece is only the forearm or shin. Do not bring it up again.
+- Still not seen in game: sword, bow, criticals, finisher, F10 cut test (20 of 20), stop-time option. Everything is uncommitted.
+
+### 1.0.0 candidate, 2026-12-26 15:08 (installed, not played yet)
+- Owner: "do all your part, but don't release yet until I test", then "don't do a github for this one": NO GitHub, no push.
+- Camera: the game leaves its camera 73-112 units off our pose, cause unknown. `Cinema::Settle` now runs after
+  PlayerCamera's own update (vfunc 0x02) and moves it onto the pose. Look for "camera check: moved by ..., now 0.0
+  units" in the log; "the correction did not run" means the hook is never called.
+- Pace report counts from the start of each strike.
+- /d1trimfile and /PDBALTPATH keep this PC's folders out of the dll. The .pdb still has them: test zip only.
+- `python tools/package.py` checks and makes both zips: `-test` (F10 on, with .pdb) and the release one (F10 off).
+- When publishing without GitHub, GPL-3.0 still needs the source offered with the file.

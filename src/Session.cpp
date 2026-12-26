@@ -1,0 +1,1366 @@
+#include "Session.h"
+
+#include "Game.h"
+#include "Input.h"
+#include "LimbStore.h"
+#include "Pace.h"
+#include "Notify.h"
+#include "Screen.h"
+#include "SelfTest.h"
+#include "Settings.h"
+#include "Slicing.h"
+#include "Sound.h"
+#include "TimeControl.h"
+
+namespace VATS::Session
+{
+	using Core::Limb;
+
+	namespace
+	{
+		constexpr float kMaxRange = 60.0f * Game::kUnitsPerMetre;
+		constexpr float kStepIn = 2.5f * Game::kUnitsPerMetre;
+		constexpr float kLookEvery = 0.1f;
+
+		enum class State
+		{
+			kIdle,
+			kTargeting,
+			kPlaying,
+			kFinisher
+		};
+
+		enum class Phase
+		{
+			kTurn,
+			kDraw,
+			kRelease,
+			kFlight,
+			kStep,
+			kSwing,
+			kAfter
+		};
+
+		struct Strike
+		{
+			Core::Strike    plan;
+			RE::ActorHandle target;
+			Core::Weapon    weapon{};
+			Phase           phase{};
+			float           time{ 0.0f };  // real seconds in this phase
+			float           game{ 0.0f };  // seconds in this phase as the slowed world feels them
+			int             tries{ 0 };
+			bool            hits{ false };
+			bool            resolved{ false };
+			bool            attacking{ false };
+			RE::FormID      arrow{ 0 };
+			float           arrowSpeed{ 0.0f };
+			bool            arrowPassed{ false };
+			bool            struck{ false };     // the blow landed
+			bool            heavy{ false };      // it killed, cut or crippled, or was a critical
+			float           staggered{ 0.0f };  // seconds spent off balance
+		};
+
+		// What became of each queued strike, for the list on the screen.
+		struct Play
+		{
+			std::uint32_t target{ 0 };
+			std::string   text;
+			std::string   result;
+		};
+		std::vector<Play> plays;
+		int               landed = 0;
+
+		// Drawing a bow at normal speed gives the enemy too much time.
+		constexpr float kBowDrawSpeed = 0.5f;
+		// A hit is worth a closer, slower look.
+		constexpr float kImpactSpeed = 0.15f;
+		constexpr float kImpactTime = 1.2f;
+
+		std::recursive_mutex lock;
+		State                state = State::kIdle;
+		Core::Queue          queue;
+		std::string          status;
+		std::string          message;
+		float                messageTime = 0.0f;
+		std::mt19937         dice{ std::random_device{}() };
+
+		std::vector<RE::ActorHandle> enemies;
+		std::size_t                  current = 0;
+		Limb                         selected = Limb::kTorso;
+		Core::PerLimb<float>         visibility{};
+		Core::PerLimb<int>           chances{};
+		float                        sinceLook = 0.0f;
+		bool                         criticalArmed = false;
+
+		Strike strike;
+		int    strikeNumber = 0;     // counts up; each strike gets its own camera angle
+		bool   viewChanged = false;  // we switched to third person and owe the player their own view
+
+		Core::Steady steady;
+		float        openFor = 0.0f;
+		bool         aimLogged = false;
+
+		// What the HUD thread should draw. Made on the main thread, under its own short lock.
+		struct Picture
+		{
+			enum class Kind
+			{
+				kNothing,
+				kMessage,
+				kView
+			} kind{ Kind::kNothing };
+			std::string  text;
+			Screen::View view;
+		};
+		std::mutex        pictureLock;
+		Picture           picture;
+		std::atomic<bool> frameWaiting{ false };
+
+		// Arrows we fired. They may land after their strike is over, and must still keep their word.
+		struct Fired
+		{
+			RE::FormID      arrow{ 0 };
+			RE::ActorHandle target;
+		};
+		std::vector<Fired> fired;
+
+		struct Finisher
+		{
+			RE::ActorHandle target;
+			Limb            limb{ Limb::kHead };
+			float           time{ 0.0f };
+			bool            waiting{ false };
+		} finisher;
+
+		// Things found out during a hit, done on the next frame instead of in the middle of it.
+		struct LimbHurt
+		{
+			RE::ActorHandle target;
+			Limb            limb{};
+			float           left{ 1.0f };
+		};
+		std::vector<LimbHurt> hurt;
+
+		RE::PlayerCharacter* Player() { return RE::PlayerCharacter::GetSingleton(); }
+
+		void Say(std::string a_text)
+		{
+			SKSE::log::info("{}", a_text);
+			message = std::move(a_text);
+			messageTime = 2.0f;
+		}
+
+		void Refuse(const char* a_reason)
+		{
+			status = a_reason;
+			Sound::Play(Sound::Cue::kRefuse);
+		}
+
+		RE::NiPointer<RE::Actor> Current()
+		{
+			return current < enemies.size() ? enemies[current].get() : nullptr;
+		}
+
+		float Reach(RE::Actor* a_target)
+		{
+			const auto  bounds = a_target->GetBoundMax() - a_target->GetBoundMin();
+			const float body = std::clamp(0.5f * std::min(bounds.x, bounds.y), 15.0f, 80.0f);
+			return std::clamp(Player()->GetReach(), 80.0f, 250.0f) * 0.8f + body;
+		}
+
+		float Range(RE::Actor* a_target) { return Player()->GetPosition().GetDistance(a_target->GetPosition()); }
+
+		bool InRange(RE::Actor* a_target, Core::Weapon a_weapon)
+		{
+			return Range(a_target) <= (Core::Info(a_weapon).ranged ? kMaxRange : Reach(a_target) + kStepIn);
+		}
+
+		bool IsTarget(RE::Actor* a_actor)
+		{
+			return a_actor && a_actor != Player() && a_actor->Is3DLoaded() && !a_actor->IsDead() && !a_actor->IsDisabled() && !a_actor->IsChild() &&
+			       !a_actor->IsPlayerTeammate();
+		}
+
+		void FindEnemies(Core::Weapon a_weapon)
+		{
+			enemies.clear();
+			current = 0;
+			auto*                    player = Player();
+			RE::NiPointer<RE::Actor> aimedAt;
+			if (auto* crosshair = RE::CrosshairPickData::GetSingleton()) {
+				if (const auto ref = crosshair->GetActiveTarget().get()) {
+					aimedAt.reset(ref->As<RE::Actor>());
+				}
+			}
+
+			std::vector<std::pair<float, RE::ActorHandle>> found;
+			if (auto* lists = RE::ProcessLists::GetSingleton()) {
+				for (const auto& handle : lists->highActorHandles) {
+					const auto actor = handle.get();
+					if (!IsTarget(actor.get()) || !InRange(actor.get(), a_weapon) || (actor != aimedAt && !actor->IsHostileToActor(player))) {
+						continue;
+					}
+					const bool seen = std::ranges::any_of(std::array{ Limb::kTorso, Limb::kHead, Limb::kRightLeg, Limb::kLeftLeg },
+						[&](Limb a_limb) { return Game::Visibility(player, actor.get(), a_limb) > 0.0f; });
+					if (seen) {
+						const auto to = actor->GetPosition() - player->GetPosition();
+						found.emplace_back(std::remainder(std::atan2(to.x, to.y) - player->data.angle.z, 6.2831853f), handle);
+					}
+				}
+			}
+			std::ranges::sort(found, {}, &std::pair<float, RE::ActorHandle>::first);
+			float best = 10.0f;
+			for (const auto& [angle, handle] : found) {
+				const float score = handle.get() == aimedAt ? -1.0f : std::fabs(angle);
+				if (score < best) {
+					best = score;
+					current = enemies.size();
+				}
+				enemies.push_back(handle);
+			}
+		}
+
+		// Odds for every limb of the enemy we are looking at.
+		void Look()
+		{
+			auto*      player = Player();
+			const auto target = Current();
+			const auto weapon = Game::HeldWeapon(player);
+			if (!target) {
+				chances = {};
+				return;
+			}
+			const bool humanoid = Game::IsHumanoid(target.get());
+			Core::Shot shot{ weapon, Game::WeaponSkill(player, weapon), Range(target.get()) / Game::kUnitsPerMetre, 1.0f, target->AsActorState()->IsSprinting() };
+			for (std::size_t i = 0; i < Core::kLimbCount; ++i) {
+				const auto limb = static_cast<Limb>(i);
+				const bool there = limb == Limb::kTorso || (humanoid && !Slicing::IsCut(target.get(), limb));
+				visibility[i] = there ? Game::Visibility(player, target.get(), limb) : 0.0f;
+				shot.visibility = InRange(target.get(), weapon) ? visibility[i] : 0.0f;
+				chances[i] = Core::HitChance(limb, shot, GetSettings().maxChance);
+			}
+		}
+
+		Core::PerLimb<bool> Usable()
+		{
+			Core::PerLimb<bool> usable{};
+			for (std::size_t i = 0; i < usable.size(); ++i) {
+				usable[i] = chances[i] > 0;
+			}
+			return usable;
+		}
+
+		void WatchFromOutside()
+		{
+			auto* camera = RE::PlayerCamera::GetSingleton();
+			if (GetSettings().camera != 0 && camera && camera->IsInFirstPerson()) {
+				camera->ForceThirdPerson();
+				viewChanged = true;
+				SKSE::log::info("watching from outside");
+			}
+		}
+
+		void ReturnView()
+		{
+			auto* camera = RE::PlayerCamera::GetSingleton();
+			if (std::exchange(viewChanged, false) && camera && camera->IsInThirdPerson()) {
+				camera->ForceFirstPerson();
+				SKSE::log::info("back to first person");
+			}
+		}
+
+		void ClearPicture()
+		{
+			std::scoped_lock guard(pictureLock);
+			picture = {};
+		}
+
+		void Stop(std::string a_reason)
+		{
+			SKSE::log::info("VATS ends: {}, {} strikes left in the queue", a_reason, queue.Size());
+			if (state == State::kPlaying && !plays.empty()) {
+				const auto done = std::ranges::count_if(plays, [](const Play& a_play) { return !a_play.result.empty(); });
+				Say(std::format("{} of {} strikes hit", landed, done));
+				messageTime = 3.5f;
+			}
+			plays.clear();
+			landed = 0;
+			Game::CancelAttack();
+			Input::Capture(false);
+			TimeControl::Release(a_reason.c_str());
+			queue.Clear();
+			enemies.clear();
+			criticalArmed = false;
+			strike = {};
+			finisher = {};
+			status.clear();
+			state = State::kIdle;
+			Pace::Clear();
+		}
+
+		void Enter()
+		{
+			auto*      player = Player();
+			const auto weapon = Game::HeldWeapon(player);
+			if (!player->AsActorState()->IsWeaponDrawn()) {
+				Say("Draw your weapon first");
+				return;
+			}
+			if (weapon == Core::Weapon::kNone) {
+				Say("VATS needs a bow, a crossbow or a melee weapon in your right hand");
+				return;
+			}
+			if (!CouldEnter()) {
+				return;
+			}
+			FindEnemies(weapon);
+			if (enemies.empty()) {
+				Say(Core::Info(weapon).ranged ? "No enemy in sight" : "No enemy close enough");
+				return;
+			}
+			const auto& settings = GetSettings();
+			if (!TimeControl::Set(settings.stopTime ? 0.0f : settings.slowSpeed)) {
+				Say("Something else is already slowing time");
+				enemies.clear();
+				return;
+			}
+			state = State::kTargeting;
+			steady.Start();
+			openFor = 0.0f;
+			aimLogged = false;
+			fired.clear();
+			queue.Clear();
+			criticalArmed = false;
+			messageTime = 0.0f;
+			status.clear();
+			Input::Capture(true);
+			Look();
+			const auto usable = Usable();
+			selected = Limb::kTorso;
+			for (std::size_t i = 0; i < Core::kLimbCount && !usable[Core::Index(selected)]; ++i) {
+				if (usable[i]) {
+					selected = static_cast<Limb>(i);
+				}
+			}
+			SKSE::log::info("VATS opens: {} enemies, weapon type {}, first person {}", enemies.size(), static_cast<int>(weapon),
+				RE::PlayerCamera::GetSingleton()->IsInFirstPerson());
+			Sound::Play(Sound::Cue::kOpen);
+		}
+
+		float Skill() { return Game::WeaponSkill(Player(), Game::HeldWeapon(Player())); }
+
+		// Nothing extra when the player switched the VATS skills off.
+		float SkillForExtras() { return GetSettings().vatsSkills ? Skill() : 0.0f; }
+
+		float CostNow()
+		{
+			const auto weapon = Game::HeldWeapon(Player());
+			return Core::StrikeCost(weapon, Game::WeaponSkill(Player(), weapon)) * GetSettings().staminaCost;
+		}
+
+		// Queued so far, plus what the remaining stamina pays for.
+		std::size_t MostStrikes()
+		{
+			const float left = Player()->AsActorValueOwner()->GetActorValue(RE::ActorValue::kStamina) - queue.Reserved() + 0.01f;
+			const float cost = CostNow();
+			const auto  more = cost <= 0.0f ? Core::Queue::kMax : static_cast<std::size_t>(std::max(0.0f, left) / cost);
+			return std::min(Core::Queue::kMax, queue.Size() + more);
+		}
+
+		// Full criticals that are not promised to a strike yet.
+		int CriticalsReady()
+		{
+			const bool pending = state == State::kPlaying && strike.plan.critical && !strike.resolved;
+			return static_cast<int>(LimbStore::Critical() / 100.0f) - queue.Criticals() - (pending ? 1 : 0);
+		}
+
+		// The meter shows the next critical filling up, or full when no more can be stored.
+		float CriticalMeter()
+		{
+			const float points = LimbStore::Critical();
+			return points >= 100.0f * static_cast<float>(Core::StoredCriticals(SkillForExtras())) ? 1.0f : std::fmod(points, 100.0f) / 100.0f;
+		}
+
+		int ChanceNow(Limb a_limb)
+		{
+			const auto target = Current();
+			const auto before = target ? queue.Count(target->GetFormID(), a_limb) : 0;
+			return Core::FocusedChance(chances[Core::Index(a_limb)], Core::FocusBonus(SkillForExtras()), before, GetSettings().maxChance);
+		}
+
+		void AddStrike()
+		{
+			const auto target = Current();
+			const int  chance = ChanceNow(selected);
+			if (!target || chance <= 0) {
+				Refuse("You cannot reach that limb from here");
+				return;
+			}
+			const Core::Strike plan{ target->GetFormID(), selected, criticalArmed, CostNow(), criticalArmed ? 100 : chance };
+			switch (queue.Push(plan, Player()->AsActorValueOwner()->GetActorValue(RE::ActorValue::kStamina))) {
+			case Core::Queue::Add::kOk:
+				criticalArmed = false;
+				status.clear();
+				SKSE::log::info("queued strike {}: {} {}%{}", queue.Size(), Core::Info(selected).name, plan.chance, plan.critical ? " critical" : "");
+				Sound::Play(plan.critical ? Sound::Cue::kCritical : Sound::Cue::kAdd);
+				break;
+			case Core::Queue::Add::kFull:
+				Refuse(std::format("{} strikes is the most you can queue", Core::Queue::kMax).c_str());
+				break;
+			case Core::Queue::Add::kNoStamina:
+				Refuse("Not enough stamina");
+				break;
+			}
+		}
+
+		void NextStrike();
+
+		void SetPhase(Phase a_phase)
+		{
+			strike.phase = a_phase;
+			strike.time = strike.game = 0.0f;
+			if (a_phase == Phase::kAfter) {
+				const auto play = std::ranges::find_if(plays, [](const Play& a_play) { return a_play.result.empty(); });
+				if (play != plays.end()) {
+					play->result = status;
+				}
+				SKSE::log::info("strike over: {}", status);
+				Pace::Report();
+			}
+		}
+
+		void Refund(const std::string& a_reason)
+		{
+			SKSE::log::info("strike cancelled ({}), stamina returned", a_reason);
+			status = a_reason;
+			Game::CancelAttack();
+			Input::Walk(false);
+			Player()->AsActorValueOwner()->RestoreActorValue(RE::ActorValue::kStamina, strike.plan.cost);
+			strike.resolved = true;
+			SetPhase(Phase::kAfter);
+		}
+
+		void NextStrike()
+		{
+			while (const auto plan = queue.Take()) {
+				auto* target = RE::TESForm::LookupByID<RE::Actor>(plan->target);
+				if (!IsTarget(target)) {
+					queue.DropTarget(plan->target);
+					std::erase_if(plays, [&](const Play& a_play) { return a_play.result.empty() && a_play.target == plan->target; });
+					continue;
+				}
+				auto*      player = Player();
+				const auto weapon = Game::HeldWeapon(player);
+				if (weapon == Core::Weapon::kNone || (Core::Info(weapon).ranged && !player->GetCurrentAmmo())) {
+					Say(weapon == Core::Weapon::kNone ? "No weapon in hand" : "No arrows left");
+					break;
+				}
+				strike = {};
+				strike.plan = *plan;
+				strike.target = target->GetHandle();
+				++strikeNumber;
+				strike.weapon = weapon;
+				const int roll = std::uniform_int_distribution<int>{ 0, 99 }(dice);
+				strike.hits = plan->critical || Core::RollHits(plan->chance, roll);
+				player->AsActorValueOwner()->DamageActorValue(RE::ActorValue::kStamina, plan->cost);
+				SetPhase(Core::Info(weapon).ranged ? Phase::kTurn : Phase::kStep);
+				status = std::format("{} - {}%{}", Core::Info(plan->limb).name, plan->chance, plan->critical ? " critical" : "");
+				Pace::Begin();
+				SKSE::log::info("strike at {:08X} {}: chance {}, roll {}, {}{}", plan->target, Core::Info(plan->limb).name, plan->chance, roll,
+					strike.hits ? "hit" : "miss", plan->critical ? ", critical" : "");
+				return;
+			}
+			Stop("strikes done");
+		}
+
+		void Execute()
+		{
+			if (queue.Size() == 0) {
+				Refuse("Queue a strike first");
+				return;
+			}
+			Sound::Play(Sound::Cue::kStrike);
+			plays.clear();
+			landed = 0;
+			for (const auto& plan : queue.Strikes()) {
+				plays.push_back({ plan.target, std::format("{} {}%{}", Core::Info(plan.limb).name, plan.chance, plan.critical ? " critical" : ""), {} });
+			}
+			state = State::kPlaying;
+			WatchFromOutside();
+			NextStrike();
+		}
+
+		void SwitchEnemy(int a_step)
+		{
+			if (enemies.size() < 2) {
+				return;
+			}
+			const auto count = static_cast<int>(enemies.size());
+			current = static_cast<std::size_t>((static_cast<int>(current) + a_step + count) % count);
+			sinceLook = kLookEvery;
+			steady.Start();
+			Sound::Play(Sound::Cue::kMove);
+		}
+
+		void Choose(const Input::Frame& a_input, const Core::PerLimb<bool>& a_usable)
+		{
+			if (const auto limb = Core::StepLimb(a_usable, selected, a_input.step); limb != selected) {
+				selected = limb;
+				Sound::Play(Sound::Cue::kMove);
+			}
+			const auto push = a_input.push;
+			if (push.x == 0.0f && push.y == 0.0f) {
+				return;
+			}
+			if (const auto limb = Core::PickInDirection(Screen::Labels(), a_usable, selected, push)) {
+				selected = *limb;
+				Sound::Play(Sound::Cue::kMove);
+			}
+		}
+
+		void UpdateTargeting(const Input::Frame& a_input, float a_delta)
+		{
+			const auto& settings = GetSettings();
+			if (!TimeControl::Set(settings.stopTime ? 0.0f : settings.slowSpeed)) {
+				Stop("something else took over time");
+				return;
+			}
+			if (Player()->AsActorState()->IsStaggered()) {
+				Stop("staggered");
+				return;
+			}
+			// Drop enemies that died or left.
+			for (std::size_t i = enemies.size(); i-- > 0;) {
+				const auto actor = enemies[i].get();
+				if (!IsTarget(actor.get())) {
+					if (actor) {
+						queue.DropTarget(actor->GetFormID());
+					}
+					enemies.erase(enemies.begin() + static_cast<std::ptrdiff_t>(i));
+					if (current > i) {
+						--current;
+					}
+				}
+			}
+			if (enemies.empty()) {
+				Stop("no enemies left");
+				return;
+			}
+			current = std::min(current, enemies.size() - 1);
+
+			sinceLook += a_delta;
+			if (sinceLook >= kLookEvery) {
+				sinceLook = 0.0f;
+				Look();
+			}
+			Choose(a_input, Usable());
+			for (const auto action : a_input.actions) {
+				switch (action) {
+				case Input::Action::kAdd:
+					AddStrike();
+					break;
+				case Input::Action::kUndo:
+					if (!queue.Strikes().empty()) {
+						criticalArmed = queue.Strikes().back().critical;
+						queue.Pop();
+						Sound::Play(Sound::Cue::kUndo);
+						status.clear();
+					}
+					break;
+				case Input::Action::kCritical:
+					if (criticalArmed) {
+						criticalArmed = false;
+					} else if (CriticalsReady() <= 0) {
+						Refuse(queue.HasCritical() ? "Your critical is already in the queue" : "The critical meter is not full yet");
+					} else {
+						criticalArmed = true;
+						status = "The next strike you add will be a critical";
+						Sound::Play(Sound::Cue::kCritical);
+					}
+					break;
+				case Input::Action::kExecute:
+					Execute();
+					return;
+				case Input::Action::kNextEnemy:
+					SwitchEnemy(1);
+					break;
+				case Input::Action::kPrevEnemy:
+					SwitchEnemy(-1);
+					break;
+				case Input::Action::kCancel:
+					Sound::Play(Sound::Cue::kClose);
+					Stop("cancelled");
+					return;
+				default:
+					break;
+				}
+			}
+			if (const auto target = Current()) {
+				const auto  point = Game::LimbPosition(target.get(), Limb::kTorso);
+				const float off = Game::DegreesOff(Player(), point);
+				if (steady.ShouldTurn(off)) {
+					Game::TurnTowards(Player(), point, 1.0f - std::exp(-10.0f * a_delta));
+				}
+				openFor += a_delta;
+				if (openFor > 1.0f && !std::exchange(aimLogged, true)) {
+					// Should be close to 0.50, 0.50 with a few degrees at most.
+					const auto at = Game::OnScreen(point).value_or(Core::Point{ -1.0f, -1.0f });
+					const auto eye = Game::Eye(Player());
+					SKSE::log::info("aim after one second: {:.1f} degrees off, enemy at {:.2f}, {:.2f} on the screen, eye ({:.0f}, {:.0f}, {:.0f}), enemy ({:.0f}, {:.0f}, {:.0f})", off,
+						at.x, at.y, eye.x, eye.y, eye.z, point.x, point.y, point.z);
+				}
+			}
+		}
+
+		void UpdateRanged(RE::Actor* a_target)
+		{
+			auto*      player = Player();
+			const auto attack = player->AsActorState()->GetAttackState();
+			switch (strike.phase) {
+			case Phase::kTurn:
+				if (strike.time >= 0.12f) {
+					Game::StartAttack();
+					SetPhase(Phase::kDraw);
+				}
+				break;
+			case Phase::kDraw:
+				if (attack == RE::ATTACK_STATE_ENUM::kBowDrawn) {
+					// A moment more, so the arrow gets its full power.
+					if (std::exchange(strike.attacking, true) == false) {
+						strike.time = strike.game = 0.0f;
+					} else if (strike.game >= 0.2f) {
+						Game::ReleaseArrow();
+						SetPhase(Phase::kRelease);
+					}
+				} else if (attack == RE::ATTACK_STATE_ENUM::kNone && strike.time > 1.5f) {
+					Game::CancelAttack();
+					if (++strike.tries > 2) {
+						Refund("Could not draw");
+					} else {
+						SetPhase(Phase::kTurn);
+					}
+				} else if (strike.time > 10.0f) {
+					Refund("Could not draw");
+				}
+				break;
+			case Phase::kRelease:
+				if (strike.time > 2.5f) {
+					if (++strike.tries > 2) {
+						Refund("No arrow was fired");
+					} else {
+						SetPhase(Phase::kTurn);
+					}
+				}
+				break;
+			case Phase::kFlight:
+				if (strike.resolved || a_target->IsDead()) {
+					if (!strike.resolved) {
+						status = "Already down";
+					}
+					SetPhase(Phase::kAfter);
+				} else if (!strike.hits && (strike.arrowPassed || strike.game > 1.5f)) {
+					strike.resolved = true;
+					status = "Miss";
+					SetPhase(Phase::kAfter);
+				} else if (strike.hits && (strike.game > 2.0f || (strike.arrowPassed && strike.game > 0.4f))) {
+					Refund("Something was in the way");
+				}
+				break;
+			default:
+				break;
+			}
+		}
+
+		void UpdateMelee(RE::Actor* a_target)
+		{
+			const auto attack = Player()->AsActorState()->GetAttackState();
+			const bool swinging = attack != RE::ATTACK_STATE_ENUM::kNone;
+			switch (strike.phase) {
+			case Phase::kStep:
+				if (Range(a_target) > Reach(a_target)) {
+					Input::Walk(true);
+					if (strike.game > 2.5f) {
+						Refund("The way is blocked");
+					}
+				} else if (!swinging || strike.game > 1.5f) {
+					Input::Walk(false);
+					strike.attacking = false;
+					Game::StartAttack();
+					SetPhase(Phase::kSwing);
+				}
+				break;
+			case Phase::kSwing:
+				// Not the tail of the swing before this one.
+				strike.attacking |= attack == RE::ATTACK_STATE_ENUM::kDraw || attack == RE::ATTACK_STATE_ENUM::kSwing || attack == RE::ATTACK_STATE_ENUM::kHit;
+				if (strike.resolved) {
+					SetPhase(Phase::kAfter);
+				} else if ((!strike.attacking && strike.game > 0.6f && strike.time > 0.6f) || (strike.attacking && !swinging) || strike.game > 4.0f) {
+					if (strike.attacking && !strike.hits) {
+						strike.resolved = true;
+						status = "Miss";
+						SetPhase(Phase::kAfter);
+					} else if (++strike.tries > 2) {
+						Refund("The swing did not connect");
+					} else {
+						SKSE::log::info("swing did not connect, trying again");
+						SetPhase(Phase::kStep);
+					}
+				}
+				break;
+			default:
+				break;
+			}
+		}
+
+		float PlaybackSpeed()
+		{
+			const auto& settings = GetSettings();
+			if (strike.phase == Phase::kAfter && strike.heavy && strike.time < kImpactTime) {
+				return kImpactSpeed;
+			}
+			if (!Core::Info(strike.weapon).ranged) {
+				return settings.meleeSpeed;
+			}
+			return strike.phase == Phase::kFlight ? settings.rangedSpeed : std::max(settings.rangedSpeed, kBowDrawSpeed);
+		}
+
+		// Who moves how fast right now.
+		void UpdatePace()
+		{
+			using Core::Moment;
+			if (state == State::kTargeting) {
+				Pace::Set(Core::PaceFor(Moment::kChoosing, GetSettings().stopTime ? 0.0f : GetSettings().slowSpeed), 0);
+			} else if (state == State::kPlaying) {
+				const bool   ranged = Core::Info(strike.weapon).ranged;
+				const float  speed = PlaybackSpeed();
+				const Moment moment = strike.phase == Phase::kAfter  ? (speed == kImpactSpeed ? Moment::kImpact : Moment::kAfter) :
+				                      strike.phase == Phase::kFlight ? Moment::kFlight :
+				                      ranged                         ? Moment::kDraw :
+				                                                       Moment::kSwing;
+				const auto   target = strike.target.get();
+				Pace::Set(Core::PaceFor(moment, speed), target ? target->GetFormID() : 0);
+			} else {
+				Pace::Clear();
+			}
+		}
+
+		// As in Fallout 4: called while the strikes play, for the one being made or else the next one.
+		void CallCritical()
+		{
+			const bool alreadyOut = strike.resolved || strike.phase == Phase::kFlight || strike.phase == Phase::kAfter;
+			if (CriticalsReady() <= 0 || (!alreadyOut && strike.plan.critical) || (alreadyOut && queue.Criticals() == static_cast<int>(queue.Size()))) {
+				Sound::Play(Sound::Cue::kRefuse);
+				return;
+			}
+			auto play = std::ranges::find_if(plays, [](const Play& a_play) { return a_play.result.empty(); });
+			auto limb = strike.plan.limb;
+			if (!alreadyOut) {
+				strike.plan.critical = true;
+				strike.plan.chance = 100;
+				strike.hits = true;
+				status = std::format("{} - critical", Core::Info(limb).name);
+			} else {
+				const auto next = std::ranges::find_if(queue.Strikes(), [](const Core::Strike& a_plan) { return !a_plan.critical; });
+				limb = next->limb;
+				// The queue is the tail of the list on the screen.
+				play = plays.end() - (queue.Strikes().end() - next);
+				queue.MakeNextCritical();
+			}
+			if (play != plays.end()) {
+				play->text = std::format("{} 100% critical", Core::Info(limb).name);
+			}
+			SKSE::log::info("critical called for the {} strike: {}", alreadyOut ? "next" : "current", Core::Info(limb).name);
+			Sound::Play(Sound::Cue::kCritical);
+		}
+
+		void UpdatePlaying(const Input::Frame& a_input, float a_delta)
+		{
+			for (const auto action : a_input.actions) {
+				if (action == Input::Action::kCancel) {
+					Stop("cancelled");
+					return;
+				}
+				if (action == Input::Action::kCritical) {
+					CallCritical();
+				}
+			}
+			auto* player = Player();
+			if (player->IsInKillMove()) {
+				Stop("a kill move started");
+				return;
+			}
+			if (!TimeControl::Set(PlaybackSpeed())) {
+				Stop("something else took over time");
+				return;
+			}
+			strike.time += a_delta;
+			strike.game += a_delta * PlaybackSpeed();
+
+			// Knocked off balance: try the same strike again once we stand, instead of losing the whole queue.
+			if (player->AsActorState()->IsStaggered() && strike.phase != Phase::kFlight && strike.phase != Phase::kAfter) {
+				if (strike.staggered == 0.0f) {
+					SKSE::log::info("off balance during a strike; waiting to try again");
+				}
+				strike.staggered += a_delta;
+				Game::CancelAttack();
+				Input::Walk(false);
+				if (strike.staggered > 6.0f) {
+					Refund("Knocked off balance");
+				} else if (strike.phase != Phase::kRelease) {
+					strike.attacking = false;
+					SetPhase(Core::Info(strike.weapon).ranged ? Phase::kTurn : Phase::kStep);
+				}
+				return;
+			}
+
+			const auto target = strike.target.get();
+			if (strike.phase == Phase::kAfter) {
+				const bool ready = player->AsActorState()->GetAttackState() == RE::ATTACK_STATE_ENUM::kNone;
+				// Stay a little longer on the last one, to see what it did.
+				if ((strike.time >= (queue.Size() == 0 ? (strike.heavy ? 2.6f : 1.6f) : strike.heavy ? 1.5f : strike.struck ? 0.8f : 0.3f) && ready) || strike.game > 2.5f) {
+					NextStrike();
+				}
+				return;
+			}
+			if (!target || (target->IsDead() && !strike.resolved)) {
+				Refund("Already down");
+				return;
+			}
+			if (strike.phase != Phase::kFlight) {
+				// A blade is swung at the body; our own rules say which limb it hurts.
+				Game::TurnTowards(player, Game::LimbPosition(target.get(), Core::Info(strike.weapon).ranged ? strike.plan.limb : Limb::kTorso), 1.0f - std::exp(-14.0f * a_delta));
+			}
+			if (Core::Info(strike.weapon).ranged) {
+				UpdateRanged(target.get());
+			} else {
+				UpdateMelee(target.get());
+			}
+		}
+
+		Core::PerLimb<bool> Cuttable(RE::Actor* a_target)
+		{
+			Core::PerLimb<bool> out{};
+			for (std::size_t i = 0; i < out.size(); ++i) {
+				out[i] = Slicing::CanCut(a_target, static_cast<Limb>(i));
+			}
+			return out;
+		}
+
+		void UpdateFinisher(const Input::Frame& a_input, float a_delta)
+		{
+			const auto& settings = GetSettings();
+			const auto  target = finisher.target.get();
+			finisher.time += a_delta;
+			if (!target || !target->Is3DLoaded()) {
+				Stop("the enemy is gone");
+				return;
+			}
+			if (finisher.waiting) {
+				if (target->IsDead()) {
+					if (!TimeControl::Set(settings.slowSpeed)) {
+						Stop("something else is slowing time");
+						return;
+					}
+					finisher.waiting = false;
+					finisher.time = 0.0f;
+					selected = finisher.limb;
+					Input::Capture(true);
+					Sound::Play(Sound::Cue::kOpen);
+				} else if (finisher.time > 0.5f) {
+					Stop("the enemy survived");
+				}
+				return;
+			}
+			if (!TimeControl::Set(settings.slowSpeed)) {
+				Stop("something else took over time");
+				return;
+			}
+			Slicing::HoldFramework(1.0f);
+			Choose(a_input, Cuttable(target.get()));
+			bool cut = finisher.time >= settings.finisherTime;
+			for (const auto action : a_input.actions) {
+				if (action == Input::Action::kCancel) {
+					Stop("finisher cancelled");
+					return;
+				}
+				cut |= action == Input::Action::kAdd || action == Input::Action::kExecute;
+			}
+			if (cut) {
+				Slicing::Request(target.get(), selected, false, settings.cutHigh);
+				Stop("finisher done");
+			}
+		}
+
+		void PlaceLimbs(Screen::View& a_view, RE::Actor* a_target)
+		{
+			const auto torso = Game::OnScreen(Game::LimbPosition(a_target, Limb::kTorso));
+			const bool humanoid = Game::IsHumanoid(a_target);
+			const auto left = LimbStore::Left(a_target);
+			for (std::size_t i = 0; i < Core::kLimbCount; ++i) {
+				auto&      limb = a_view.limbs[i];
+				const auto point = Game::OnScreen(Game::LimbPosition(a_target, static_cast<Limb>(i)));
+				limb.shown = torso && point && (humanoid || static_cast<Limb>(i) == Limb::kTorso);
+				limb.point = point.value_or(torso.value_or(Core::Point{ 0.5f, 0.5f }));
+				limb.left = left[i];
+				limb.crippled = left[i] <= 0.0f;
+			}
+		}
+
+		std::string Hint(std::int32_t a_key, std::int32_t a_pad, std::string_view a_what)
+		{
+			return std::format("[{}] {}     ", Core::KeyName(Input::UsingGamepad() ? a_pad : a_key), a_what);
+		}
+
+		void Show()
+		{
+			Picture next;
+			const auto& settings = GetSettings();
+			if (state == State::kTargeting) {
+				const auto target = Current();
+				if (!target) {
+					return;
+				}
+				const auto   weapon = Game::HeldWeapon(Player());
+				Screen::View view;
+				PlaceLimbs(view, target.get());
+				for (std::size_t i = 0; i < Core::kLimbCount; ++i) {
+					auto&      limb = view.limbs[i];
+					const auto which = static_cast<Limb>(i);
+					limb.chance = criticalArmed && chances[i] > 0 ? 100 : ChanceNow(which);
+					limb.usable = chances[i] > 0;
+					limb.queued = queue.Count(target->GetFormID(), which);
+					limb.severs = criticalArmed && limb.crippled && settings.severStrikes && settings.slicing && Core::Info(weapon).cutsOnCritical &&
+					              Slicing::CanCut(target.get(), which) && !Game::IsBoss(target.get());
+				}
+				auto*       values = Player()->AsActorValueOwner();
+				const float maximum = std::max(1.0f, values->GetPermanentActorValue(RE::ActorValue::kStamina));
+				view.title = enemies.size() < 2 ? std::string(target->GetDisplayFullName()) : std::format("{} ({} of {})", target->GetDisplayFullName(), current + 1, enemies.size());
+				view.own = Game::Health(Player()) / Game::MaxHealth(Player());
+				view.status = !status.empty() || queue.Size() > 0 ? status :
+				                                                    std::format("{} adds a strike (up to {}), {} starts them", Core::KeyName(Input::UsingGamepad() ? settings.padAdd : settings.keyAdd),
+																		MostStrikes(), Core::KeyName(Input::UsingGamepad() ? settings.padExecute : settings.keyExecute));
+				view.selected = selected;
+				view.health = Game::Health(target.get()) / Game::MaxHealth(target.get());
+				view.stamina = std::clamp(values->GetActorValue(RE::ActorValue::kStamina) / maximum, 0.0f, 1.0f);
+				view.reserved = queue.Reserved() / maximum;
+				view.critical = CriticalMeter();
+				view.criticals = std::max(0, CriticalsReady());
+				view.most = MostStrikes();
+				view.criticalArmed = criticalArmed;
+				for (const auto& plan : queue.Strikes()) {
+					view.queue.push_back(std::format("{} {}%{}", Core::Info(plan.limb).name, plan.chance, plan.critical ? " critical" : ""));
+				}
+				view.hints = std::string(Input::UsingGamepad() ? "[Left stick] Limb     " : "[Mouse, W/S] Limb     ") + Hint(settings.keyAdd, settings.padAdd, "Add strike") +
+				             Hint(settings.keyUndo, settings.padUndo, "Undo") + Hint(settings.keyCritical, settings.padCritical, "Critical") +
+				             Hint(settings.keyExecute, settings.padExecute, "Strike") +
+				             (enemies.size() < 2 ? std::string{} :
+				                                   Input::UsingGamepad() ? std::string("[Right stick] Enemy     ") :
+				                                                           std::format("[{}/{}] Enemy     ", Core::KeyName(settings.keyPrevEnemy), Core::KeyName(settings.keyNextEnemy))) +
+				             Hint(settings.keyCancel, settings.padCancel, "Leave");
+				next = { Picture::Kind::kView, {}, std::move(view) };
+			} else if (state == State::kFinisher && !finisher.waiting) {
+				const auto target = finisher.target.get();
+				if (!target) {
+					return;
+				}
+				Screen::View view;
+				PlaceLimbs(view, target.get());
+				const auto usable = Cuttable(target.get());
+				for (std::size_t i = 0; i < Core::kLimbCount; ++i) {
+					view.limbs[i].shown &= usable[i];
+					view.limbs[i].usable = usable[i];
+				}
+				view.showChances = false;
+				view.showMeters = false;
+				view.selected = selected;
+				view.title = "Finisher";
+				view.status = "Choose what comes off";
+				view.health = 1.0f - finisher.time / settings.finisherTime;
+				view.hints = Hint(settings.keyAdd, settings.padAdd, "Cut") + Hint(settings.keyCancel, settings.padCancel, "Skip");
+				next = { Picture::Kind::kView, {}, std::move(view) };
+			} else if (state == State::kPlaying) {
+				const auto   target = strike.target.get();
+				Screen::View view;
+				view.playing = true;
+				view.own = Game::Health(Player()) / Game::MaxHealth(Player());
+				view.showMeters = false;
+				view.title = target ? target->GetDisplayFullName() : "";
+				view.health = target ? std::max(0.0f, Game::Health(target.get()) / Game::MaxHealth(target.get())) : 0.0f;
+				view.status = status;
+				bool now = true;
+				for (const auto& play : plays) {
+					const bool waiting = play.result.empty();
+					view.queue.push_back(!waiting ? play.text + ": " + play.result : std::exchange(now, false) ? "> " + play.text : play.text);
+				}
+				view.critical = CriticalMeter();
+				view.criticals = std::max(0, CriticalsReady());
+				view.most = MostStrikes();
+				view.hints = (CriticalsReady() > 0 ? Hint(settings.keyCritical, settings.padCritical, "Critical") : std::string{}) + Hint(settings.keyCancel, settings.padCancel, "Stop");
+				next = { Picture::Kind::kView, {}, std::move(view) };
+			} else if (messageTime > 0.0f) {
+				next = { Picture::Kind::kMessage, message, {} };
+			}
+			std::scoped_lock guard(pictureLock);
+			picture = std::move(next);
+		}
+
+		Limb NearestLimb(RE::Actor* a_target, const RE::NiPoint3& a_point)
+		{
+			Limb  best = Limb::kHead;
+			float bestDistance = 1e9f;
+			for (std::size_t i = 0; i < Core::kLimbCount; ++i) {
+				const auto limb = static_cast<Limb>(i);
+				if (Slicing::CanCut(a_target, limb)) {
+					const float distance = Game::LimbPosition(a_target, limb).GetDistance(a_point);
+					if (distance < bestDistance) {
+						bestDistance = distance;
+						best = limb;
+					}
+				}
+			}
+			return best;
+		}
+
+		// A normal melee blow that is about to kill.
+		// A normal hit hurts the limb it lands on, so aiming at one leg pays off before VATS is even opened.
+		void WearLimb(RE::Actor* a_target, const RE::HitData& a_hit)
+		{
+			using Flag = RE::HitData::Flag;
+			const auto& settings = GetSettings();
+			const auto  weapon = Game::Kind(a_hit.weapon);
+			if (!settings.normalHits || weapon == Core::Weapon::kNone || a_hit.flags.any(Flag::kBash, Flag::kTimedBash, Flag::kExplosion) || !IsTarget(a_target)) {
+				return;
+			}
+			float      away = 0.0f;
+			const auto limb = Game::StruckLimb(a_target, a_hit.hitPosition, away);
+			if (!limb) {
+				SKSE::log::info("normal hit: no limb near the place it landed");
+				return;
+			}
+			Core::Hit hit;
+			hit.limb = *limb;
+			hit.weapon = weapon;
+			hit.damage = std::max(0.0f, a_hit.totalDamage) * Game::PlayerDamageMult();
+			hit.health = Game::Health(a_target);
+			hit.maxHealth = Game::MaxHealth(a_target);
+			hit.limbLeft = LimbStore::Left(a_target)[Core::Index(*limb)];
+			hit.essential = a_target->IsEssential();
+			const auto out = Core::Resolve(hit, settings);
+			SKSE::log::info("normal hit {}: {:.1f} damage, {:.0f} units away, limb {:.2f} -> {:.2f}", Core::Info(*limb).name, hit.damage, away, hit.limbLeft, out.limbLeft);
+			// The hit itself keeps the damage the game gave it.
+			if (hit.damage < hit.health && out.limbLeft < hit.limbLeft) {
+				hurt.push_back({ a_target->GetHandle(), *limb, out.limbLeft });
+				if (out.cripples) {
+					Say(std::format("{} crippled", Core::Info(*limb).name));
+				}
+			}
+		}
+
+		void ConsiderFinisher(RE::Actor* a_target, RE::HitData& a_hit)
+		{
+			const auto& settings = GetSettings();
+			auto*       player = Player();
+			const auto  weapon = Game::HeldWeapon(player);
+			if (!settings.finisher || !settings.slicing || !a_hit.flags.any(RE::HitData::Flag::kMeleeAttack) || a_hit.flags.any(RE::HitData::Flag::kBash) ||
+				a_hit.weapon != Game::HeldWeaponForm(player) || !Core::Info(weapon).cutsOnKill || !IsTarget(a_target) || player->IsInKillMove() || a_target->IsInKillMove() ||
+				a_hit.totalDamage * Game::PlayerDamageMult() < Game::Health(a_target) || !Core::Near(RE::BSTimer::QGlobalTimeMultiplierTarget(), 1.0f)) {
+				return;
+			}
+			if (!std::ranges::any_of(Cuttable(a_target), std::identity{})) {
+				return;
+			}
+			const auto when = static_cast<Core::FinisherWhen>(settings.finisherWhen);
+			if (when == Core::FinisherWhen::kLastEnemy && Game::AnyOtherEnemy(player, a_target)) {
+				return;
+			}
+			if (when == Core::FinisherWhen::kChance && std::uniform_real_distribution<float>{ 0.0f, 100.0f }(dice) >= settings.finisherChance) {
+				return;
+			}
+			SKSE::log::info("finisher moment on {:08X}", a_target->GetFormID());
+			Slicing::HoldFramework(settings.finisherTime + 2.0f);
+			finisher = { a_target->GetHandle(), NearestLimb(a_target, a_hit.hitPosition), 0.0f, true };
+			state = State::kFinisher;
+		}
+	}
+
+	bool CouldEnter()
+	{
+		const auto* player = Player();
+		return state == State::kIdle && player && player->Is3DLoaded() && !player->IsDead() && player->AsActorState()->IsWeaponDrawn() && !player->IsOnMount() &&
+		       !player->IsInKillMove() && Game::HeldWeapon(Player()) != Core::Weapon::kNone;
+	}
+
+	void Reset()
+	{
+		std::scoped_lock guard(lock);
+		if (state != State::kIdle) {
+			Stop("loading a game");
+		}
+		viewChanged = false;
+		ClearPicture();
+		SelfTest::Cancel();
+		Slicing::RestoreGlobals();
+		Slicing::Reset();
+		hurt.clear();
+		messageTime = 0.0f;
+	}
+
+	void Interrupt(const char* a_reason)
+	{
+		std::scoped_lock guard(lock);
+		if (state != State::kIdle) {
+			Stop(a_reason);
+			ClearPicture();  // no new picture is made while the game is paused
+		}
+	}
+
+	void Draw(RE::GFxMovieView* a_movie)
+	{
+		// The HUD is updated on whichever thread is free. The game must only be touched from the main one.
+		if (!frameWaiting.exchange(true)) {
+			SKSE::GetTaskInterface()->AddTask([]() {
+				frameWaiting = false;
+				Frame();
+			});
+		}
+		if (!a_movie) {
+			return;
+		}
+		Picture now;
+		{
+			std::scoped_lock guard(pictureLock);
+			now = picture;
+		}
+		if (now.kind == Picture::Kind::kView) {
+			Screen::Draw(a_movie, now.view);
+		} else if (now.kind == Picture::Kind::kMessage) {
+			Screen::DrawMessage(a_movie, now.text);
+		} else {
+			Screen::Hide();
+		}
+	}
+
+	void Frame()
+	{
+		using Clock = std::chrono::steady_clock;
+		static auto last = Clock::now();
+		const auto  now = Clock::now();
+		const float delta = std::clamp(std::chrono::duration<float>(now - std::exchange(last, now)).count(), 0.0f, 0.1f);
+
+		std::scoped_lock guard(lock);
+		auto*            ui = RE::UI::GetSingleton();
+		auto*            player = Player();
+		const auto       input = Input::Take(delta);
+		if (!ui || !player || !player->Is3DLoaded() || ui->IsMenuOpen(RE::LoadingMenu::MENU_NAME) || ui->IsMenuOpen(RE::MainMenu::MENU_NAME) || ui->GameIsPaused()) {
+			if (state != State::kIdle) {
+				Stop("a menu opened");
+			}
+			ClearPicture();
+			return;
+		}
+		if (player->IsDead() && state != State::kIdle) {
+			Stop("you died");
+		}
+
+		if (state == State::kIdle) {
+			ReturnView();
+		}
+		TimeControl::Update();
+		for (const auto& item : std::exchange(hurt, {})) {
+			if (const auto target = item.target.get()) {
+				LimbStore::SetLeft(target.get(), item.limb, item.left);
+			}
+		}
+		Slicing::Update(delta);
+		LimbStore::Update(delta);
+		if (const auto report = Slicing::TakeReport()) {
+			SelfTest::OnReport(*report);
+		}
+		if (const auto text = SelfTest::Update(delta); !text.empty()) {
+			Say(text);
+		}
+		messageTime = std::max(0.0f, messageTime - delta);
+
+		switch (state) {
+		case State::kIdle:
+			for (const auto action : input.actions) {
+				if (action == Input::Action::kEnter) {
+					Enter();
+				} else if (action == Input::Action::kSelfTest) {
+					SelfTest::Toggle();
+				}
+			}
+			break;
+		case State::kTargeting:
+			UpdateTargeting(input, delta);
+			break;
+		case State::kPlaying:
+			UpdatePlaying(input, delta);
+			break;
+		case State::kFinisher:
+			UpdateFinisher(input, delta);
+			break;
+		}
+
+		const auto& settings = GetSettings();
+		Slicing::HoldKillmoves(state != State::kIdle || (settings.finisher && settings.slicing && Slicing::Available() && player->AsActorState()->IsWeaponDrawn() &&
+															Core::Info(Game::HeldWeapon(player)).cutsOnKill));
+		UpdatePace();
+		Show();
+	}
+
+	bool OnHit(RE::Actor* a_target, RE::HitData& a_hit)
+	{
+		std::scoped_lock guard(lock);
+		const auto       aggressor = a_hit.aggressor.get();
+		// As in Fallout 4, VATS shields the player: blows hurt far less and do not knock us off balance.
+		if ((state == State::kPlaying || state == State::kTargeting) && a_target == Player()) {
+			const float share = GetSettings().damageTaken;
+			SKSE::log::info("you were hit during VATS: damage {:.1f} -> {:.1f}, stagger {:.2f} removed", a_hit.totalDamage, a_hit.totalDamage * share, a_hit.stagger);
+			a_hit.totalDamage *= share;
+			a_hit.stagger = 0.0f;
+			return false;
+		}
+		if (!a_target || !aggressor || aggressor.get() != Player()) {
+			return false;
+		}
+		// One of our arrows, but not the one we are waiting for: it was already counted as a miss or refunded.
+		const auto source = a_hit.sourceRef.get();
+		const auto ours = source ? std::ranges::find(fired, source->GetFormID(), &Fired::arrow) : fired.end();
+		if (ours != fired.end() && ours->target.get().get() == a_target && (state != State::kPlaying || strike.resolved || strike.arrow != ours->arrow)) {
+			SKSE::log::info("a late arrow {:08X} touched its target and is ignored", ours->arrow);
+			return true;
+		}
+		// The same, in case the game does not tell us which arrow it was.
+		if (!source && state == State::kPlaying && Core::Info(strike.weapon).ranged && strike.phase == Phase::kAfter && !strike.hits && strike.target.get().get() == a_target) {
+			return true;
+		}
+		if (state == State::kIdle) {
+			WearLimb(a_target, a_hit);
+			ConsiderFinisher(a_target, a_hit);
+			return false;
+		}
+		if (state != State::kPlaying || strike.target.get().get() != a_target || strike.resolved || (strike.phase != Phase::kSwing && strike.phase != Phase::kFlight)) {
+			return false;
+		}
+		strike.resolved = true;
+		if (!strike.hits) {
+			status = "Miss";
+			return true;
+		}
+		++landed;
+		strike.struck = true;
+
+		const auto& settings = GetSettings();
+		const auto  limb = strike.plan.limb;
+		const float mult = Game::PlayerDamageMult();
+		Core::Hit   hit;
+		hit.limb = limb;
+		hit.weapon = strike.weapon;
+		hit.critical = strike.plan.critical;
+		hit.damage = std::max(0.0f, a_hit.totalDamage) * mult;
+		hit.health = Game::Health(a_target);
+		hit.maxHealth = Game::MaxHealth(a_target);
+		hit.limbLeft = LimbStore::Left(a_target)[Core::Index(limb)];
+		hit.cutAllowed = Slicing::CanCut(a_target, limb);
+		hit.essential = a_target->IsEssential();
+		hit.boss = Game::IsBoss(a_target);
+		const auto out = Core::Resolve(hit, settings);
+
+		a_hit.totalDamage = out.bodyDamage / mult;
+		a_hit.hitPosition = Game::LimbPosition(a_target, limb);
+		// We say which limb comes off, if any does.
+		Slicing::HoldFramework(1.5f);
+		if (out.cuts || out.sever) {
+			Slicing::Request(a_target, limb, out.sever, settings.cutHigh);
+		}
+		if (!out.kills) {
+			hurt.push_back({ a_target->GetHandle(), limb, out.limbLeft });
+		}
+		if (strike.plan.critical) {
+			LimbStore::SpendCritical();
+		} else {
+			LimbStore::AddCritical(Core::CriticalPerHit(Game::WeaponSkill(Player(), strike.weapon), settings.criticalFill), Core::StoredCriticals(SkillForExtras()));
+		}
+		strike.heavy = out.kills || out.sever || out.cuts || out.cripples || strike.plan.critical;
+		const std::string name(Core::Info(limb).name);
+		status = out.sever ? name + " severed" : out.cuts ? name + " cut off" : out.kills ? "Killed" : out.cripples ? name + " crippled" : name + " hit";
+		if ((out.kills || out.sever) && std::uniform_int_distribution<int>{ 0, 99 }(dice) < Core::SecondWindChance(SkillForExtras())) {
+			auto*       values = Player()->AsActorValueOwner();
+			const float missing = values->GetPermanentActorValue(RE::ActorValue::kStamina) - values->GetActorValue(RE::ActorValue::kStamina);
+			values->RestoreActorValue(RE::ActorValue::kStamina, std::max(0.0f, missing));
+			status += " - stamina restored";
+		}
+		SKSE::log::info("hit {}: base {:.1f}, dealt {:.1f} of {:.1f} health, limb {:.2f} -> {:.2f}, boss {}, {}", name, hit.damage, out.bodyDamage, hit.health, hit.limbLeft,
+			out.limbLeft, hit.boss, status);
+		return false;
+	}
+
+	std::optional<Cinema::Scene> Filming()
+	{
+		std::scoped_lock guard(lock);
+		const auto       target = strike.target.get();
+		auto*            player = Player();
+		if (state != State::kPlaying || GetSettings().camera != 2 || !player || !target) {
+			return std::nullopt;
+		}
+		return Cinema::Scene{ RE::NiPointer<RE::Actor>(player), target, strike.plan.limb, strike.arrow, strikeNumber, strike.phase == Phase::kFlight,
+			strike.phase == Phase::kAfter && strike.struck, Core::Info(strike.weapon).ranged };
+	}
+
+	void OnArrow(RE::Projectile* a_arrow)
+	{
+		std::scoped_lock guard(lock);
+		if (state != State::kPlaying || !Core::Info(strike.weapon).ranged || (strike.phase != Phase::kRelease && strike.phase != Phase::kFlight)) {
+			return;
+		}
+		auto&      data = a_arrow->GetProjectileRuntimeData();
+		const auto target = strike.target.get();
+		const auto shooter = data.shooter.get();
+		if (!target || !shooter || shooter.get() != Player()) {
+			return;
+		}
+		const auto id = a_arrow->GetFormID();
+		const bool first = strike.arrow == 0;
+		if (first) {
+			// Skip older arrows, and wait until the game has given this one its speed.
+			if (data.livingTime > 0.3f || data.linearVelocity.Length() < 100.0f) {
+				return;
+			}
+			strike.arrow = id;
+			strike.arrowSpeed = data.linearVelocity.Length();
+			fired.push_back({ id, strike.target });
+			SetPhase(Phase::kFlight);
+			SKSE::log::info("arrow {:08X} on its way, speed {:.0f}", id, strike.arrowSpeed);
+		} else if (id != strike.arrow || strike.arrowPassed || strike.resolved) {
+			return;
+		}
+
+		// A little towards the body, so a swinging arm does not move out from under the arrow.
+		const auto from = a_arrow->GetPosition();
+		const auto limb = Game::LimbPosition(target.get(), strike.plan.limb);
+		auto       aim = limb + (Game::LimbPosition(target.get(), Limb::kTorso) - limb) * (strike.plan.limb == Limb::kHead ? 0.0f : 0.15f);
+		if (!strike.hits) {
+			if (!first) {
+				strike.arrowPassed = data.linearVelocity.Dot(aim - from) < 0.0f;
+				return;
+			}
+			auto       side = aim - from;
+			side = { side.y, -side.x, 0.0f };
+			side.Unitize();
+			aim += side * (dice() % 2 == 0 ? 95.0f : -95.0f);
+			aim.z += 25.0f;
+		}
+		auto        way = aim - from;
+		const float distance = way.Length();
+		if (distance < 1.0f || (!first && data.linearVelocity.Dot(way) < 0.0f)) {
+			strike.arrowPassed = true;
+			return;
+		}
+		way /= distance;
+		data.linearVelocity = way * strike.arrowSpeed;
+		a_arrow->data.angle.x = -std::asin(std::clamp(way.z, -1.0f, 1.0f));
+		a_arrow->data.angle.z = std::atan2(way.x, way.y);
+	}
+}
