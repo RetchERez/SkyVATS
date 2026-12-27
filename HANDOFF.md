@@ -319,3 +319,12 @@ All 115 learnable spells (game, DLC, installed Creation Club) were checked with 
 - VioLens: when a kill animation carries rules of another mod and refuses, `KillMoves::Play` asks once more without those rules (`Changed`). Not yet run in the game.
 - Paired Animation Improvements: its source only repairs the events inside paired animations, no clash found. MCO: sends the same start, hit and stop events our strikes wait for; it needs Animation Motion Revolution, which needs its own 1.7.104 build.
 - Improved Camera SE (public source up to 2025-08) refuses anything above 1.6, and Precision Locational Damage's public source is from 2024-05. Both listed as not compatible until a 1.7.104 version turns up; their Nexus files were not looked at.
+
+## Run 17's fixes: kill animations (2026-12-27)
+
+- The run at 10:32 passed 7 of 18; 11 kill animation tests failed. Cause, read from the game's code: during a paired kill the game holds the victim's death back (`MiddleHighProcessData::unk2F8`: 0 no, 1 held, more once a kill was tried). `KillImpl` then only counts up. An animation that broke off left an enemy alive at no health that nothing could kill. `LetDie` in KillMoves.cpp clears it, except when a script set it (`inDeferredKill`); `CanPlay` refuses anyone held before we begin.
+- People in combat did not join after `IdleForceDefaultState` in `Prepare`; it is gone (a likely cause, unproven). If the two are not both `bIsSynced` within 0.8 s, the next animation is tried, then an ordinary strike.
+- The game refuses all kneeling animations; the exact check was not found. They get an ordinary strike, and those tests only want the enemy dead.
+- The dragon was refused as "behind" because it turns its neck; that check is skipped for dragons. Unproven.
+- 14 tests are marked, "Standing, sword" and spriggan as controls. Installed as pkg38. None of this has been seen in the game yet.
+- `tools/make_pages.py` now has a technical section (TECH, WHY, AVOID) and links every other mod by itself; it stops when a name in LINKS is left without a link.

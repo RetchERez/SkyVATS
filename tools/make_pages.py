@@ -1,5 +1,6 @@
 """Writes README.md and the Nexus page in docs/release from one set of facts: python tools/make_pages.py"""
 import pathlib
+import re
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs/release"
@@ -152,6 +153,66 @@ CREDITS = [
 INTRO = ("Slow time, pick a limb, queue your strikes and watch them play out. SkyVATS brings the targeting of Fallout 4 to Skyrim "
          "and is balanced around Skyrim's own stamina, armor and skills.")
 
+TECH = [
+    ("Type", "a native SKSE plugin for Skyrim 1.7.104 that finds its places in the game through Address Library"),
+    ("Plugin file", "SkyVATS.esp is a light plugin with one quest for the settings menu, it changes none of the game's records, so it cannot conflict in the load order and needs no conflict patch"),
+    ("Animations", "none are added or replaced, strikes use whatever attack animations you have installed, kill animations are the game's own"),
+    ("Hits", "the game itself makes each hit, SkyVATS takes it at one place in the hit code and adds the limb, limb damage and criticals"),
+    ("Kill animations", "SkyVATS knows 132 of the game's paired animations and starts a fitting one when a melee strike will kill"),
+    ("Camera", "SkyVATS moves the third person camera only while strikes play, mods that move the same camera at that moment clash"),
+    ("Time", "it sets the game's global speed while VATS is open and gives it back after, if another mod changes the speed meanwhile SkyVATS lets go"),
+    ("Buttons", "while VATS is open the buttons go to VATS, so hotkeys of other mods wait until you leave"),
+    ("Checks at start", "the log lists the combat mods that were found, and settings that would double up are switched off"),
+]
+WHY = [
+    ("Why these work", GREEN, [
+        ("Precision", "it finds melee hits with its own collision and passes them to the game's normal hit code, which is where SkyVATS takes over"),
+        ("Next-Gen Decapitations", "it only changes how a severed head looks, SkyVATS decides when one comes off"),
+        ("Dismembering Framework", "SkyVATS calls its public interface to cut, without it cutting is off and everything else works"),
+        ("True Directional Movement", "SkyVATS uses its public interface to switch off directional movement and target lock while VATS is open, and gives both back when you leave"),
+        ("TrueHUD", "it draws its own health bars and touches no combat, so the worst case is a bar behind a VATS box"),
+        ("VioLens", "it is a plugin without code that overrides 29 of the 132 kill animations SkyVATS uses and puts its own conditions on 27, if one of those refuses to start SkyVATS plays it without the added conditions"),
+        ("Wildcat", "it has no code of its own and changes none of the kill animations SkyVATS uses, but it charges stamina for attacks, and that can come on top of the VATS cost"),
+        ("Blade and Blunt", "its code is made for the 1.7 address files, it changes only the general conditions for kill animations, which SkyVATS does not use, and its stamina costs can come on top, it also needs Actor Value Generator"),
+        ("TK Dodge AE", "its code is made for the 1.7 address files, and a dodge and a VATS strike never run at the same time"),
+        ("Attack - MCO|DXP", "its attacks send the same start, hit and stop events that SkyVATS waits for, it needs Nemesis and Animation Motion Revolution, whose original file is older than 1.7.104, so look for an updated build"),
+        ("Open Animation Replacer", "it swaps animation files, the events stay the same"),
+        ("Paired Animation Improvements", "it repairs events inside paired animations and does not start or stop any"),
+        ("Animation Queue Fix", "it only changes how animation files are loaded"),
+        ("Ordinator", "it has no code of its own, perks count because the game calculates the damage, and none of the kill animations are touched"),
+        ("Adamant", "it has no code of its own and only changes perks and skill damage, it needs Scrambled Bugs, powerofthree's Tweaks, Spell Perk Item Distributor and Keyword Item Distributor"),
+        ("Mysticism and Apocalypse", "spells are recognized by how they are cast and not by name, so every spell that flies or sprays at an enemy works"),
+        ("SkyUI, moreHUD SE and QuickLoot IE", "they are screen mods, and VATS draws its own boxes"),
+    ]),
+    ("Why these do not work", RED, [
+        ("Valhalla Combat", "the checked file 1.3.3 was built in December 2022, long before Skyrim 1.7, and it starts its own executions and stamina rules on the same hits"),
+        ("Kaputt", "the checked file 1.3.1 was built before the 1.7 address files, and it takes over the killing blow and switches off the game's own kill animations, which SkyVATS needs"),
+        ("SmoothCam", "no file for 1.7.104 was found, and it moves the third person camera every frame, the same camera SkyVATS moves during strikes"),
+        ("Improved Camera SE", "its public source code stops itself on anything newer than Skyrim 1.6, its files on Nexus were not checked"),
+        ("Precision Locational Damage", "no version for 1.7.104 was found, and it multiplies damage by body part before SkyVATS does the same, so limbs would count twice, its files on Nexus were not checked"),
+    ]),
+]
+AVOID = [
+    "Another mod that slows time on its own during combat, both would set the same game speed",
+    "Another mod that changes damage by body part, use one or the other",
+    "Another mod that plays its own executions or finishers on the killing blow",
+    "A camera mod that takes over the third person camera during attacks",
+]
+
+# Every other mod that is mentioned in a text becomes a link.
+LINKS = {n: u for _, rows in TABLE for n, u, *_ in rows} | {n: u for rows in (REQUIRED, CUTTING, MENU, GOOD) for n, u, *_ in rows} | {
+    "SKSE": N + "30379", "Address Library": N + "32444", "Humanoid Asset Pack": N + "126327", "Official Humanoid Asset Pack": N + "126327",
+    "Nemesis": N + "60033", "Pandora": N + "133232", "FNIS": N + "3038", "Animation Motion Revolution": N + "50258",
+    "Actor Value Generator": N + "84743", "Scrambled Bugs": N + "43532", "powerofthree's Tweaks": N + "51073",
+    "Spell Perk Item Distributor": N + "36869", "Keyword Item Distributor": N + "55728",
+    "Mod Organizer 2": N + "6194", "Vortex": "https://www.nexusmods.com/site/mods/1",
+}
+NAMES = re.compile(r"(?<![\w/\[])(" + "|".join(re.escape(n) for n in sorted(LINKS, key=len, reverse=True)) + r")(?!\w)")
+
+
+def bb(text): return NAMES.sub(lambda m: f"[url={LINKS[m[1]]}]{m[1]}[/url]", text)
+def md(text): return NAMES.sub(lambda m: f"[{m[1]}]({LINKS[m[1]]})", text)
+
 
 # ---- Nexus ----
 def c(color, text): return f"[color={color}]{text}[/color]"
@@ -159,7 +220,7 @@ def b(text): return f"[b]{text}[/b]"
 def head(text): return f"\n[size=5]{c(SILVER, b(text))}[/size]\n[line]\n"
 def sub(text, color): return f"[size=4]{c(color, b(text))}[/size]\n"
 def items(rows, kind=""): return f"[list{kind}]\n" + "".join(f"[*]{r}\n" for r in rows) + "[/list]\n"
-def mods(rows): return items(f"[url={u}]{b(n)}[/url]{' ' + v if v else ''}, {w}" for n, u, v, w in rows)
+def mods(rows): return items(f"[url={u}]{b(n)}[/url]{' ' + v if v else ''}, {bb(w)}" for n, u, v, w in rows)
 
 
 def table():
@@ -180,6 +241,12 @@ def table():
 
 def legend(): return items(f"{c(color, b(name))}: {text}" for (name, color), text in LEGEND)
 
+def technical():
+    t = sub("How SkyVATS works", SILVER) + items(f"{c(WHITE, b(n))}: {bb(w)}" for n, w in TECH)
+    for title, color, rows in WHY:
+        t += sub(title, color) + items(f"{b(bb(n))}: {bb(w)}" for n, w in rows)
+    return t + sub("Not in the list?", AMBER) + "Most mods are fine. These kinds are likely to clash:\n" + items(AVOID)
+
 
 def nexus():
     t = f"[center][size=6]{c(SILVER, b('SKY'))}{c(GREEN, b('VATS'))}[/size]\n[size=4]{c(WHITE, b('Aim at limbs in slow motion, like V.A.T.S. in Fallout 4'))}[/size]\n"
@@ -190,23 +257,24 @@ def nexus():
     t += sub("Needed for cutting limbs off", BLUE) + "Without them you can still aim at limbs and cripple them.\n" + mods(CUTTING)
     t += sub("Needed for the settings menu", BLUE) + "Without them SkyVATS uses its default settings.\n" + mods(MENU)
     t += sub("Optional, good together", AMBER) + mods(GOOD)
-    t += sub("Not needed", GREY) + items(NOTNEEDED) + "[/size]"
-    t += head("WHICH SETUP IS YOURS?") + "[size=3]" + items(f"{c(WHITE, b(n))}: {w}" for n, w in SETUPS) + "[/size]"
-    t += head("INSTALLATION") + "[size=3]Use a mod manager such as Mod Organizer 2 or Vortex, and back up your save first.\n" + items(STEPS, "=1")
+    t += sub("Not needed", GREY) + items(map(bb, NOTNEEDED)) + "[/size]"
+    t += head("WHICH SETUP IS YOURS?") + "[size=3]" + items(f"{c(WHITE, b(n))}: {bb(w)}" for n, w in SETUPS) + "[/size]"
+    t += head("INSTALLATION") + "[size=3]" + bb("Use a mod manager such as Mod Organizer 2 or Vortex, and back up your save first.\n") + items(map(bb, STEPS), "=1")
     t += "Load order:\n[code]" + "\n".join(ORDER) + "[/code]\nThere is no installer with options, because there is only one version. SkyVATS checks which combat mods are running each time the game starts.[/size]\n"
     t += head("CONTROLS") + "[size=3]" + items(f"{c(WHITE, b(a))}: {k}, or {c(GREEN, g)} on a gamepad" for a, k, g in CONTROLS) + "A short press on D-pad down still opens Favorites.[/size]\n"
     t += head("COMPATIBILITY") + table() + "[size=3]" + legend() + "Mods that only add armor, weapons, followers, quests, textures or weather should be fine.[/size]\n"
+    t += head("TECHNICAL DETAILS") + "[size=3]" + technical() + "[/size]"
     t += head("SETTINGS") + "[size=3]Pause menu > Mod Configuration > SkyVATS\n" + items(f"{c(WHITE, b(n))}: {w}" for n, w in SETTINGS) + "[/size]"
-    t += head("KNOWN LIMITS") + "[size=3]" + items(LIMITS) + "[/size]"
-    t += head("HELP") + "[size=3]" + items(f"{c(WHITE, b(n))}: {w}" for n, w in HELP) + f"The log file:\n[code]{LOG}[/code][/size]\n"
-    t += head("CREDITS") + "[size=3]" + items(f"[url={u}]{n}[/url] for {w}" for n, u, w in CREDITS)
+    t += head("KNOWN LIMITS") + "[size=3]" + items(map(bb, LIMITS)) + "[/size]"
+    t += head("HELP") + "[size=3]" + items(f"{c(WHITE, b(n))}: {bb(w)}" for n, w in HELP) + f"The log file:\n[code]{LOG}[/code][/size]\n"
+    t += head("CREDITS") + "[size=3]" + items(f"[url={u}]{n}[/url] for {bb(w)}" for n, u, w in CREDITS)
     t += "SkyVATS is free software under GPL-3.0 with a modding exception. It is a fan project and is not connected to Bethesda Softworks.\n\n*AI-Directed by Retch[/size]\n"
     return t
 
 
 # ---- README ----
 def grid(top, rows): return "| " + " | ".join(top) + " |\n|" + " --- |" * len(top) + "\n" + "".join("| " + " | ".join(str(x).replace("|", "\\|") for x in r) + " |\n" for r in rows) + "\n"
-def linked(rows): return grid(("Mod", "Version used", "What it does"), [(f"[{n}]({u})", v or "newest", w[0].upper() + w[1:]) for n, u, v, w in rows])
+def linked(rows): return grid(("Mod", "Version used", "What it does"), [(f"[{n}]({u})", v or "newest", md(w[0].upper() + w[1:])) for n, u, v, w in rows])
 def bullets(rows): return "".join(f"- {r}\n" for r in rows) + "\n"
 
 
@@ -215,25 +283,29 @@ def readme():
     word = lambda s: f"{dot[s[0]]} {s[0].capitalize()}"
     t = f"![SkyVATS: aim at limbs in slow motion](docs/release/banner.png)\n\n# SkyVATS\n\n**Aim at limbs in slow motion, like V.A.T.S. in Fallout 4.** Version {VERSION} for Skyrim Special Edition 1.7.104.\n\n"
     t += "> **Status:** candidate for 1.0, not released yet.\n\n" + INTRO + "\n\n"
-    parts = ["Features", "What to install", "Which setup is yours", "Installation", "Controls", "Compatibility", "Settings", "Known limits", "Help", "Building it yourself", "Credits and license"]
+    parts = ["Features", "What to install", "Which setup is yours", "Installation", "Controls", "Compatibility", "Technical details", "Settings", "Known limits", "Help", "Building it yourself", "Credits and license"]
     t += " · ".join(f"[{p}](#{p.lower().replace(' ', '-')})" for p in parts) + "\n\n"
     t += "## Features\n\n" + bullets(f"**{n}:** {w}" for n, w in FEATURES)
     t += "## What to install\n\n### \U0001F7E2 Required\n\nSkyVATS does not run without these two.\n\n" + linked(REQUIRED)
     t += "### \U0001F535 Needed for cutting limbs off\n\nWithout them you can still aim at limbs and cripple them.\n\n" + linked(CUTTING)
     t += "### \U0001F535 Needed for the settings menu\n\nWithout them SkyVATS uses its default settings.\n\n" + linked(MENU)
-    t += "### \U0001F7E1 Optional, good together\n\n" + linked(GOOD) + "### Not needed\n\n" + bullets(NOTNEEDED)
-    t += "## Which setup is yours\n\n" + grid(("You play with", "Do this"), [(f"**{n}**", w) for n, w in SETUPS])
-    t += "## Installation\n\nUse a mod manager such as Mod Organizer 2 or Vortex, and back up your save first.\n\n" + "".join(f"{i}. {s}\n" for i, s in enumerate(STEPS, 1))
+    t += "### \U0001F7E1 Optional, good together\n\n" + linked(GOOD) + "### Not needed\n\n" + bullets(map(md, NOTNEEDED))
+    t += "## Which setup is yours\n\n" + grid(("You play with", "Do this"), [(f"**{n}**", md(w)) for n, w in SETUPS])
+    t += "## Installation\n\n" + md("Use a mod manager such as Mod Organizer 2 or Vortex, and back up your save first.\n\n") + "".join(f"{i}. {md(s)}\n" for i, s in enumerate(STEPS, 1))
     t += "\nLoad order:\n\n```\n" + "\n".join(ORDER) + "\n```\n\nThere is no installer with options, because there is only one version. SkyVATS checks which combat mods are running each time the game starts.\n\n"
     t += "## Controls\n\n" + grid(("Action", "Keyboard and mouse", "Gamepad"), CONTROLS) + "A short press on D-pad down still opens Favorites. Every button can be changed in the menu.\n\n"
     t += "## Compatibility\n\n" + grid(("Status", "Meaning"), [(word(s), w[0].upper() + w[1:]) for s, w in LEGEND])
     for group, rows in TABLE:
         t += f"### {group}\n\n" + grid(("Mod", "Version checked", "Status", "Good to know"), [(f"[{n}]({u})", v or "-", word(s), note) for n, u, v, s, note in rows])
     t += "Mods that only add armor, weapons, followers, quests, textures or weather should be fine.\n\n"
+    t += "## Technical details\n\n### How SkyVATS works\n\n" + bullets(f"**{n}:** {md(w)}" for n, w in TECH)
+    for title, _, rows in WHY:
+        t += f"### {title}\n\n" + grid(("Mod", "Reason"), [(md(n), w[0].upper() + md(w)[1:] if md(w)[0] != "[" else md(w)) for n, w in rows])
+    t += "### Not in the list?\n\nMost mods are fine. These kinds are likely to clash:\n\n" + bullets(AVOID)
     t += "## Settings\n\nPause menu > Mod Configuration > SkyVATS\n\n" + grid(("Page", "What you can change"), SETTINGS)
-    t += "## Known limits\n\n" + bullets(LIMITS) + "## Help\n\n" + grid(("Problem", "Try this"), HELP) + f"The log file is `{LOG}`.\n\n"
+    t += "## Known limits\n\n" + bullets(map(md, LIMITS)) + "## Help\n\n" + grid(("Problem", "Try this"), [(n, md(w)) for n, w in HELP]) + f"The log file is `{LOG}`.\n\n"
     t += "## Building it yourself\n\nYou need Visual Studio 2022 with C++ and [xmake](https://xmake.io/).\n\n```\ngit submodule update --init --recursive\nxmake build SkyVATS\npython tools/package.py\n```\n\nThe zips appear in `build/release`. This page and the Nexus page are written by `python tools/make_pages.py`.\n\n"
-    t += "## Credits and license\n\n" + bullets(f"[{n}]({u}) for {w}" for n, u, w in CREDITS)
+    t += "## Credits and license\n\n" + bullets(f"[{n}]({u}) for {md(w)}" for n, u, w in CREDITS)
     t += "GPL-3.0 with the modding exception in `EXCEPTIONS`. SkyVATS is a fan project and is not connected to Bethesda Softworks.\n"
     return t
 
@@ -241,7 +313,7 @@ def readme():
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     pages = {ROOT / "README.md": readme(), OUT / "NEXUS_DESCRIPTION.bbcode": nexus(),
-             OUT / "NEXUS_COMPATIBILITY_TABLE.bbcode": f"[size=5]{c(SILVER, b('COMPATIBILITY'))}[/size]\n[line]\n" + table() + "[size=3]" + legend() + "[/size]"}
+             OUT / "NEXUS_COMPATIBILITY_TABLE.bbcode": f"[size=5]{c(SILVER, b('COMPATIBILITY'))}[/size]\n[line]\n" + table() + "[size=3]" + legend() + "[/size]\n" + head("WHY OR WHY NOT") + "[size=3]" + technical() + "[/size]"}
     for path, text in pages.items():
         assert "\u2014" not in text and "\u2013" not in text, path
         for line in text.splitlines():
@@ -250,5 +322,8 @@ if __name__ == "__main__":
         for tag in ("b", "size", "color", "list", "url", "font", "center", "code"):
             if path.suffix == ".bbcode":
                 assert text.count(f"[{tag}]") + text.count(f"[{tag}=") == text.count(f"[/{tag}]"), (path, tag)
+        bare = re.sub(r"\[url=.*?\[/url\]|\[code\].*?\[/code\]|```.*?```|`[^`\n]*`|\[[^\]\n]*\]\([^)\n]*\)", "", text, flags=re.S)
+        missed = [m[0] for m in NAMES.finditer(bare)]
+        assert not missed, (path.name, missed)
         path.write_text(text, encoding="utf-8", newline="\n")
         print(path.relative_to(ROOT), len(text), "characters")

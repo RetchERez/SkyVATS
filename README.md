@@ -8,7 +8,7 @@
 
 Slow time, pick a limb, queue your strikes and watch them play out. SkyVATS brings the targeting of Fallout 4 to Skyrim and is balanced around Skyrim's own stamina, armor and skills.
 
-[Features](#features) · [What to install](#what-to-install) · [Which setup is yours](#which-setup-is-yours) · [Installation](#installation) · [Controls](#controls) · [Compatibility](#compatibility) · [Settings](#settings) · [Known limits](#known-limits) · [Help](#help) · [Building it yourself](#building-it-yourself) · [Credits and license](#credits-and-license)
+[Features](#features) · [What to install](#what-to-install) · [Which setup is yours](#which-setup-is-yours) · [Installation](#installation) · [Controls](#controls) · [Compatibility](#compatibility) · [Technical details](#technical-details) · [Settings](#settings) · [Known limits](#known-limits) · [Help](#help) · [Building it yourself](#building-it-yourself) · [Credits and license](#credits-and-license)
 
 ## Features
 
@@ -70,7 +70,7 @@ Without them SkyVATS uses its default settings.
 
 ### Not needed
 
-- Nemesis, Pandora or FNIS, SkyVATS adds no animations
+- [Nemesis](https://www.nexusmods.com/skyrimspecialedition/mods/60033), [Pandora](https://www.nexusmods.com/skyrimspecialedition/mods/133232) or [FNIS](https://www.nexusmods.com/skyrimspecialedition/mods/3038), SkyVATS adds no animations
 - The paid Anniversary Upgrade
 - A new game
 - A patch for any mod in the table
@@ -80,22 +80,22 @@ Without them SkyVATS uses its default settings.
 | You play with | Do this |
 | --- | --- |
 | **Close to vanilla** | Install the required mods, the cutting mods and the menu mods, and you are done |
-| **First person fighter** | The same, plus Precision and Next-Gen Decapitations |
-| **Third person with target lock** | The same, plus True Directional Movement and TrueHUD |
-| **Perk overhaul** | Pick one, Ordinator or Adamant, not both |
-| **Combat overhaul** | Pick one, Wildcat or Blade and Blunt, not both, and lower Stamina Cost in the SkyVATS menu if strikes feel too expensive |
+| **First person fighter** | The same, plus [Precision](https://www.nexusmods.com/skyrimspecialedition/mods/72347) and [Next-Gen Decapitations](https://www.nexusmods.com/skyrimspecialedition/mods/135254) |
+| **Third person with target lock** | The same, plus [True Directional Movement](https://www.nexusmods.com/skyrimspecialedition/mods/51614) and [TrueHUD](https://www.nexusmods.com/skyrimspecialedition/mods/62775) |
+| **Perk overhaul** | Pick one, [Ordinator](https://www.nexusmods.com/skyrimspecialedition/mods/1137) or [Adamant](https://www.nexusmods.com/skyrimspecialedition/mods/30191), not both |
+| **Combat overhaul** | Pick one, [Wildcat](https://www.nexusmods.com/skyrimspecialedition/mods/1368) or [Blade and Blunt](https://www.nexusmods.com/skyrimspecialedition/mods/34549), not both, and lower Stamina Cost in the SkyVATS menu if strikes feel too expensive |
 | **Already using limb damage** | Turn off Limb Damage Multipliers and Limb Damage Outside VATS in the SkyVATS menu |
 
 ## Installation
 
-Use a mod manager such as Mod Organizer 2 or Vortex, and back up your save first.
+Use a mod manager such as [Mod Organizer 2](https://www.nexusmods.com/skyrimspecialedition/mods/6194) or [Vortex](https://www.nexusmods.com/site/mods/1), and back up your save first.
 
-1. Make sure Skyrim is version 1.7.104 and starts through SKSE
-2. Install Address Library
-3. Install Dismembering Framework, then its Official Humanoid Asset Pack
-4. Install SkyUI, then MCM Helper
+1. Make sure Skyrim is version 1.7.104 and starts through [SKSE](https://www.nexusmods.com/skyrimspecialedition/mods/30379)
+2. Install [Address Library](https://www.nexusmods.com/skyrimspecialedition/mods/32444)
+3. Install [Dismembering Framework](https://www.nexusmods.com/skyrimspecialedition/mods/126203), then its [Official Humanoid Asset Pack](https://www.nexusmods.com/skyrimspecialedition/mods/126327)
+4. Install [SkyUI](https://www.nexusmods.com/skyrimspecialedition/mods/12604), then [MCM Helper](https://www.nexusmods.com/skyrimspecialedition/mods/53000)
 5. Install SkyVATS and turn on SkyVATS.esp
-6. Start the game through SKSE, load a save and draw your weapon
+6. Start the game through [SKSE](https://www.nexusmods.com/skyrimspecialedition/mods/30379), load a save and draw your weapon
 7. Look at an enemy and press V, or hold D-pad down
 
 Load order:
@@ -190,6 +190,61 @@ A short press on D-pad down still opens Favorites. Every button can be changed i
 
 Mods that only add armor, weapons, followers, quests, textures or weather should be fine.
 
+## Technical details
+
+### How SkyVATS works
+
+- **Type:** a native [SKSE](https://www.nexusmods.com/skyrimspecialedition/mods/30379) plugin for Skyrim 1.7.104 that finds its places in the game through [Address Library](https://www.nexusmods.com/skyrimspecialedition/mods/32444)
+- **Plugin file:** SkyVATS.esp is a light plugin with one quest for the settings menu, it changes none of the game's records, so it cannot conflict in the load order and needs no conflict patch
+- **Animations:** none are added or replaced, strikes use whatever attack animations you have installed, kill animations are the game's own
+- **Hits:** the game itself makes each hit, SkyVATS takes it at one place in the hit code and adds the limb, limb damage and criticals
+- **Kill animations:** SkyVATS knows 132 of the game's paired animations and starts a fitting one when a melee strike will kill
+- **Camera:** SkyVATS moves the third person camera only while strikes play, mods that move the same camera at that moment clash
+- **Time:** it sets the game's global speed while VATS is open and gives it back after, if another mod changes the speed meanwhile SkyVATS lets go
+- **Buttons:** while VATS is open the buttons go to VATS, so hotkeys of other mods wait until you leave
+- **Checks at start:** the log lists the combat mods that were found, and settings that would double up are switched off
+
+### Why these work
+
+| Mod | Reason |
+| --- | --- |
+| [Precision](https://www.nexusmods.com/skyrimspecialedition/mods/72347) | It finds melee hits with its own collision and passes them to the game's normal hit code, which is where SkyVATS takes over |
+| [Next-Gen Decapitations](https://www.nexusmods.com/skyrimspecialedition/mods/135254) | It only changes how a severed head looks, SkyVATS decides when one comes off |
+| [Dismembering Framework](https://www.nexusmods.com/skyrimspecialedition/mods/126203) | SkyVATS calls its public interface to cut, without it cutting is off and everything else works |
+| [True Directional Movement](https://www.nexusmods.com/skyrimspecialedition/mods/51614) | SkyVATS uses its public interface to switch off directional movement and target lock while VATS is open, and gives both back when you leave |
+| [TrueHUD](https://www.nexusmods.com/skyrimspecialedition/mods/62775) | It draws its own health bars and touches no combat, so the worst case is a bar behind a VATS box |
+| [VioLens](https://www.nexusmods.com/skyrimspecialedition/mods/668) | It is a plugin without code that overrides 29 of the 132 kill animations SkyVATS uses and puts its own conditions on 27, if one of those refuses to start SkyVATS plays it without the added conditions |
+| [Wildcat](https://www.nexusmods.com/skyrimspecialedition/mods/1368) | It has no code of its own and changes none of the kill animations SkyVATS uses, but it charges stamina for attacks, and that can come on top of the VATS cost |
+| [Blade and Blunt](https://www.nexusmods.com/skyrimspecialedition/mods/34549) | Its code is made for the 1.7 address files, it changes only the general conditions for kill animations, which SkyVATS does not use, and its stamina costs can come on top, it also needs [Actor Value Generator](https://www.nexusmods.com/skyrimspecialedition/mods/84743) |
+| [TK Dodge AE](https://www.nexusmods.com/skyrimspecialedition/mods/15309) | Its code is made for the 1.7 address files, and a dodge and a VATS strike never run at the same time |
+| [Attack - MCO\|DXP](https://www.nexusmods.com/skyrimspecialedition/mods/175044) | Its attacks send the same start, hit and stop events that SkyVATS waits for, it needs [Nemesis](https://www.nexusmods.com/skyrimspecialedition/mods/60033) and [Animation Motion Revolution](https://www.nexusmods.com/skyrimspecialedition/mods/50258), whose original file is older than 1.7.104, so look for an updated build |
+| [Open Animation Replacer](https://www.nexusmods.com/skyrimspecialedition/mods/92109) | It swaps animation files, the events stay the same |
+| [Paired Animation Improvements](https://www.nexusmods.com/skyrimspecialedition/mods/99621) | It repairs events inside paired animations and does not start or stop any |
+| [Animation Queue Fix](https://www.nexusmods.com/skyrimspecialedition/mods/82395) | It only changes how animation files are loaded |
+| [Ordinator](https://www.nexusmods.com/skyrimspecialedition/mods/1137) | It has no code of its own, perks count because the game calculates the damage, and none of the kill animations are touched |
+| [Adamant](https://www.nexusmods.com/skyrimspecialedition/mods/30191) | It has no code of its own and only changes perks and skill damage, it needs [Scrambled Bugs](https://www.nexusmods.com/skyrimspecialedition/mods/43532), [powerofthree's Tweaks](https://www.nexusmods.com/skyrimspecialedition/mods/51073), [Spell Perk Item Distributor](https://www.nexusmods.com/skyrimspecialedition/mods/36869) and [Keyword Item Distributor](https://www.nexusmods.com/skyrimspecialedition/mods/55728) |
+| [Mysticism](https://www.nexusmods.com/skyrimspecialedition/mods/27839) and [Apocalypse](https://www.nexusmods.com/skyrimspecialedition/mods/1090) | Spells are recognized by how they are cast and not by name, so every spell that flies or sprays at an enemy works |
+| [SkyUI](https://www.nexusmods.com/skyrimspecialedition/mods/12604), [moreHUD SE](https://www.nexusmods.com/skyrimspecialedition/mods/12688) and [QuickLoot IE](https://www.nexusmods.com/skyrimspecialedition/mods/120075) | They are screen mods, and VATS draws its own boxes |
+
+### Why these do not work
+
+| Mod | Reason |
+| --- | --- |
+| [Valhalla Combat](https://www.nexusmods.com/skyrimspecialedition/mods/64741) | The checked file 1.3.3 was built in December 2022, long before Skyrim 1.7, and it starts its own executions and stamina rules on the same hits |
+| [Kaputt](https://www.nexusmods.com/skyrimspecialedition/mods/78063) | The checked file 1.3.1 was built before the 1.7 address files, and it takes over the killing blow and switches off the game's own kill animations, which SkyVATS needs |
+| [SmoothCam](https://www.nexusmods.com/skyrimspecialedition/mods/41252) | No file for 1.7.104 was found, and it moves the third person camera every frame, the same camera SkyVATS moves during strikes |
+| [Improved Camera SE](https://www.nexusmods.com/skyrimspecialedition/mods/93962) | Its public source code stops itself on anything newer than Skyrim 1.6, its files on Nexus were not checked |
+| [Precision Locational Damage](https://www.nexusmods.com/skyrimspecialedition/mods/111351) | No version for 1.7.104 was found, and it multiplies damage by body part before SkyVATS does the same, so limbs would count twice, its files on Nexus were not checked |
+
+### Not in the list?
+
+Most mods are fine. These kinds are likely to clash:
+
+- Another mod that slows time on its own during combat, both would set the same game speed
+- Another mod that changes damage by body part, use one or the other
+- Another mod that plays its own executions or finishers on the killing blow
+- A camera mod that takes over the third person camera during attacks
+
 ## Settings
 
 Pause menu > Mod Configuration > SkyVATS
@@ -214,9 +269,9 @@ Pause menu > Mod Configuration > SkyVATS
 
 | Problem | Try this |
 | --- | --- |
-| VATS does not open | Draw your weapon first and look at an enemy, and check that you started through SKSE |
-| No settings menu | Install SkyUI and MCM Helper, then wait a moment after loading a save |
-| Nothing gets cut off | Install Dismembering Framework and its Humanoid Asset Pack, and leave Cut Limbs Off on |
+| VATS does not open | Draw your weapon first and look at an enemy, and check that you started through [SKSE](https://www.nexusmods.com/skyrimspecialedition/mods/30379) |
+| No settings menu | Install [SkyUI](https://www.nexusmods.com/skyrimspecialedition/mods/12604) and [MCM Helper](https://www.nexusmods.com/skyrimspecialedition/mods/53000), then wait a moment after loading a save |
+| Nothing gets cut off | Install [Dismembering Framework](https://www.nexusmods.com/skyrimspecialedition/mods/126203) and its [Humanoid Asset Pack](https://www.nexusmods.com/skyrimspecialedition/mods/126327), and leave Cut Limbs Off on |
 | People who are not enemies | Turn off Enemies Only to pick anyone except followers and children |
 | Strikes cost too much stamina | Another combat mod may charge for the same swing, so lower Stamina Cost |
 | Something else | Send the log file with your report, it lists the combat mods SkyVATS found |
@@ -237,9 +292,9 @@ The zips appear in `build/release`. This page and the Nexus page are written by 
 
 ## Credits and license
 
-- [Seb263](https://www.nexusmods.com/skyrimspecialedition/mods/126203) for Dismembering Framework and its interface
+- [Seb263](https://www.nexusmods.com/skyrimspecialedition/mods/126203) for [Dismembering Framework](https://www.nexusmods.com/skyrimspecialedition/mods/126203) and its interface
 - [alandtse and contributors](https://github.com/alandtse/CommonLibSSE-NG) for CommonLibSSE-NG
-- [Ershin](https://www.nexusmods.com/skyrimspecialedition/mods/51614) for True Directional Movement and its interface
-- [The SKSE team](https://skse.silverlock.org/) for SKSE64
+- [Ershin](https://www.nexusmods.com/skyrimspecialedition/mods/51614) for [True Directional Movement](https://www.nexusmods.com/skyrimspecialedition/mods/51614) and its interface
+- [The SKSE team](https://skse.silverlock.org/) for [SKSE64](https://www.nexusmods.com/skyrimspecialedition/mods/30379)
 
 GPL-3.0 with the modding exception in `EXCEPTIONS`. SkyVATS is a fan project and is not connected to Bethesda Softworks.
