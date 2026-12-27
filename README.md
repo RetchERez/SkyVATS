@@ -84,8 +84,8 @@ Without them SkyVATS uses its default settings.
 | **First person fighter** | The same, plus [Precision](https://www.nexusmods.com/skyrimspecialedition/mods/72347) and [Next-Gen Decapitations](https://www.nexusmods.com/skyrimspecialedition/mods/135254) |
 | **Third person with target lock** | The same, plus [True Directional Movement](https://www.nexusmods.com/skyrimspecialedition/mods/51614) and [TrueHUD](https://www.nexusmods.com/skyrimspecialedition/mods/62775) |
 | **Perk overhaul** | Pick one, [Ordinator](https://www.nexusmods.com/skyrimspecialedition/mods/1137) or [Adamant](https://www.nexusmods.com/skyrimspecialedition/mods/30191), not both |
-| **Combat overhaul** | Pick one, [Wildcat](https://www.nexusmods.com/skyrimspecialedition/mods/1368) or [Blade and Blunt](https://www.nexusmods.com/skyrimspecialedition/mods/34549), not both, and lower Stamina Cost in the SkyVATS menu if strikes feel too expensive |
-| **Already using limb damage** | Turn off Limb Damage Multipliers and Limb Damage Outside VATS in the SkyVATS menu |
+| **Combat overhaul** | Pick one, [Wildcat](https://www.nexusmods.com/skyrimspecialedition/mods/1368) or [Blade and Blunt](https://www.nexusmods.com/skyrimspecialedition/mods/34549), not both; the installer then picks Lite, and lower Stamina Cost in the SkyVATS menu if strikes feel too expensive |
+| **Already using limb damage** | SkyVATS finds the known limb damage mods and switches off its own; for any other one choose Lite |
 
 ## Installation
 
