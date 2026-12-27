@@ -98,6 +98,8 @@ namespace VATS::AutoTest
 			{ "Misses with Flames", kChief, 0x00012FCD, 6, 2, Limb::kTorso, Kind::kMiss, false, true },
 			{ "Fireball", kChief, 0x0001C789, 6, 2, Limb::kTorso, Kind::kFight, false, true },
 			{ "Chain Lightning", kChief, 0x00045F9D, 6, 2, Limb::kHead, Kind::kFight, false, true },
+			{ "Lightning Storm", kChief, 0x0007E8E5, 6, 1, Limb::kTorso, Kind::kFight, false, true },
+			{ "Vampire's Bane", 0x0005593B, 0x020038B6, 6, 2, Limb::kHead, Kind::kFight, false, true },
 			{ "Armor on each limb", kChief, kSword, 6, 2, Limb::kHead, Kind::kArmor, true, true },
 			{ "Misses with a sword", kChief, 0x00012EB7, 6, 2, Limb::kHead, Kind::kMiss },
 			{ "Misses with a bow", kChief, 0x00013985, 6, 2, Limb::kHead, Kind::kMiss },
@@ -253,8 +255,8 @@ namespace VATS::AutoTest
 			}
 			values->SetActorValue(RE::ActorValue::kStamina, 400.0f);
 			values->RestoreActorValue(RE::ActorValue::kStamina, 1000.0f);
-			values->SetActorValue(RE::ActorValue::kMagicka, 400.0f);
-			values->RestoreActorValue(RE::ActorValue::kMagicka, 1000.0f);
+			values->SetActorValue(RE::ActorValue::kMagicka, 2000.0f);
+			values->RestoreActorValue(RE::ActorValue::kMagicka, 3000.0f);
 			values->RestoreActorValue(RE::ActorValue::kHealth, 1000.0f);
 			auto* weapon = RE::TESForm::LookupByID<RE::TESBoundObject>(Now().weapon);
 			auto* arrows = RE::TESForm::LookupByID<RE::TESBoundObject>(Crossbow() ? 0x02000BB3 : kArrow);
@@ -271,7 +273,9 @@ namespace VATS::AutoTest
 			}
 			if (auto* spell = RE::TESForm::LookupByID<RE::SpellItem>(Now().weapon)) {
 				player->AddSpell(spell);
-				equip->EquipSpell(player, spell, RE::TESForm::LookupByID<RE::BGSEquipSlot>(0x13F42));  // the right hand
+				// The right hand, or both for the greatest spells.
+				const auto* slot = spell->GetEquipSlot();
+				equip->EquipSpell(player, spell, slot && slot->GetFormID() == 0x13F45 ? slot : RE::TESForm::LookupByID<RE::BGSEquipSlot>(0x13F42));
 			} else {
 				equip->EquipObject(player, weapon, nullptr, 1, nullptr, true, false, false);
 			}

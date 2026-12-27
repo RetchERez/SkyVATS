@@ -224,3 +224,5 @@ Run 7 was stopped after 2 of 5 (a menu was opened). It showed Firebolt cast by t
 - Every spell now has its own reach (SpellReach): Flames and Frostbite 11 m, Sparks 15 m.
 - Wall spells are sprays inside the game and are treated so. Out on purpose: summons, runes, Ice Storm, illusion, healing (no limb to aim at).
 - F10 = 10 tests.
+
+All 115 learnable spells (game, DLC, installed Creation Club) were checked with tools/list_spells.py: 18 qualify. The rule: aimed, takes health, and flies as a missile, beam or flame. Spells of mods follow the same rule by themselves; everything else is cast normally. Vampire's Bane was missed at first because its effect is not marked hostile. Lightning Storm charges 3 s, so the wait depends on the charge time. F10 = 12 tests.

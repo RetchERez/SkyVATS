@@ -795,7 +795,7 @@ namespace VATS::Session
 				}
 				status = dead ? "Killed" : "Miss";
 			} else if (!dead && lost < 0.5f) {
-				status = "Resisted";
+				status = "No Effect";
 				strike.struck = true;
 			} else {
 				const float more = Land(a_target, lost, strike.healthSeen, dead) - lost;
@@ -847,7 +847,7 @@ namespace VATS::Session
 					strike.flowing = strike.touched = true;
 					strike.flowed = 0.0f;
 					SetPhase(Phase::kFlight);
-				} else if (strike.time > 3.0f) {
+				} else if (strike.time > 3.0f + 2.5f * (spell ? spell->GetChargeTime() : 0.0f)) {  // Lightning Storm charges for three seconds, and we play at half speed
 					SKSE::log::info("the held spell did not start, state {}", static_cast<int>(cast));
 					Input::Attack(false);
 					Game::CancelAttack();

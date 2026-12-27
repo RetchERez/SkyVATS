@@ -23,6 +23,13 @@ namespace VATS::Game
 
 	Core::Weapon HeldWeapon(RE::Actor* a_actor) { return HeldSpell(a_actor) ? Core::Weapon::kSpell : Kind(HeldWeaponForm(a_actor)); }
 
+	// Takes health. Not every such effect is marked as hostile, Vampire's Bane for one, and mods differ too.
+	static bool Hurts(const RE::EffectSetting* a_effect)
+	{
+		return a_effect && (a_effect->IsHostile() || a_effect->IsDetrimental()) &&
+		       (a_effect->data.primaryAV == RE::ActorValue::kHealth || a_effect->data.secondaryAV == RE::ActorValue::kHealth);
+	}
+
 	RE::SpellItem* HeldSpell(RE::Actor* a_actor)
 	{
 		auto* form = a_actor->GetEquippedObject(false);
@@ -34,7 +41,7 @@ namespace VATS::Game
 		for (const auto* effect : spell->effects) {
 			const auto* base = effect ? effect->baseEffect : nullptr;
 			const auto* flies = base ? base->data.projectileBase : nullptr;
-			if (flies && base->IsHostile() && base->data.primaryAV == RE::ActorValue::kHealth && (flies->IsMissile() || flies->IsBeam() || (IsSpray(spell) && flies->IsFlamethrower()))) {
+			if (flies && Hurts(base) && (flies->IsMissile() || flies->IsBeam() || (IsSpray(spell) && flies->IsFlamethrower()))) {
 				return spell;
 			}
 		}
@@ -46,7 +53,7 @@ namespace VATS::Game
 		float damage = 0.0f;
 		for (const auto* effect : a_spell->effects) {
 			const auto* base = effect ? effect->baseEffect : nullptr;
-			if (base && base->IsHostile() && base->data.primaryAV == RE::ActorValue::kHealth) {
+			if (Hurts(base)) {
 				const auto  by = base->data.resistVariable;
 				const float resisted = by == RE::ActorValue::kNone ? 0.0f : std::clamp(a_target->AsActorValueOwner()->GetActorValue(by), 0.0f, 100.0f);
 				damage += std::fabs(effect->GetMagnitude()) * (1.0f - resisted / 100.0f);
@@ -80,7 +87,7 @@ namespace VATS::Game
 		float reach = 0.0f;
 		for (const auto* effect : a_spell->effects) {
 			const auto* base = effect ? effect->baseEffect : nullptr;
-			if (base && base->data.projectileBase && base->IsHostile() && base->data.primaryAV == RE::ActorValue::kHealth) {
+			if (Hurts(base) && base->data.projectileBase) {
 				reach = std::max(reach, base->data.projectileBase->data.range);
 			}
 		}
