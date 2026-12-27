@@ -77,8 +77,8 @@ namespace VATS::AutoTest
 		constexpr auto kAll = std::to_array<Test>({
 			{ "Enemy drops its weapon", kChief, kSword, 6, 0, Limb::kRightArm, Kind::kDrop },
 			{ "Critical takes an arm", 0x0003DE8A, kSword, 6, 1, Limb::kRightArm, Kind::kSever, false, true },
-			{ "Critical takes a leg", 0x0003DE8A, kSword, 6, 1, Limb::kLeftLeg, Kind::kSever },
-			{ "Critical takes a head", 0x0003DE8A, kSword, 6, 1, Limb::kHead, Kind::kSever },
+			{ "Critical takes a leg", 0x0003DE8A, kSword, 6, 1, Limb::kLeftLeg, Kind::kSever, false, true },
+			{ "Critical takes a head", 0x0003DE8A, kSword, 6, 1, Limb::kHead, Kind::kSever, false, true },
 			{ "Finisher moment", 0x0003DE8A, kSword, 6, 0, Limb::kLeftArm, Kind::kFinisher, false, true },
 			{ "Wolf", 0x00023ABE, kSword },
 			{ "Skeever", 0x00023AB7, kSword },
@@ -156,8 +156,8 @@ namespace VATS::AutoTest
 			{ "Standing, warhammer", kChief, 0x00013981, 6, 1, Limb::kTorso, Kind::kKillMove, false, false },
 			{ "Standing, fists", kChief, 0, 6, 1, Limb::kTorso, Kind::kKillMove, false, false },
 			{ "Standing, two weapons", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKillMove, false, false, true },
-			{ "Standing, beheading, sword", kChief, 0x00012EB7, 6, 1, Limb::kHead, Kind::kKillMove, false, false },
-			{ "Standing, beheading, greatsword", kChief, 0x0001359D, 6, 1, Limb::kHead, Kind::kKillMove, false, false },
+			{ "Standing, beheading, sword", kChief, 0x00012EB7, 6, 1, Limb::kHead, Kind::kKillMove, false, true },
+			{ "Standing, beheading, greatsword", kChief, 0x0001359D, 6, 1, Limb::kHead, Kind::kKillMove, false, true },
 			{ "Kneeling, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKneel, false, false },
 			{ "Kneeling, dagger", kChief, 0x0001397E, 6, 1, Limb::kTorso, Kind::kKneel, false, false },
 			{ "Kneeling, war axe", kChief, 0x00013790, 6, 1, Limb::kTorso, Kind::kKneel, false, false },
@@ -167,11 +167,12 @@ namespace VATS::AutoTest
 			{ "Kneeling, warhammer", kChief, 0x00013981, 6, 1, Limb::kTorso, Kind::kKneel, false, false },
 			{ "Kneeling, fists", kChief, 0, 6, 1, Limb::kTorso, Kind::kKneel, false, false },
 			{ "Kneeling, two weapons", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKneel, false, false, true },
-			{ "Kneeling, beheading, sword", kChief, 0x00012EB7, 6, 1, Limb::kHead, Kind::kKneel, false, false },
+			{ "Kneeling, beheading, sword", kChief, 0x00012EB7, 6, 1, Limb::kHead, Kind::kKneel, false, true },
 			{ "Kneeling, beheading, greatsword", kChief, 0x0001359D, 6, 1, Limb::kHead, Kind::kKneel, false, false },
-			{ "Standing, beheading, dagger", kChief, 0x0001397E, 6, 1, Limb::kHead, Kind::kKillMove, false, false },
-			{ "Standing, beheading, war axe", kChief, 0x00013790, 6, 1, Limb::kHead, Kind::kKillMove, false, false },
+			{ "Standing, beheading, dagger", kChief, 0x0001397E, 6, 1, Limb::kHead, Kind::kKillMove, false, true },
+			{ "Standing, beheading, war axe", kChief, 0x00013790, 6, 1, Limb::kHead, Kind::kKillMove, false, true },
 			{ "Standing, beheading, battleaxe", kChief, 0x00013980, 6, 1, Limb::kHead, Kind::kKillMove, false, false },
+			{ "Standing, beheading, two weapons", kChief, 0x00012EB7, 6, 1, Limb::kHead, Kind::kKillMove, false, true, true },
 			{ "Standing, head, mace", kChief, 0x00013982, 6, 1, Limb::kHead, Kind::kKillMove, false, false },
 			{ "Standing, head, warhammer", kChief, 0x00013981, 6, 1, Limb::kHead, Kind::kKillMove, false, false },
 			{ "Standing, head, fists", kChief, 0, 6, 1, Limb::kHead, Kind::kKillMove, false, false },
@@ -278,6 +279,7 @@ namespace VATS::AutoTest
 		Step                     step{};
 		float                    time = 0.0f;
 		float                    since = 0.0f;  // the last key press
+		bool                     cutShot = false;
 		int                      added = 0;
 		bool                     repeated = false;  // this test already had its second chance
 		bool                     stripped = false;  // the hands have been emptied
@@ -720,7 +722,7 @@ namespace VATS::AutoTest
 			}
 			if (shot && since > 0.6f) {
 				healthBefore = Game::Health(a_actor);
-				shot = false;
+				shot = cutShot = false;
 				std::string  line;
 				const auto   armor = Game::ArmorOf(a_actor);
 				for (std::size_t i = 0; i < Core::kLimbCount; ++i) {
@@ -815,6 +817,24 @@ namespace VATS::AutoTest
 			}
 			if (Now().kind == Kind::kSever && (!Slicing::IsCut(a_actor, Now().first) || !a_actor->IsDead())) {
 				Wrong("the limb did not come off");
+			}
+		}
+
+		// A limb must come off with the blow, not before and not after.
+		void CheckCut(RE::Actor* a_actor)
+		{
+			const bool wanted = Now().kind == Kind::kSever || Now().kind == Kind::kFinisher || (KillTest() && Now().first == Limb::kHead && !Blunt());
+			const auto cut = Session::LastCut();
+			if (!wanted) {
+				return;
+			}
+			if (!cut || cut->actor != a_actor->GetFormID()) {
+				Wrong("the cut could not be timed");
+			} else {
+				SKSE::log::info("TEST   {}: the limb came off {:.3f} seconds after the blow", Now().name, cut->late);
+				if (cut->late < -0.1f || cut->late > 0.15f) {
+					Wrong(std::format("the limb came off {:.2f} seconds {} the blow", std::abs(cut->late), cut->late < 0.0f ? "before" : "after"));
+				}
 			}
 		}
 
@@ -980,6 +1000,10 @@ namespace VATS::AutoTest
 				}
 				break;
 			case Step::kPlay:
+				if (const auto cut = Session::LastCut(); !cutShot && cut && cut->actor == actor->GetFormID()) {
+					cutShot = true;
+					Photo("the moment of the cut");
+				}
 				if (!shot && time > 1.3f) {
 					shot = true;
 					SKSE::log::info("TEST   you are {:.2f} solid (1.00 is fully)", player->GetAlpha());
@@ -1047,6 +1071,7 @@ namespace VATS::AutoTest
 			case Step::kAfter:
 				if (time > 1.0f) {
 					CheckNormal();
+					CheckCut(actor.get());
 					if (at < 3 || Now().kind == Kind::kSever || Now().kind == Kind::kFinisher) {
 						Photo("afterwards");
 					}

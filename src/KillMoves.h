@@ -17,4 +17,9 @@ namespace VATS::KillMoves
 	void Release(RE::Actor* a_target);    // both are free again, and it can die like anyone else
 	std::string Report(RE::Actor* a_target);
 	bool IsRunning(RE::Actor* a_target);
+
+	// When the blade goes through the neck in the animation that was started last, in seconds; 0 when it does not.
+	float NeckMoment();
+	// What the animations of both have said since the last call: the name of the event, and whose it was.
+	std::vector<std::pair<std::string, bool>> Heard();
 }

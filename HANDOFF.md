@@ -292,7 +292,8 @@ All 115 learnable spells (game, DLC, installed Creation Club) were checked with 
 
 ## Run 15 (2026-12-27 morning, 45 of 86) and the fixes after it
 
-- Kill moments: `kMoments` in KillMoves.cpp holds when each animation's blow kills, read from the behaviors in Skyrim - Animations.bsa (2_KillActor). In the game they come about 1.5 times later.
+- Kill moments: `kMoments` in KillMoves.cpp holds when each animation's blow kills, read from the behaviors in Skyrim - Animations.bsa (2_KillActor). In the game they came about 1.5 times later, because the enemy ran at 0.7 of our speed; since the timing pass (pkg45) both run alike during these (`Moment::kPair`).
+- Cut timing: a beheading animation says `Decapitate` when the blade is at the neck (`kNecks`), 0.1 to 0.9 s before it kills. `UpdateNeck` cuts then; the game mostly does it itself. No beheading is faked in other animations any more; if none starts, an ordinary strike takes the head. Every cut logs "came off N seconds after the blow", and the F10 test fails outside -0.10 to 0.15 s. Not run in the game yet.
 - 11 animations "ran" but the enemy never joined in: its kill move flag stayed set, so nothing could hurt it. That is how "Right Arm Cut Off" was shown for an arm that was still there. Now: the enemy is freed from its own animation first (Prepare), and when the moment has passed and it still stands, `Finish` clears the flag and kills it. A pass in the test can still be such a forced kill: look for "the blow has fallen" in the log.
 - "Cut Off" and "Severed" are only shown once the limb is really gone (`UpdateCutting`).
 - Very long ones (dragons, a gargoyle) had been cut short at 14 seconds; they now have their own time and run at normal speed.

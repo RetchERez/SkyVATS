@@ -70,6 +70,7 @@ namespace VATS::Session
 			bool            told = false;
 			float           next = 0.0f;     // when to try again
 			float           moment = 0.0f;   // of the killing blow, in seconds
+			int             neckTicks = 0;   // since the blade was at the neck
 			float           bonus = 1.0f;    // for a sneak attack
 			bool            unseen = false;  // the enemy did not know we were there
 			bool            last = false;    // and this shot should kill it
@@ -892,6 +893,42 @@ namespace VATS::Session
 		};
 		std::optional<Cutting> cutting;
 
+		// The blow behind a cut and the moment the limb was off, to see that they belong together.
+		struct Blow
+		{
+			using Time = std::chrono::steady_clock::time_point;
+
+			RE::ActorHandle     target;
+			Limb                limb{};
+			std::optional<Time> fell;
+			std::optional<Time> off;
+			bool                told{ true };
+		};
+		std::optional<Blow>    blow;
+		std::optional<CutTime> lastCut;
+
+		void UpdateBlow()
+		{
+			if (!blow) {
+				return;
+			}
+			const auto now = std::chrono::steady_clock::now();
+			const auto target = blow->target.get();
+			if (!target || (blow->fell && now - *blow->fell > std::chrono::seconds(3))) {
+				blow.reset();
+				return;
+			}
+			if (!blow->off && Slicing::IsCut(target.get(), blow->limb)) {
+				blow->off = now;
+			}
+			if (blow->fell && blow->off) {
+				const std::chrono::duration<float> late = *blow->off - *blow->fell;
+				lastCut = CutTime{ target->GetFormID(), late.count(), blow->told };
+				SKSE::log::info("{} came off {:.3f} seconds after the blow{}", Core::Info(blow->limb).name, late.count(), blow->told ? "" : ", by the written time of its animation");
+				blow.reset();
+			}
+		}
+
 		void UpdateCutting(float a_delta)
 		{
 			if (!cutting) {
@@ -942,6 +979,7 @@ namespace VATS::Session
 			Slicing::HoldFramework(1.5f);
 			if (out.cuts || out.sever) {
 				Slicing::Request(a_target, limb, out.sever, settings.cutHigh);
+				blow = Blow{ a_target->GetHandle(), limb, std::chrono::steady_clock::now() };
 			}
 			if (!out.kills) {
 				hurt.push_back({ a_target->GetHandle(), limb, out.limbLeft });
@@ -1310,8 +1348,10 @@ namespace VATS::Session
 			strike.resolved = true;
 			++killMoves;
 			Land(a_target, strike.healthSeen, strike.healthSeen, true);
-			if (strike.behead && !Slicing::IsCut(a_target, Limb::kHead)) {
-				Slicing::Request(a_target, Limb::kHead, false, GetSettings().cutHigh);
+			if (strike.behead) {
+				if (!Slicing::IsCut(a_target, Limb::kHead)) {
+					Slicing::Request(a_target, Limb::kHead, false, GetSettings().cutHigh);
+				}
 				cutting = Cutting{ a_target->GetHandle(), Limb::kHead, "Killed", std::string(Game::LimbName(a_target, Limb::kHead)) + " Cut Off" };
 			}
 		}
@@ -1323,7 +1363,43 @@ namespace VATS::Session
 			}
 			strike.asked = true;
 			SetPhase(Phase::kKill);
+			if (strike.behead) {
+				blow = Blow{ a_target->GetHandle(), Limb::kHead };
+			}
 			return true;
+		}
+
+		float PlaybackSpeed();
+
+		// In a beheading the head goes when the blade is at the neck. The game does that itself, most of the time;
+		// the body only dies up to a second later.
+		void UpdateNeck(RE::Actor* a_target)
+		{
+			bool there = false;
+			for (const auto& [event, yours] : KillMoves::Heard()) {
+				SKSE::log::info("{:.2f} into the animation: {} ({})", strike.game, event, yours ? "you" : "enemy");
+				there |= event.size() >= 10 && _stricmp(event.c_str() + event.size() - 10, "Decapitate") == 0;
+			}
+			const float written = KillMoves::NeckMoment();
+			if (!strike.behead || written <= 0.0f) {
+				return;
+			}
+			if (strike.neckTicks == 0 && (there || strike.game > written + 0.45f)) {
+				strike.neckTicks = 1;
+				SKSE::log::info("the blade is at the neck, {:.2f} into the animation, written at {:.2f}{}", strike.game, written, there ? "" : "; it did not say so");
+				if (blow) {
+					const std::chrono::duration<float> since{ there ? 0.0f : (strike.game - written) / std::max(PlaybackSpeed(), 0.1f) };
+					blow->fell = std::chrono::steady_clock::now() - std::chrono::duration_cast<std::chrono::milliseconds>(since);
+					blow->told = there;
+				}
+			} else if (strike.neckTicks > 0 && strike.neckTicks < 8) {
+				++strike.neckTicks;
+				// Next-Gen Decapitations does it for the game, in a few steps, so give it time: two would mean two heads.
+				if (strike.neckTicks == 8 && !Slicing::IsCut(a_target, Limb::kHead) && !a_target->IsDead()) {
+					SKSE::log::info("the game left the head on, so it dies now and we cut it");
+					KillMoves::Finish(a_target);
+				}
+			}
 		}
 
 		void SwingInstead(RE::Actor* a_target)
@@ -1350,6 +1426,7 @@ namespace VATS::Session
 				}
 				return;
 			}
+			UpdateNeck(a_target);
 			const bool playing = KillMoves::IsRunning(a_target);
 			if (playing && !std::exchange(strike.killing, true)) {
 				SKSE::log::info("the kill animation runs");
@@ -1364,7 +1441,7 @@ namespace VATS::Session
 			if (!strike.resolved) {
 				strike.healthSeen = Game::Health(a_target);
 			}
-			// The game takes about half as long again for these as they are written.
+			// The pair comes apart at the killing blow. This is for one that does not.
 			const float over = strike.moment * 1.5f + 0.5f;
 			const bool  together = KillMoves::Joined(a_target);
 			strike.joined |= together;
@@ -1491,6 +1568,7 @@ namespace VATS::Session
 				const bool   ranged = Core::Info(strike.weapon).ranged;
 				const float  speed = PlaybackSpeed();
 				const Moment moment = strike.phase == Phase::kAfter  ? (speed == kImpactSpeed ? Moment::kImpact : Moment::kAfter) :
+				                      strike.phase == Phase::kKill ? Moment::kPair :
 				                      strike.phase == Phase::kFlight && !strike.spray ? Moment::kFlight :
 				                      ranged                         ? Moment::kDraw :
 				                                                       Moment::kSwing;
@@ -1661,6 +1739,7 @@ namespace VATS::Session
 			}
 			if (cut) {
 				Slicing::Request(target.get(), selected, false, settings.cutHigh);
+				blow = Blow{ target->GetHandle(), selected, std::chrono::steady_clock::now() };
 				Stop("finisher done");
 			}
 		}
@@ -2049,6 +2128,7 @@ namespace VATS::Session
 		}
 		Slicing::Update(delta);
 		UpdateCutting(delta);
+		UpdateBlow();
 		LimbStore::Update(delta);
 		if (const auto report = Slicing::TakeReport()) {
 			SelfTest::OnReport(*report);
@@ -2184,6 +2264,12 @@ namespace VATS::Session
 		out.left = leftHand;
 		out.queued = queue.Size();
 		return out;
+	}
+
+	std::optional<CutTime> LastCut()
+	{
+		std::scoped_lock guard(lock);
+		return lastCut;
 	}
 
 	Round LastRound()

@@ -46,6 +46,15 @@ namespace VATS::Session
 		float       spellWas{ -1.0f };
 	};
 
+	// How well the last cut fits its blow, in real seconds; below 0 when the limb was off before the blade was there.
+	struct CutTime
+	{
+		RE::FormID actor{ 0 };
+		float      late{ 0.0f };
+		bool       told{ true };  // the animation itself told when the blade was there
+	};
+	std::optional<CutTime> LastCut();
+
 	Status Now();
 	Round  LastRound();
 	std::string Resists();  // the line about resistances that is on the screen

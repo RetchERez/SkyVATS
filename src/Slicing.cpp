@@ -9,6 +9,7 @@ namespace VATS::Slicing
 	namespace
 	{
 		constexpr int   kTicksAfterDeath = 2;
+		constexpr int   kTicksToDie = 3;  // the damage of the blow comes first
 		constexpr float kCheckAfter = 0.5f;
 		constexpr float kGiveUp = 3.0f;
 
@@ -70,6 +71,7 @@ namespace VATS::Slicing
 			bool            cutHigh{ false };
 			bool            cut{ false };
 			int             ticksDead{ 0 };
+			int             ticksAlive{ 0 };
 			float           age{ 0.0f };
 		};
 		std::vector<Job>      jobs;
@@ -137,6 +139,18 @@ namespace VATS::Slicing
 		if (api->IsDismemberedNode(a_actor, node)) {
 			return true;
 		}
+		if (a_limb == Core::Limb::kHead) {
+			// A head taken by the game itself, which the framework does not know of: the neck wears its wound.
+			const auto& biped = a_actor->GetBiped2();
+			using Slot = RE::BIPED_OBJECTS::BIPED_OBJECT;
+			if (const auto* race = a_actor->GetRace(); biped && race) {
+				for (const RE::TESForm* wound : race->decapitateArmors) {
+					if (wound && (biped->objects[Slot::kDecapitateHead].item == wound || biped->objects[Slot::kDecapitate].item == wound)) {
+						return true;
+					}
+				}
+			}
+		}
 		if (a_limb != Core::Limb::kHead || !api->IsDismembered(a_actor)) {
 			return false;
 		}
@@ -202,7 +216,7 @@ namespace VATS::Slicing
 					job.cut = true;
 					job.age = 0.0f;
 				}
-			} else if (job.kill && job.age > 0.1f) {
+			} else if (job.kill && ++job.ticksAlive >= kTicksToDie) {
 				SKSE::log::info("finishing off {:08X}, which survived the blow", target->GetFormID());
 				target->KillImpl(RE::PlayerCharacter::GetSingleton(), Game::Health(target.get()) + 1.0f, true, true);
 				job.kill = false;

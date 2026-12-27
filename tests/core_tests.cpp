@@ -348,6 +348,7 @@ static void SettingsFile()
 		CHECK(Near(CriticalPerHit(100.0f, 100.0f), 20.0f) && Near(CriticalPerHit(15.0f, 100.0f), 7.25f) && CriticalPerHit(50.0f, 0.0f) == 0.0f);
 		const auto swing = PaceFor(Moment::kSwing, 0.50f);
 		CHECK(swing.you == 1.0f && Near(swing.target * 0.50f, 0.35f) && swing.others == 1.0f);
+		CHECK(PaceFor(Moment::kPair, 0.50f).you == PaceFor(Moment::kPair, 0.50f).target);
 		CHECK(PaceFor(Moment::kDraw, 0.50f).you == 1.0f && Near(PaceFor(Moment::kDraw, 0.50f).target * 0.50f, 0.05f));
 		CHECK(std::fabs(PaceFor(Moment::kChoosing, 0.10f).target * 0.10f - 0.04f) < 0.001f && PaceFor(Moment::kChoosing, 0.30f).you == 1.0f);
 		for (const float speed : { 0.0f, 0.1f, 0.5f, 0.75f, 1.0f }) {

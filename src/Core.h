@@ -625,6 +625,7 @@ namespace VATS::Core
 	{
 		kChoosing,
 		kSwing,   // stepping in and swinging
+		kPair,    // an animation for two: both must keep the same time, or the blade misses the neck
 		kDraw,    // turning, drawing and letting go
 		kFlight,  // the arrow is on its way
 		kAfter,   // what it did

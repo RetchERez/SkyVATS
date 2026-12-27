@@ -100,6 +100,53 @@ namespace VATS::KillMoves
 			{ 0x04030CAA, 1.7f }, { 0x04030CAB, 2.2f }, { 0x04030CAC, 4.0f }, { 0x04030CAE, 1.9f }, { 0x04030CAF, 2.0f }, { 0x04030CB0, 1.7f },
 		});
 
+		// When the blade goes through the neck, from the same place: the event is called Decapitate. The kill comes later.
+		constexpr auto kNecks = std::to_array<std::pair<RE::FormID, float>>({ { 0x000DEEE0, 0.76f }, { 0x000DEEE2, 0.76f }, { 0x000F465E, 0.76f }, { 0x000F46A0, 2.9f },
+			{ 0x000F4680, 1.57f }, { 0x000E519C, 1.63f }, { 0x000F465D, 0.87f }, { 0x000F467F, 1.0f }, { 0x000E1727, 1.0f } });
+		float neck = 0.0f;
+
+		// The animations tell when the blade hits, on threads of the game.
+		class Listener : public RE::BSTEventSink<RE::BSAnimationGraphEvent>
+		{
+		public:
+			RE::BSEventNotifyControl ProcessEvent(const RE::BSAnimationGraphEvent* a_event, RE::BSTEventSource<RE::BSAnimationGraphEvent>*) override
+			{
+				if (a_event && a_event->holder && !a_event->tag.empty()) {
+					const std::string_view tag = a_event->tag.c_str();
+					for (const std::string_view word : { "Decapitate", "HitFrame", "KillActor", "PairEnd" }) {
+						if (tag.size() >= word.size() && _strnicmp(tag.data() + tag.size() - word.size(), word.data(), word.size()) == 0) {
+							const std::scoped_lock guard(lock);
+							if (heard.size() < 64) {
+								heard.emplace_back(tag, a_event->holder->IsPlayerRef());
+							}
+							break;
+						}
+					}
+				}
+				return RE::BSEventNotifyControl::kContinue;
+			}
+
+			void Follow(RE::Actor* a_target)
+			{
+				Take();
+				for (auto* actor : { static_cast<RE::Actor*>(RE::PlayerCharacter::GetSingleton()), a_target }) {
+					actor->RemoveAnimationGraphEventSink(this);
+					actor->AddAnimationGraphEventSink(this);
+				}
+			}
+
+			std::vector<std::pair<std::string, bool>> Take()
+			{
+				const std::scoped_lock guard(lock);
+				return std::exchange(heard, {});
+			}
+
+		private:
+			std::mutex                                lock;
+			std::vector<std::pair<std::string, bool>> heard;
+		};
+		Listener listener;
+
 		constexpr RE::FormID kLordRace = 0x0200283A;
 
 		RE::Actor* Player() { return RE::PlayerCharacter::GetSingleton(); }
@@ -311,6 +358,10 @@ namespace VATS::KillMoves
 
 	void Only(RE::FormID a_move) { only = a_move; }
 
+	float NeckMoment() { return neck; }
+
+	std::vector<std::pair<std::string, bool>> Heard() { return listener.Take(); }
+
 	bool Play(RE::Actor* a_target, bool a_behead, bool a_unseen, std::uint32_t a_pick, std::size_t& a_first, float& a_moment)
 	{
 		std::vector<RE::FormID> order;
@@ -329,17 +380,13 @@ namespace VATS::KillMoves
 			add(blade ? Moves(kShieldBlade) : Moves(kShieldHeavy));
 		}
 		add(Fitting(a_target, a_behead, a_unseen));
-		if (front && a_behead) {
-			add(Fitting(a_target, false, a_unseen));  // the head still comes off, by our own hand
-		}
-		if (IsKneeling(a_target) && IsPerson(a_target) && a_behead) {
-			add(kKneel);
-		}
+		// When no beheading starts, an ordinary strike takes the head. In any other animation the blade never touches the neck.
 
 		if (only) {
 			order = { only };
 		}
 
+		listener.Follow(a_target);
 		auto* process = Player()->GetActorRuntimeData().currentProcess;
 		// If one does not start, another may.
 		for (std::size_t i = a_first; process && i < order.size(); ++i) {
@@ -378,6 +425,8 @@ namespace VATS::KillMoves
 				a_first = i + 1;
 				const auto moment = std::ranges::find(kMoments, order[i], &std::pair<RE::FormID, float>::first);
 				a_moment = moment == kMoments.end() ? 4.0f : moment->second;
+				const auto through = std::ranges::find(kNecks, order[i], &std::pair<RE::FormID, float>::first);
+				neck = through == kNecks.end() ? 0.0f : through->second;
 				return true;
 			}
 		}
