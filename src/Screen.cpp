@@ -18,7 +18,6 @@ namespace VATS::Screen
 			kQueue,
 			kCritical,
 			kArmor,
-			kDamage,
 			kFirstTag,  // CRIPPLED or SEVER, in place of the limb's bar
 			kFirstArmor = kFirstTag + Core::kLimbCount,
 			kFields = kFirstArmor + Core::kLimbCount
@@ -262,15 +261,6 @@ namespace VATS::Screen
 			DrawSymbol(shield, false, a_x, a_y, a_size, a_color);
 		}
 
-		// The damage of a strike.
-		void DrawSword(float a_x, float a_y, float a_size, int a_color)
-		{
-			static const Symbol sword{
-				{ { { 23, 1 }, { 22, 6.5f }, { 10.5f, 18 }, { 6, 13.5f }, { 17.5f, 2 } }, { { 3.2f, 11.6f }, { 5.2f, 9.6f }, { 14.4f, 18.8f }, { 12.4f, 20.8f } }, { { 5.6f, 15.4f }, { 8.6f, 18.4f }, { 3.6f, 23.4f }, { 0.6f, 20.4f } } }, {}, false
-			};
-			DrawSymbol(sword, false, a_x, a_y, a_size, a_color);
-		}
-
 		// Darkens the edge of the screen softly, so text stays readable over snow and sky.
 		void Shade(float a_x, float a_edge, float a_width, float a_depth)
 		{
@@ -442,21 +432,12 @@ namespace VATS::Screen
 		}
 		SetText(kStatus, std::format("<p align='center'>{}</p>", Styled(Escape(a_view.status), ink.base, 14.0f)), middle - 350.0f, statusTop, 700.0f, 25.0f * scale);
 
-		// On the other side of the bar: what the chosen strikes should do together.
-		if (a_view.total > 0) {
-			DrawSword(middle - 164.0f - 18.0f * scale, barTop + 3.5f - 9.0f * scale, 18.0f * scale, ink.base);
-			SetText(kDamage, std::format("<p align='right'>{}</p>", Styled(a_view.kills ? std::string("Your Strikes: Kill") : std::format("Your Strikes: {} Damage", a_view.total), ink.bright, 14.0f) + Styled("  If All Hit", ink.base, 12.0f)),
-				middle - 168.0f - 288.0f * scale, barTop + 1.5f - 8.0f * scale, 270.0f * scale, 26.0f * scale);
-		} else {
-			SetText(kDamage, "", 0.0f, 0.0f, 10.0f, 10.0f);
-		}
-
-		// Its armor, beside the bar.
-		if (a_view.armor >= 0) {
+		// Its armor, beside the bar, unless each limb shows its own.
+		if (a_view.armor >= 0 && !a_view.limbArmor) {
 			const float size = 18.0f * scale;
 			const float center = barTop + 3.5f;
 			DrawShield(middle + 164.0f, center - size * 0.5f, size, ink.base);
-			SetText(kArmor, a_view.armor == 0 ? Styled(a_view.limbArmor ? std::format("{}: No Armor", Core::LimbName(a_view.body, a_view.selected)) : std::string("No Armor"), ink.base, 14.0f) : Styled(a_view.limbArmor ? std::format("{}: Armor {}", Core::LimbName(a_view.body, a_view.selected), a_view.armor) : std::format("Armor {}", a_view.armor), ink.bright, 14.0f) + Styled(std::format("   Blocks {}%", a_view.armorStops), ink.base, 12.0f), middle + 168.0f + size, center - 2.0f - 8.0f * scale, 270.0f * scale, 26.0f * scale);
+			SetText(kArmor, Styled(std::format("Armor {}", a_view.armor), ink.base, 14.0f), middle + 168.0f + size, center - 2.0f - 8.0f * scale, 270.0f * scale, 26.0f * scale);
 		} else {
 			SetText(kArmor, "", 0.0f, 0.0f, 10.0f, 10.0f);
 		}

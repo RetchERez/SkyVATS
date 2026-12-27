@@ -288,3 +288,4 @@ All 115 learnable spells (game, DLC, installed Creation Club) were checked with 
 
 - The first kill animation seen in the game: sword on a standing bandit (ScreenShot375). The owner closed the game himself after it, no crash.
 - Owner: "-30" read as negative armor. Boxes now show a shield with "Armor N" (0 is bare) and no damage number; the dark part of the bars is the damage to come, for the chosen strikes and one more at the limb aimed at. The top says "Your Strikes: N Damage" and "Blocks N%".
+- Owner: "make sure info is enough and not too much". The top now has only the name, the health bar and one status line; the damage total, "If All Hit" and "Blocks N%" are gone.
