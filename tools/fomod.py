@@ -14,35 +14,26 @@ COMBAT = ("Wildcat - Combat of Skyrim.esp", "Smilodon - Combat of Skyrim.esp", "
           "Vigor - Combat and Injuries (SE).esp", "UltimateCombat.esp", "DeadlyCombat.esp", "Requiem.esp")
 KILLS = ("VioLens SE.esp",)
 
-LATER = "\n\nYou can change this later in the game: Mod Configuration > SkyVATS."
 # step, flag, options: value, name, text, picture, what it changes in settings.ini, plugins that make it the advice.
 # The first option is the advice when none of those plugins is there.
 STEPS = [
     ("Choose Your Edition", "edition", [
-        ("full", "Full", "The complete SkyVATS, balanced for vanilla Skyrim and its perks.\n\n"
-         "- Head strikes do more damage\n- Helmets, gauntlets, boots and shields protect the limb they cover\n"
-         "- Maces and warhammers ignore 25% of the armor in VATS, and armor perks still count\n"
-         "- Normal hits outside VATS wear limbs down too\n\n"
-         "Also fine with perk mods such as Ordinator and Adamant.", "full.jpg", {}, ()),
-        ("lite", "Lite", "For a game where another mod already decides how much damage fights do.\n\n"
-         "The VATS screen, slow motion, hit chances, criticals, crippled limbs, cutting and kill animations all stay.\n\n"
-         "These are off:\n- Extra damage to the head\n- Armor for each limb\n- Blunt weapons ignoring armor\n"
-         "- Limb damage outside VATS\n- The Finisher Moment in normal fights\n\n"
-         "Chosen for you when Wildcat, Smilodon, Blade and Blunt, Vigor, Ultimate Combat, Deadly Combat or Requiem is turned on.", "lite.jpg",
+        ("full", "Full", "Best for most players. Works with perk mods.\n\n"
+         "- Head strikes hurt more\n- Armor protects the limb it covers\n- Maces and warhammers ignore some armor\n- Normal hits hurt limbs too", "full.jpg", {}, ()),
+        ("lite", "Lite", "Best with a combat overhaul such as Wildcat or Requiem.\n\n"
+         "Same VATS, but your other mod decides the damage. No limb damage or Finisher Moment in normal fights.", "lite.jpg",
          {"bDamageMultipliers": "0", "bLimbArmor": "0", "fBluntPierce": "0", "bNormalHits": "0", "bFinisher": "0"}, COMBAT)]),
     ("Normal Fights", "finisher", [
-        ("on", "Finisher Moment", "When your blade is about to kill outside VATS, time slows and you choose the limb. "
-         "This replaces the game's own killmoves.", "finisher.jpg", {}, ()),
-        ("off", "Leave Normal Fights Alone", "SkyVATS adds no Finisher Moment to normal fights. Kill animations still play in VATS.\n\n"
-         "Chosen for you when VioLens is turned on.", "leave.jpg", {"bFinisher": "0"}, KILLS)]),
+        ("on", "Finisher Moment", "Time slows before a killing blow, and you choose the limb. Replaces the game's own killmoves.", "finisher.jpg", {}, ()),
+        ("off", "Leave Normal Fights Alone", "No Finisher Moment outside VATS. Best with VioLens.", "leave.jpg", {"bFinisher": "0"}, KILLS)]),
     ("While You Choose a Limb", "time", [
         ("slow", "Slow Motion", "Time slows to 10%, as in Fallout 4.", "slow.jpg", {}, ()),
         ("stop", "Full Stop", "Time stands still, as in Fallout 3.", "stop.jpg", {"bStopTime": "1"}, ())]),
     ("Cutting Limbs Off", "cutting", [
-        ("normal", "Every Blade and Arrow", "Swords, axes, daggers, claws, arrows and bolts can take a limb off. Maces, warhammers and spells never do.",
+        ("normal", "Every Blade and Arrow", "All blades, claws, arrows and bolts can cut limbs off.",
          "cutting.jpg", {}, ()),
-        ("real", "Realistic", "Only swords, axes and beast claws take limbs off. Daggers, arrows and bolts do not.", "realistic.jpg", {"bRealisticCuts": "1"}, ()),
-        ("none", "No Cutting", "SkyVATS takes no limbs off. They can still be crippled. This also turns off the Finisher Moment.", "nocut.jpg", {"bSlicing": "0"}, ())]),
+        ("real", "Realistic", "Only swords, axes and beast claws can cut limbs off.", "realistic.jpg", {"bRealisticCuts": "1"}, ()),
+        ("none", "No Cutting", "Limbs can be crippled but not cut off. Also turns off the Finisher Moment.", "nocut.jpg", {"bSlicing": "0"}, ())]),
     ("Screen Color", "color", [
         ("silver", "Silver", "Matches Skyrim's own menus.", "silver.jpg", {}, ()),
         ("green", "Fallout 4 Green", "The green of Fallout 4.", "green.jpg", {"iColor": "1"}, ()),
@@ -50,10 +41,8 @@ STEPS = [
         ("ice", "Ice Blue", "A cold blue. The picture only shows the color.", "ice.png", {"iColor": "3"}, ())]),
 ]
 WARNINGS = [
-    ("Limb Cutting Mods Not Found", CUTTING, "Without them limbs cannot be cut off. Everything else works.\n\nNot found, or not turned on:\n"
-     "- Dismembering Framework\n- DF - Official Humanoid Asset Pack\n\nYou also see this page when only one of them is missing. You can install them later; SkyVATS finds them by itself."),
-    ("Settings Menu Mods Not Found", MENU, "Without them there is no settings menu in the game. What you choose here still counts.\n\nNot found, or not turned on:\n"
-     "- SkyUI\n- MCM Helper\n\nYou also see this page when only one of them is missing. You can install them later."),
+    ("Limb Cutting Mods Not Found", CUTTING, "Limbs cannot be cut off without both of these:\n\n- Dismembering Framework\n- DF - Official Humanoid Asset Pack\n\nYou can add them later."),
+    ("Settings Menu Mods Not Found", MENU, "The in-game settings menu needs both of these:\n\n- SkyUI\n- MCM Helper\n\nYou can add them later."),
 ]
 
 
@@ -108,7 +97,7 @@ def build(files, version, images):
             kind = f'<type name="{normal}"/>' if not causes else (
                 f'<dependencyType><defaultType name="{normal}"/><patterns><pattern><dependencies operator="Or">{found}</dependencies>'
                 f'<type name="{other}"/></pattern></patterns></dependencyType>')
-            plugin(title, text + LATER, picture, flag, value, kind)
+            plugin(title, text, picture, flag, value, kind)
         close()
     x += ["</installSteps>", "<conditionalFileInstalls><patterns>"]
     for flags, changes in combinations():
@@ -130,6 +119,8 @@ def check(content, files):
     root = ET.fromstring(content["fomod/ModuleConfig.xml"])
     low = {n.lower(): n for n in content}
     real = lambda path: low[path.replace("\\", "/").lower()]
+    for text in root.iter("description"):  # Mod Organizer's text box is small; nobody should have to scroll
+        assert len(text.text) <= 200 and text.text.count("\n") <= 5, text.text
     for picture in root.iter("image"):
         real(picture.get("path"))
     real(root.find("moduleImage").get("path"))
