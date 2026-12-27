@@ -80,30 +80,30 @@ namespace VATS::AutoTest
 
 		constexpr auto kAll = std::to_array<Test>({
 			{ "Enemy drops its weapon", kChief, kSword, 6, 0, Limb::kRightArm, Kind::kDrop },
-			{ "Critical takes an arm", 0x0003DE8A, kSword, 6, 1, Limb::kRightArm, Kind::kSever, false, true },
-			{ "Critical takes a leg", 0x0003DE8A, kSword, 6, 1, Limb::kLeftLeg, Kind::kSever, false, true },
-			{ "Critical takes a head", 0x0003DE8A, kSword, 6, 1, Limb::kHead, Kind::kSever, false, true },
-			{ "Finisher moment", 0x0003DE8A, kSword, 6, 0, Limb::kLeftArm, Kind::kFinisher, false, true },
-			{ "Sword kills, unhurt arm stays on", kChief, 0x00012EB7, 6, 1, Limb::kRightArm, Kind::kStays, false, true },
-			{ "Battleaxe kills, unhurt leg stays on", kChief, 0x00013980, 6, 1, Limb::kRightLeg, Kind::kStays, false, true },
-			{ "Sword kills, hurt arm comes off", kChief, 0x00012EB7, 6, 1, Limb::kRightArm, Kind::kGoes, false, true },
-			{ "Sword against armor", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kPierce, false, true },
-			{ "Warhammer against armor", kChief, 0x00013981, 6, 1, Limb::kTorso, Kind::kPierce, false, true },
-			{ "Mace against armor", kChief, 0x00013982, 6, 1, Limb::kTorso, Kind::kPierce, false, true },
-			{ "Mace, perk that ignores 25%", kChief, 0x00013982, 6, 1, Limb::kTorso, Kind::kPierce, false, true, false, Pose::kFacing, "", 0x0005F592 },
+			{ "Critical takes an arm", 0x0003DE8A, kSword, 6, 1, Limb::kRightArm, Kind::kSever, false, false },
+			{ "Critical takes a leg", 0x0003DE8A, kSword, 6, 1, Limb::kLeftLeg, Kind::kSever, false, false },
+			{ "Critical takes a head", 0x0003DE8A, kSword, 6, 1, Limb::kHead, Kind::kSever, false, false },
+			{ "Finisher moment", 0x0003DE8A, kSword, 6, 0, Limb::kLeftArm, Kind::kFinisher, false, false },
+			{ "Sword kills, unhurt arm stays on", kChief, 0x00012EB7, 6, 1, Limb::kRightArm, Kind::kStays, false, false },
+			{ "Battleaxe kills, unhurt leg stays on", kChief, 0x00013980, 6, 1, Limb::kRightLeg, Kind::kStays, false, false },
+			{ "Sword kills, hurt arm comes off", kChief, 0x00012EB7, 6, 1, Limb::kRightArm, Kind::kGoes, false, false },
+			{ "Sword against armor", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kPierce, false, false },
+			{ "Warhammer against armor", kChief, 0x00013981, 6, 1, Limb::kTorso, Kind::kPierce, false, false },
+			{ "Mace against armor", kChief, 0x00013982, 6, 1, Limb::kTorso, Kind::kPierce, false, false },
+			{ "Mace, perk that ignores 25%", kChief, 0x00013982, 6, 1, Limb::kTorso, Kind::kPierce, false, false, false, Pose::kFacing, "", 0x0005F592 },
 			{ "Mace, perk that ignores 75%", kChief, 0x00013982, 6, 1, Limb::kTorso, Kind::kPierce, false, true, false, Pose::kFacing, "", 0x000C1E93 },
-			{ "Wolf", 0x00023ABE, kSword, 6, 2, Limb::kHead, Kind::kFight, false, true },
+			{ "Wolf", 0x00023ABE, kSword, 6, 2, Limb::kHead, Kind::kFight, false, false },
 			{ "Skeever", 0x00023AB7, kSword },
 			{ "Mudcrab", 0x000E4010, kSword, 5, 2, Limb::kRightArm },
 			{ "Frostbite spider", 0x00023AAA, kSword },
 			{ "Chaurus", 0x000A5600, kSword },
 			{ "Bear", 0x00023A8A, kSword },
 			{ "Sabre cat", 0x00023AB5, kSword },
-			{ "Troll", 0x00023ABA, kSword, 6, 2, Limb::kHead, Kind::kFight, false, true },
-			{ "Giant", 0x00023AAE, kSword, 6, 2, Limb::kRightLeg, Kind::kFight, false, true },
+			{ "Troll", 0x00023ABA, kSword, 6, 2, Limb::kHead, Kind::kFight, false, false },
+			{ "Giant", 0x00023AAE, kSword, 6, 2, Limb::kRightLeg, Kind::kFight, false, false },
 			{ "Mammoth", 0x00023AB4, kSword, 6, 2, Limb::kRightLeg, Kind::kFight, false },
 			{ "Horker", 0x00023AB1, kSword },
-			{ "Draugr", 0x0005593B, kSword, 6, 2, Limb::kHead, Kind::kFight, false, true },
+			{ "Draugr", 0x0005593B, kSword, 6, 2, Limb::kHead, Kind::kFight, false, false },
 			{ "Falmer", 0x00052382, kSword },
 			{ "Hagraven", 0x00023AB0, kSword },
 			{ "Spriggan", 0x00023AB9, kSword },
@@ -117,20 +117,20 @@ namespace VATS::AutoTest
 			{ "Dwarven sphere", 0x0010EC89, kSword },
 			{ "Dwarven centurion", 0x0010F9B9, kSword, 6, 2, Limb::kRightLeg },
 			{ "Dragon, with a bow", kDragon, kBow, 6, 2, Limb::kRightArm, Kind::kFight, true },
-			{ "Dragon, with a sword", kDragon, kSword, 6, 2, Limb::kRightArm, Kind::kFight, false, true },
+			{ "Dragon, with a sword", kDragon, kSword, 6, 2, Limb::kRightArm, Kind::kFight, false, false },
 			{ "Twenty cuts", 0, 0, 0, 0, Limb::kHead, Kind::kCuts },
 			{ "Sword on a bandit chief", kChief, 0x00012EB7, 6, 3, Limb::kRightArm },
-			{ "War axe", kChief, 0x00013790, 6, 2, Limb::kLeftArm, Kind::kFight, false, true },
-			{ "Dagger", kChief, 0x0001397E, 6, 2, Limb::kHead, Kind::kFight, false, true },
-			{ "Mace", kChief, 0x00013982, 6, 2, Limb::kRightLeg, Kind::kFight, false, true },
-			{ "Greatsword", kChief, 0x0001359D, 6, 2, Limb::kLeftLeg, Kind::kFight, false, true },
-			{ "Battleaxe", kChief, 0x00013980, 6, 2, Limb::kTorso, Kind::kFight, false, true },
-			{ "Warhammer", kChief, 0x00013981, 6, 2, Limb::kRightArm, Kind::kFight, false, true },
-			{ "Bow", kChief, 0x00013985, 6, 3, Limb::kHead, Kind::kFight, false, true },
+			{ "War axe", kChief, 0x00013790, 6, 2, Limb::kLeftArm, Kind::kFight, false, false },
+			{ "Dagger", kChief, 0x0001397E, 6, 2, Limb::kHead, Kind::kFight, false, false },
+			{ "Mace", kChief, 0x00013982, 6, 2, Limb::kRightLeg, Kind::kFight, false, false },
+			{ "Greatsword", kChief, 0x0001359D, 6, 2, Limb::kLeftLeg, Kind::kFight, false, false },
+			{ "Battleaxe", kChief, 0x00013980, 6, 2, Limb::kTorso, Kind::kFight, false, false },
+			{ "Warhammer", kChief, 0x00013981, 6, 2, Limb::kRightArm, Kind::kFight, false, false },
+			{ "Bow", kChief, 0x00013985, 6, 3, Limb::kHead, Kind::kFight, false, false },
 			{ "Crossbow", kChief, 0x02000801, 6, 2, Limb::kHead, Kind::kFight, false },
-			{ "Firebolt", kChief, 0x00012FD0, 6, 2, Limb::kHead, Kind::kFight, false, true },
+			{ "Firebolt", kChief, 0x00012FD0, 6, 2, Limb::kHead, Kind::kFight, false, false },
 			{ "Ice Spike", kChief, 0x0002B96C, 6, 2, Limb::kRightLeg, Kind::kFight, false },
-			{ "Lightning Bolt", kChief, 0x0002DD29, 6, 2, Limb::kLeftArm, Kind::kFight, false, true },
+			{ "Lightning Bolt", kChief, 0x0002DD29, 6, 2, Limb::kLeftArm, Kind::kFight, false, false },
 			{ "Misses with a spell", kChief, 0x00012FD0, 6, 2, Limb::kHead, Kind::kMiss, false },
 			{ "Flames", kChief, 0x00012FCD, 6, 2, Limb::kHead, Kind::kFight, false },
 			{ "Frostbite", kChief, 0x0002B96B, 6, 2, Limb::kRightLeg, Kind::kFight, false },
@@ -140,7 +140,7 @@ namespace VATS::AutoTest
 			{ "Chain Lightning", kChief, 0x00045F9D, 6, 2, Limb::kHead, Kind::kFight, false },
 			{ "Lightning Storm", kChief, 0x0007E8E5, 6, 1, Limb::kTorso, Kind::kFight, false },
 			{ "Vampire's Bane", 0x0005593B, 0x020038B6, 6, 2, Limb::kHead, Kind::kFight, false },
-			{ "Left-hand sword", kChief, kSword, 6, 2, Limb::kRightArm, Kind::kFight, false, true, true },
+			{ "Left-hand sword", kChief, kSword, 6, 2, Limb::kRightArm, Kind::kFight, false, false, true },
 			{ "Fists", kChief, 0, 6, 3, Limb::kHead, Kind::kFight, false, true },
 			{ "Left-hand Firebolt", kChief, 0x00012FD0, 6, 2, Limb::kHead, Kind::kFight, false, false, true },
 			{ "Staff of Firebolts", kChief, 0x0004C6CA, 6, 2, Limb::kHead, Kind::kFight, false },
@@ -159,7 +159,7 @@ namespace VATS::AutoTest
 			{ "Heal Other on the undead", 0x0005593B, 0x00012FD2, 6, 1, Limb::kTorso, Kind::kNothing, false },
 			{ "Hunting a deer", 0x000CF89D, kSword, 6, 1, Limb::kTorso, Kind::kFight, true },
 			{ "A friend is left alone", 0x00013BAB, kSword, 6, 0, Limb::kTorso, Kind::kFriend, true },
-			{ "Standing, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKillMove, false, true },
+			{ "Standing, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKillMove, false, false },
 			{ "Standing, dagger", kChief, 0x0001397E, 6, 1, Limb::kTorso, Kind::kKillMove, false, false },
 			{ "Standing, war axe", kChief, 0x00013790, 6, 1, Limb::kTorso, Kind::kKillMove, false, false },
 			{ "Standing, mace", kChief, 0x00013982, 6, 1, Limb::kTorso, Kind::kKillMove, false, false },
@@ -168,16 +168,16 @@ namespace VATS::AutoTest
 			{ "Standing, warhammer", kChief, 0x00013981, 6, 1, Limb::kTorso, Kind::kKillMove, false, false },
 			{ "Standing, fists", kChief, 0, 6, 1, Limb::kTorso, Kind::kKillMove, false, false },
 			{ "Standing, two weapons", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKillMove, false, false, true },
-			{ "Standing, beheading, sword", kChief, 0x00012EB7, 6, 1, Limb::kHead, Kind::kKillMove, false, true },
+			{ "Standing, beheading, sword", kChief, 0x00012EB7, 6, 1, Limb::kHead, Kind::kKillMove, false, false },
 			{ "Standing, beheading, greatsword", kChief, 0x0001359D, 6, 1, Limb::kHead, Kind::kKillMove, false, false },
 			{ "Kneeling, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKneel, false, false },
-			{ "Kneeling, dagger", kChief, 0x0001397E, 6, 1, Limb::kTorso, Kind::kKneel, false, true },
+			{ "Kneeling, dagger", kChief, 0x0001397E, 6, 1, Limb::kTorso, Kind::kKneel, false, false },
 			{ "Kneeling, war axe", kChief, 0x00013790, 6, 1, Limb::kTorso, Kind::kKneel, false, false },
 			{ "Kneeling, mace", kChief, 0x00013982, 6, 1, Limb::kTorso, Kind::kKneel, false, false },
 			{ "Kneeling, greatsword", kChief, 0x0001359D, 6, 1, Limb::kTorso, Kind::kKneel, false, true },
 			{ "Kneeling, battleaxe", kChief, 0x00013980, 6, 1, Limb::kTorso, Kind::kKneel, false, false },
 			{ "Kneeling, warhammer", kChief, 0x00013981, 6, 1, Limb::kTorso, Kind::kKneel, false, true },
-			{ "Kneeling, fists", kChief, 0, 6, 1, Limb::kTorso, Kind::kKneel, false, true },
+			{ "Kneeling, fists", kChief, 0, 6, 1, Limb::kTorso, Kind::kKneel, false, false },
 			{ "Kneeling, two weapons", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKneel, false, false, true },
 			{ "Kneeling, beheading, sword", kChief, 0x00012EB7, 6, 1, Limb::kHead, Kind::kKneel, false, false },
 			{ "Kneeling, beheading, greatsword", kChief, 0x0001359D, 6, 1, Limb::kHead, Kind::kKneel, false, false },
@@ -214,58 +214,58 @@ namespace VATS::AutoTest
 			{ "Kill animation K, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing, "", 0x0005570B },
 			{ "Kill animation L, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing, "", 0x0005570C },
 			{ "Kill animation M, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing, "", 0x0005570D },
-			{ "Standing, beheading, battleaxe, right name", kChief, 0x00013980, 6, 1, Limb::kHead, Kind::kKillMove, false, true, false, Pose::kFacing, "", 0x000E519C },
+			{ "Standing, beheading, battleaxe, right name", kChief, 0x00013980, 6, 1, Limb::kHead, Kind::kKillMove, false, false, false, Pose::kFacing, "", 0x000E519C },
 			{ "Draugr, third animation", 0x0005593B, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing, "", 0x000BDA9F },
 			{ "Ordinary kill, spriggan", 0x00023AB9, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kNoKill, false, false, false, Pose::kFacing, "", 0x00000000 },
 			{ "Kill animation, wolf", 0x00023ABE, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
 			{ "Kill animation, death hound", 0x02008D76, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
 			{ "Kill animation, bear", 0x00023A8A, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
-			{ "Kill animation, sabre cat", 0x00023AB5, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, true, false, Pose::kFacing },
+			{ "Kill animation, sabre cat", 0x00023AB5, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
 			{ "Kill animation, troll", 0x00023ABA, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
-			{ "Kill animation, giant", 0x00023AAE, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, true, false, Pose::kFacing },
+			{ "Kill animation, giant", 0x00023AAE, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
 			{ "Kill animation, spider", 0x00023AAA, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
 			{ "Kill animation, large spider", 0x00041FB4, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
 			{ "Kill animation, draugr", 0x0005593B, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
 			{ "Kill animation, Falmer", 0x00052382, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
 			{ "Kill animation, hagraven", 0x00023AB0, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
 			{ "Kill animation, spriggan", 0x00023AB9, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
-			{ "Kill animation, Dwarven centurion", 0x0010F9B9, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, true, false, Pose::kFacing },
+			{ "Kill animation, Dwarven centurion", 0x0010F9B9, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
 			{ "Kill animation, dragon", kDragon, 0x00012EB7, 0, 1, Limb::kRightArm, Kind::kKillMove, false, false, false, Pose::kFacing },
 			{ "Kill animation, gargoyle", 0x0200A2CC, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
 			{ "Kill animation, chaurus hunter", 0x02005204, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
 			{ "Kill animation, Dwarven ballista", 0x04033251, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
 			{ "Kill animation, lurker", 0x0401B640, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
 			{ "Kill animation, boar", 0x0402403B, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
-			{ "Kill animation, ash hopper", 0x0401B657, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, true, false, Pose::kFacing },
+			{ "Kill animation, ash hopper", 0x0401B657, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
 			{ "Kill animation, riekling", 0x0403CBA3, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
 			{ "Werewolf kill", kChief, 0x000CDD84, 6, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
 			{ "Vampire Lord kill", kChief, 0x0200283A, 6, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
-			{ "Vampire Lord kill, from behind", kChief, 0x0200283A, 6, 1, Limb::kTorso, Kind::kKillMove, false, true, false, Pose::kBehind },
+			{ "Vampire Lord kill, from behind", kChief, 0x0200283A, 6, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kBehind },
 			{ "Sword and shield", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kShield },
 			{ "Mace and shield", kChief, 0x00013982, 6, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kShield },
 			{ "From behind, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kBehind },
 			{ "From behind, greatsword", kChief, 0x0001359D, 6, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kBehind },
 			{ "From behind, warhammer", kChief, 0x00013981, 6, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kBehind },
-			{ "From behind, fists", kChief, 0, 6, 1, Limb::kTorso, Kind::kKillMove, false, true, false, Pose::kBehind },
+			{ "From behind, fists", kChief, 0, 6, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kBehind },
 			{ "Sneak kill, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kSneak },
 			{ "Sneak kill, dagger", kChief, 0x0001397E, 6, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kSneak },
 			{ "Sneak kill, fists", kChief, 0, 6, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kSneak },
 			{ "Sneak ordinary kill, war axe", kChief, 0x00013790, 6, 1, Limb::kTorso, Kind::kNoKill, false, false, false, Pose::kSneak },
 			{ "Sneak ordinary kill, bow", kChief, 0x00013985, 6, 1, Limb::kTorso, Kind::kNoKill, false, false, false, Pose::kSneak },
-			{ "Sneak ordinary kill, crossbow", kChief, 0x02000801, 6, 1, Limb::kTorso, Kind::kNoKill, false, true, false, Pose::kSneak },
+			{ "Sneak ordinary kill, crossbow", kChief, 0x02000801, 6, 1, Limb::kTorso, Kind::kNoKill, false, false, false, Pose::kSneak },
 			{ "Sneak ordinary kill, Firebolt", kChief, 0x00012FD0, 6, 1, Limb::kTorso, Kind::kNoKill, false, false, false, Pose::kSneak },
 			{ "Sneak attack damage, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kSneakHit, false, false, false, Pose::kSneak },
 			{ "Sneak attack damage, greatsword", kChief, 0x0001359D, 6, 1, Limb::kTorso, Kind::kSneakHit, false, true, false, Pose::kSneak },
 			{ "Sneak attack damage, bow", kChief, 0x00013985, 6, 1, Limb::kTorso, Kind::kSneakHit, false, false, false, Pose::kSneak },
 			{ "Sneak attack damage, crossbow", kChief, 0x02000801, 6, 1, Limb::kTorso, Kind::kSneakHit, false, false, false, Pose::kSneak },
-			{ "Left hand only", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kDies, false, true, true, Pose::kLeftOnly },
-			{ "An enemy that cannot die", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kImmortal, false, true, false, Pose::kFacing },
+			{ "Left hand only", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kDies, false, false, true, Pose::kLeftOnly },
+			{ "An enemy that cannot die", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kImmortal, false, false, false, Pose::kFacing },
 			{ "First of three strikes kills", kChief, 0x00012EB7, 6, 3, Limb::kTorso, Kind::kFirst, false, false, false, Pose::kFacing },
 			{ "Werewolf claws", kChief, 0x000CDD84, 6, 3, Limb::kHead, Kind::kBeast, false, true },
 			{ "Vampire Lord claws", kChief, 0x0200283A, 6, 3, Limb::kRightArm, Kind::kBeast, false, true },
 			{ "Inventory opens during VATS", kChief, kSword, 6, 1, Limb::kTorso, Kind::kMenu, false, false, false, Pose::kFacing, "InventoryMenu" },
 			{ "Pause menu opens during VATS", kChief, kSword, 6, 1, Limb::kTorso, Kind::kMenu, false, false, false, Pose::kFacing, "Journal Menu" },
-			{ "Misses with a sword", kChief, 0x00012EB7, 6, 2, Limb::kHead, Kind::kMiss, false, true },
+			{ "Misses with a sword", kChief, 0x00012EB7, 6, 2, Limb::kHead, Kind::kMiss, false, false },
 			{ "Misses with a bow", kChief, 0x00013985, 6, 2, Limb::kHead, Kind::kMiss },
 		});
 
@@ -296,6 +296,7 @@ namespace VATS::AutoTest
 		float                    placeAt = 0.0f;  // how far off the enemy must still be put
 		int                      added = 0;
 		int                      blocks = 0;
+		bool                     noticed = false;
 		bool                     repeated = false;  // this test already had its second chance
 		bool                     stripped = false;  // the hands have been emptied
 		bool                     shot = false;
@@ -566,7 +567,7 @@ namespace VATS::AutoTest
 			}
 			// The head of a dragon is 400 in front of its middle.
 			const bool dragon = Now().enemy == kDragon;
-			const float away = Spray() ? 400.0f : Bow() ? (dragon ? 1100.0f : 700.0f) : dragon ? 520.0f : 260.0f;
+			const float away = Spray() ? 400.0f : Bow() ? (dragon ? 1100.0f : 700.0f) : dragon ? 520.0f : Now().pose == Pose::kSneak ? 420.0f : 260.0f;
 			actor->SetPosition(InFront(away), true);
 			actor->SetHeading(player->data.angle.z + (Unaware() ? 0.0f : 3.1415927f));
 			placeAt = away;
@@ -582,15 +583,17 @@ namespace VATS::AutoTest
 		{
 			Session::Rig(std::nullopt);
 			// A live enemy may block, and then its armor cannot be measured: up to three more tries.
-			if (!wrong.empty() && Now().kind == Kind::kPierce && Session::LastRound().blocked && blocks < 3) {
+			if (!wrong.empty() && blocks < 3 && ((Now().kind == Kind::kPierce && Session::LastRound().blocked) || noticed)) {
 				++blocks;
-				SKSE::log::info("TEST   {}: it blocked, once more", Now().name);
+				SKSE::log::info("TEST   {}: it {}, once more", Now().name, noticed ? "noticed the player" : "blocked");
+				noticed = false;
 				wrong.clear();
 				Remove();
 				Go(Step::kPrepare);
 				return;
 			}
 			blocks = 0;
+			noticed = false;
 			if (!wrong.empty() && Session::LastRound().reason == "a menu opened" && !std::exchange(repeated, true)) {
 				SKSE::log::info("TEST   {}: a menu got in the way, once more", Now().name);
 				wrong.clear();
@@ -782,6 +785,10 @@ namespace VATS::AutoTest
 				}
 				if (KillTest() && (a_actor->AsActorState()->GetLifeState() == RE::ACTOR_LIFE_STATE::kBleedout) != (Now().kind == Kind::kKneel)) {
 					Wrong(Now().kind == Kind::kKneel ? "the enemy was not kneeling" : "the enemy was kneeling");
+				}
+				if (Now().pose == Pose::kSneak && a_actor->RequestDetectionLevel(RE::PlayerCharacter::GetSingleton()) > 0) {
+					noticed = true;
+					Wrong("it noticed you, so this is no sneak attack");
 				}
 				if (Unaware()) {
 					a_actor->EnableAI(true);  // it stood still only so that it would not turn round before
@@ -1024,6 +1031,11 @@ namespace VATS::AutoTest
 						actor->AsActorValueOwner()->SetActorValue(RE::ActorValue::kHealth, 3.0f);
 						actor->AsActorValueOwner()->DamageActorValue(RE::ActorValue::kHealth, 1.0f);
 						LimbStore::SetLeft(actor.get(), Now().first, 0.9f);
+					}
+					if (Now().kind == Kind::kPierce) {
+						// With a crippled left arm it cannot block, so that its armor can be measured. It fights on.
+						actor->AsActorValueOwner()->DamageActorValue(RE::ActorValue::kHealth, 0.3f * Game::Health(actor.get()));
+						LimbStore::SetLeft(actor.get(), Limb::kLeftArm, 0.0f);
 					}
 					if (auto* perk = Now().kind == Kind::kPierce && Now().move ? RE::TESForm::LookupByID<RE::BGSPerk>(Now().move) : nullptr) {
 						player->AddPerk(perk, 1);

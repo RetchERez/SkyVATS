@@ -230,7 +230,10 @@ namespace VATS::Session
 		{
 			const auto  bounds = a_target->GetBoundMax() - a_target->GetBoundMin();
 			const float body = std::clamp(0.5f * std::min(bounds.x, bounds.y), 15.0f, 80.0f);
-			return std::clamp(Player()->GetReach(), 80.0f, 250.0f) * 0.8f + body;
+			// Claws end at the hand, whatever reach the game gives a beast.
+			const float reach = std::clamp(Player()->GetReach(), 80.0f, 250.0f) * (Held().weapon == Core::Weapon::kClaws ? 0.55f : 0.8f) + body;
+			// A long weapon swings over someone on their knees unless we stand close.
+			return KillMoves::IsDown(a_target) ? std::min(reach, 95.0f) : reach;
 		}
 
 		float Range(RE::Actor* a_target) { return Player()->GetPosition().GetDistance(a_target->GetPosition()); }
@@ -1562,7 +1565,7 @@ namespace VATS::Session
 					SKSE::log::warn("the blade touched the body ({:.0f} from the bone) and the game did not count it; giving its {:.1f} damage", strike.nearest, damage);
 					strike.resolved = strike.given = true;
 					++given;
-					bladeAway = strike.nearest;
+					bladeAway = std::max(bladeAway, strike.nearest);
 					a_target->DoDamage(Land(a_target, damage, health, false), Player(), true);
 					SetPhase(Phase::kAfter);
 				} else if ((!strike.attacking && strike.game > 0.6f && strike.time > 0.6f) || (strike.attacking && !swinging) || strike.game > 4.0f) {
@@ -2309,8 +2312,8 @@ namespace VATS::Session
 		blocked |= a_hit.flags.any(RE::HitData::Flag::kBlocked);
 		if (!Core::Info(strike.weapon).ranged) {
 			FollowBlade(a_target);
-			bladeAway = strike.nearest < 1e9f ? strike.nearest : -1.0f;
-			SKSE::log::info("the game counts a hit; the blade is {:.0f} from the nearest bone{}", bladeAway, a_hit.flags.any(RE::HitData::Flag::kBlocked) ? ", blocked" : "");
+			bladeAway = std::max(bladeAway, strike.nearest < 1e9f ? strike.nearest : -1.0f);
+			SKSE::log::info("the game counts a hit; the blade is {:.0f} from the nearest bone{}", strike.nearest, a_hit.flags.any(RE::HitData::Flag::kBlocked) ? ", blocked" : "");
 		}
 		const float before = a_hit.totalDamage;
 		float       correction = Core::ArmorCorrection(armor.stops[Core::Index(limb)], Game::ArmorStops(a_target));
