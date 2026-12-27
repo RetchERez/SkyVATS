@@ -399,6 +399,17 @@ static void Cuts()
 
 static void Forecast()
 {
+	Settings half;
+	half.damageDone = 0.5f;
+	Outlook weak{ 100.0f, {} };
+	weak.limbs.fill(1.0f);
+	Hit     blow;
+	blow.weapon = Weapon::kSword;
+	blow.damage = 20.0f;
+	blow.maxHealth = 100.0f;
+	CHECK(Expect(weak, blow, half) == 10.0f && weak.health == 90.0f);
+	CHECK(ApplySetting(half, "bKillMoves", "0") && !half.killMoves && ApplySetting(half, "fMaxStrikes", "3") && half.maxStrikes == 3.0f);
+
 	Settings settings;
 	Outlook  outlook{ 100.0f, {} };
 	outlook.limbs.fill(1.0f);

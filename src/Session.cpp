@@ -548,8 +548,9 @@ namespace VATS::Session
 		{
 			const float left = PoolNow() - queue.Reserved(PoolId(Held())) + 0.01f;
 			const float cost = CostNow();
-			const auto  more = cost <= 0.0f ? Core::Queue::kMax : static_cast<std::size_t>(std::max(0.0f, left) / cost);
-			return std::min(Core::Queue::kMax, queue.Size() + more);
+			const auto  most = static_cast<std::size_t>(GetSettings().maxStrikes);
+			const auto  more = cost <= 0.0f ? most : static_cast<std::size_t>(std::max(0.0f, left) / cost);
+			return std::min(most, queue.Size() + more);
 		}
 
 		// Full criticals that are not promised to a strike yet.
@@ -585,7 +586,7 @@ namespace VATS::Session
 				return;
 			}
 			const Core::Strike plan{ target->GetFormID(), selected, criticalArmed, CostNow(), criticalArmed ? 100 : chance, leftHand, PoolId(Held()) };
-			switch (queue.Push(plan, PoolNow())) {
+			switch (queue.Size() >= static_cast<std::size_t>(GetSettings().maxStrikes) ? Core::Queue::Add::kFull : queue.Push(plan, PoolNow())) {
 			case Core::Queue::Add::kOk:
 				criticalArmed = false;
 				status.clear();
@@ -593,7 +594,7 @@ namespace VATS::Session
 				Sound::Play(plan.critical ? Sound::Cue::kCritical : Sound::Cue::kAdd);
 				break;
 			case Core::Queue::Add::kFull:
-				Refuse(std::format("{} strikes is the most you can queue", Core::Queue::kMax).c_str());
+				Refuse(std::format("{} strikes is the most you can queue", static_cast<int>(GetSettings().maxStrikes)).c_str());
 				break;
 			case Core::Queue::Add::kNoStamina:
 				Refuse(std::format("Not enough {}", PoolName(Held())).c_str());
@@ -1208,7 +1209,7 @@ namespace VATS::Session
 		// This strike will kill. Now and then the game's own way to end it takes the place of the swing.
 		bool WantsKill(RE::Actor* a_target)
 		{
-			if (strike.plain || !strike.hits) {
+			if (strike.plain || !strike.hits || (!GetSettings().killMoves && !rigged)) {
 				return false;
 			}
 			strike.plain = true;  // asked once
@@ -1746,7 +1747,9 @@ namespace VATS::Session
 			hit.maxHealth = Game::MaxHealth(a_target);
 			hit.limbLeft = LimbStore::Left(a_target)[Core::Index(*limb)];
 			hit.essential = a_target->IsEssential();
-			const auto out = Core::Resolve(hit, settings);
+			auto normal = settings;
+			normal.damageDone = 1.0f;  // only for strikes in VATS
+			const auto out = Core::Resolve(hit, normal);
 			SKSE::log::info("normal hit {}: {:.1f} damage, {:.0f} units away, limb {:.2f} -> {:.2f}", Game::LimbName(a_target, *limb), hit.damage, away, hit.limbLeft, out.limbLeft);
 			// The hit itself keeps the damage the game gave it.
 			if (hit.damage < hit.health && out.limbLeft < hit.limbLeft) {

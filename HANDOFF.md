@@ -266,3 +266,4 @@ All 115 learnable spells (game, DLC, installed Creation Club) were checked with 
 
 - No kill animation was even tried: the test enemy healed to 6 to 10 health, so the strike was not sure to kill. The animations themselves are still unproven.
 - Owner's rule now: any melee strike that will kill may become a kill animation in place of the swing (`fKillMoveChance` 50 %), not only the last one, also with two weapons, and a strike at the head can behead. Every refusal is logged ("no kill animation: ...").
+- New settings: `bKillMoves` (on), `fMaxStrikes` (5), `fDamageDone` (1.0, VATS strikes only). The menu now has pages Fighting, Screen, Limbs and Kills, Controls.

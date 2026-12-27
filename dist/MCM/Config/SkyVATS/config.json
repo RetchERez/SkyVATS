@@ -91,6 +91,32 @@
           }
         },
         {
+          "id": "fMaxStrikes:Balance",
+          "type": "slider",
+          "text": "Most Strikes",
+          "help": "How many strikes you can choose in one round, if your stamina allows it.",
+          "valueOptions": {
+            "min": 1,
+            "max": 5,
+            "step": 1,
+            "formatString": "{0}",
+            "sourceType": "ModSettingFloat"
+          }
+        },
+        {
+          "id": "fDamageDone:Balance",
+          "type": "slider",
+          "text": "VATS Damage",
+          "help": "1.0 is normal. Higher or lower changes the damage of every strike in VATS, to enemies and to their limbs.",
+          "valueOptions": {
+            "min": 0.25,
+            "max": 3,
+            "step": 0.25,
+            "formatString": "{2}",
+            "sourceType": "ModSettingFloat"
+          }
+        },
+        {
           "id": "fCriticalFill:Balance",
           "type": "slider",
           "text": "Critical Meter Speed",
@@ -157,15 +183,6 @@
           }
         },
         {
-          "id": "bShowDamage:Balance",
-          "type": "toggle",
-          "text": "Show Expected Damage",
-          "help": "Shows how much health a strike on each limb should take, and marks on the bars what all your chosen strikes would do if they hit.",
-          "valueOptions": {
-            "sourceType": "ModSettingBool"
-          }
-        },
-        {
           "id": "bLimbArmor:Balance",
           "type": "toggle",
           "text": "Armor for Each Limb",
@@ -182,10 +199,25 @@
           "valueOptions": {
             "sourceType": "ModSettingBool"
           }
-        },
+        }
+      ]
+    },
+    {
+      "pageDisplayName": "Screen",
+      "cursorFillMode": "topToBottom",
+      "content": [
         {
           "type": "header",
           "text": "Screen"
+        },
+        {
+          "id": "bShowDamage:Balance",
+          "type": "toggle",
+          "text": "Show Expected Damage",
+          "help": "Shows how much health a strike on each limb should take, and marks on the bars what all your chosen strikes would do if they hit.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
         },
         {
           "id": "fTextSize:Screen",
@@ -285,7 +317,7 @@
       ]
     },
     {
-      "pageDisplayName": "Slicing",
+      "pageDisplayName": "Limbs and Kills",
       "cursorFillMode": "topToBottom",
       "content": [
         {
@@ -369,19 +401,6 @@
           }
         },
         {
-          "id": "fKillMoveChance:Finisher",
-          "type": "slider",
-          "text": "Kill Animations",
-          "help": "How often a strike that will kill a person in melee becomes one of Skyrim's own kill animations instead of a normal swing. At the head, blades and axes can behead. 0% turns them off.",
-          "valueOptions": {
-            "min": 0,
-            "max": 100,
-            "step": 5,
-            "formatString": "{0}%",
-            "sourceType": "ModSettingFloat"
-          }
-        },
-        {
           "id": "fFinisherTime:Finisher",
           "type": "slider",
           "text": "Time to Choose",
@@ -391,6 +410,32 @@
             "max": 5,
             "step": 0.5,
             "formatString": "{1} s",
+            "sourceType": "ModSettingFloat"
+          }
+        },
+        {
+          "type": "header",
+          "text": "Kill Animations"
+        },
+        {
+          "id": "bKillMoves:Finisher",
+          "type": "toggle",
+          "text": "Kill Animations",
+          "help": "A melee strike in VATS that will kill a person can become one of Skyrim's own kill animations or a beheading. Off: always a normal swing.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        },
+        {
+          "id": "fKillMoveChance:Finisher",
+          "type": "slider",
+          "text": "Chance",
+          "help": "How often a killing strike becomes a kill animation. 100% is every time it is possible.",
+          "valueOptions": {
+            "min": 0,
+            "max": 100,
+            "step": 5,
+            "formatString": "{0}%",
             "sourceType": "ModSettingFloat"
           }
         }

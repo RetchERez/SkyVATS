@@ -136,6 +136,8 @@ namespace VATS::Core
 		float criticalFill{ 100.0f };  // percent of Fallout 4's rate
 		float damageTaken{ 0.10f };  // share of a blow the player feels during VATS, as in Fallout 4
 		float limbHealth{ 1.0f };
+		float damageDone{ 1.0f };  // on every strike in VATS
+		float maxStrikes{ 5.0f };  // in one round, if stamina allows
 		bool  damageMultipliers{ true };
 		bool  showDamage{ true };   // what each strike should take off
 		bool  onlyEnemies{ true };  // nobody who has done nothing to the player
@@ -150,6 +152,7 @@ namespace VATS::Core
 		bool         finisher{ true };
 		std::int32_t finisherWhen{ 0 };
 		float        finisherChance{ 50.0f };
+		bool         killMoves{ true };
 		float        killMoveChance{ 50.0f };  // a killing strike is one of Skyrim's kill animations instead of a swing
 		float        finisherTime{ 2.5f };
 
@@ -200,6 +203,8 @@ namespace VATS::Core
 		FloatSetting{ "fStaminaCost", &Settings::staminaCost, 0.0f, 3.0f },
 		FloatSetting{ "fCriticalFill", &Settings::criticalFill, 0.0f, 500.0f },
 		FloatSetting{ "fDamageTaken", &Settings::damageTaken, 0.0f, 1.0f },
+		FloatSetting{ "fDamageDone", &Settings::damageDone, 0.25f, 3.0f },
+		FloatSetting{ "fMaxStrikes", &Settings::maxStrikes, 1.0f, 5.0f },
 		FloatSetting{ "fLimbHealth", &Settings::limbHealth, 0.25f, 4.0f },
 		FloatSetting{ "fFinisherChance", &Settings::finisherChance, 0.0f, 100.0f },
 		FloatSetting{ "fKillMoveChance", &Settings::killMoveChance, 0.0f, 100.0f },
@@ -211,7 +216,7 @@ namespace VATS::Core
 		FloatSetting{ "fSoundVolume", &Settings::soundVolume, 0.0f, 1.0f },
 	};
 
-	inline constexpr std::array<std::pair<std::string_view, bool Settings::*>, 14> kBoolSettings{ {
+	inline constexpr std::array<std::pair<std::string_view, bool Settings::*>, 15> kBoolSettings{ {
 		{ "bLimbArmor", &Settings::limbArmor },
 		{ "bOnlyEnemies", &Settings::onlyEnemies },
 		{ "bShowDamage", &Settings::showDamage },
@@ -223,6 +228,7 @@ namespace VATS::Core
 		{ "bRealisticCuts", &Settings::realisticCuts },
 		{ "bCutHigh", &Settings::cutHigh },
 		{ "bFinisher", &Settings::finisher },
+		{ "bKillMoves", &Settings::killMoves },
 		{ "bTestTools", &Settings::testTools },
 		{ "bPadHold", &Settings::padHold },
 		{ "bVatsSkills", &Settings::vatsSkills },
@@ -759,7 +765,7 @@ namespace VATS::Core
 	{
 		const auto& limb = Info(a_hit.limb);
 		const auto& weapon = Info(a_hit.weapon);
-		const float damage = a_hit.damage * (a_hit.critical ? 2.0f : 1.0f);
+		const float damage = a_hit.damage * a_settings.damageDone * (a_hit.critical ? 2.0f : 1.0f);
 		const bool  mayCut = a_hit.cutAllowed && a_settings.slicing && CanBeCut(a_hit.limb) && !a_hit.essential;
 
 		const auto  cuts = CutsWith(a_hit.weapon, a_settings);
