@@ -11,8 +11,9 @@ namespace VATS::KillMoves
 	void Prepare(RE::Actor* a_target);    // a moment before Play
 	// a_first is the one to begin with, then the next. a_moment is when its blow kills, in seconds.
 	bool Play(RE::Actor* a_target, bool a_behead, bool a_unseen, std::uint32_t a_pick, std::size_t& a_first, float& a_moment);
-	void Finish(RE::Actor* a_target);  // the blow has fallen, so it dies, whatever its animation did
-	void Release();                    // the player is free again
+	bool Joined(RE::Actor* a_target);     // both really move together
+	void Finish(RE::Actor* a_target);     // the blow has fallen, so it dies, whatever its animation did
+	void Release(RE::Actor* a_target);    // both are free again, and it can die like anyone else
 	std::string Report(RE::Actor* a_target);
 	bool IsRunning(RE::Actor* a_target);
 }

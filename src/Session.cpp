@@ -62,6 +62,7 @@ namespace VATS::Session
 			float power = 1.0f;  // how far the game thought the bow was drawn
 			bool            plain = false;  // no kill animation for this one
 			bool            killing = false;  // it has really begun
+			bool            joined = false;   // and both moved together
 			bool            behead = false;
 			std::uint32_t   pick = 0;  // of the kill animations
 			std::size_t     move = 0;
@@ -415,6 +416,9 @@ namespace VATS::Session
 			SKSE::log::info("VATS ends: {}, {} strikes left in the queue", a_reason, queue.Size());
 			lastRound = { a_reason, 0, 0 };
 			if (state == State::kPlaying) {
+				if (const auto target = strike.target.get(); target && strike.phase == Phase::kKill) {
+					KillMoves::Release(target.get());
+				}
 				viewFrames = 5;
 			}
 			if (state == State::kPlaying && !plays.empty()) {
@@ -1322,9 +1326,9 @@ namespace VATS::Session
 			return true;
 		}
 
-		void SwingInstead()
+		void SwingInstead(RE::Actor* a_target)
 		{
-			KillMoves::Release();
+			KillMoves::Release(a_target);
 			SetPhase(Phase::kStep);
 		}
 
@@ -1335,13 +1339,7 @@ namespace VATS::Session
 				if (a_target->IsDead()) {
 					Refund("Already Down");
 				} else if (strike.game >= std::max(0.1f, strike.next) && !PlayKill(a_target)) {
-					// Someone sinking to their knees may need a moment until they are there.
-					if (KillMoves::IsDown(a_target) && strike.game < 0.8f) {
-						strike.move = 0;
-						strike.next = strike.game + 0.3f;
-					} else {
-						SwingInstead();
-					}
+					SwingInstead(a_target);
 				}
 				return;
 			}
@@ -1359,26 +1357,31 @@ namespace VATS::Session
 			if (!strike.resolved) {
 				strike.healthSeen = Game::Health(a_target);
 			}
-			// The game plays these about half as fast again as they are written.
-			const float over = strike.moment * 1.5f + 1.5f;
-			if (!strike.resolved && !playing && !strike.killing) {
-				if (strike.time > 1.0f) {
-					SKSE::log::warn("the kill animation did not begin");
+			// The game takes about half as long again for these as they are written.
+			const float over = strike.moment * 1.5f + 0.5f;
+			const bool  together = KillMoves::Joined(a_target);
+			strike.joined |= together;
+			if (!strike.resolved && !strike.joined) {
+				if (strike.game > 0.8f) {
+					SKSE::log::warn("the two did not come together: {}", KillMoves::Report(a_target));
+					KillMoves::Release(a_target);
+					Player()->NotifyAnimationGraph("pairedStop");
+					a_target->NotifyAnimationGraph("pairedStop");
 					if (!PlayKill(a_target)) {
-						SwingInstead();
+						SwingInstead(a_target);
 					}
 				}
-			} else if (!strike.resolved && (strike.game > over || (!playing && strike.game > 0.5f))) {
+			} else if (!strike.resolved && (strike.game > over || !together)) {
 				if (strike.game > over + 1.5f) {
 					SKSE::log::warn("nothing kills it");
-					SwingInstead();
+					SwingInstead(a_target);
 				} else if (strike.game >= strike.next) {
 					strike.next = strike.game + 0.4f;
 					SKSE::log::warn("the blow has fallen and it still stands, so it dies now; {}", KillMoves::Report(a_target));
 					KillMoves::Finish(a_target);
 				}
-			} else if (strike.resolved && (!playing || strike.game > over + 1.5f)) {
-				KillMoves::Release();
+			} else if (strike.resolved && (!playing || strike.game > over + 2.5f)) {
+				KillMoves::Release(a_target);
 				SetPhase(Phase::kAfter);
 			}
 		}

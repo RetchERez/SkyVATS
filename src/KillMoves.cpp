@@ -102,6 +102,30 @@ namespace VATS::KillMoves
 		// Badly hurt people sink to their knees. Most killing strikes meet them like that.
 		bool IsKneeling(RE::Actor* a_actor) { return a_actor->AsActorState()->GetLifeState() == RE::ACTOR_LIFE_STATE::kBleedout; }
 
+		RE::MiddleHighProcessData* Process(RE::Actor* a_actor)
+		{
+			auto* process = a_actor->GetActorRuntimeData().currentProcess;
+			return process ? process->middleHigh : nullptr;
+		}
+
+		// During these animations the game holds the death of the one that is struck back until the end: unk2F8 is 1, and
+		// more once something has tried to kill it. An animation that breaks off leaves it like that, alive at no health.
+		bool IsHeld(RE::Actor* a_actor)
+		{
+			const auto* process = Process(a_actor);
+			return process && process->unk2F8 != 0;
+		}
+
+		void LetDie(RE::Actor* a_actor)
+		{
+			auto* process = Process(a_actor);
+			if (process && process->unk2F8 != 0 && !process->inDeferredKill) {  // that one is set by quests, which know why
+				SKSE::log::info("its death was held back ({}), no longer", process->unk2F8);
+				process->unk2F8 = 0;
+				process->deferredKillTimer = 0.0f;
+			}
+		}
+
 		bool IsPerson(RE::Actor* a_actor)
 		{
 			const auto* person = RE::TESForm::LookupByID<RE::BGSKeyword>(0x00013794);
@@ -155,7 +179,7 @@ namespace VATS::KillMoves
 				return {};  // the armed hand strikes, and the animations are for the right one
 			}
 			if (const auto* creature = CreatureOf(a_target)) {
-				if (behind) {
+				if (behind && creature->races[0] != 0x00012E82) {  // a dragon turns its long neck all the time
 					return {};
 				}
 				if (IsKneeling(a_target)) {
@@ -203,6 +227,7 @@ namespace VATS::KillMoves
 		const auto* theirs = a_target->AsActorState();
 		const float step = CreatureOf(a_target) ? 70.0f : 40.0f;
 		const char* why = a_target->IsEssential() || a_target->IsDead() || (a_target->GetActorBase() && a_target->GetActorBase()->IsEssential())                                        ? "it cannot die" :
+		                  IsHeld(a_target)                                                                     ? "a quest or another animation keeps it alive" :
 		                  player->IsOnMount() || a_target->IsOnMount()                                         ? "someone rides" :
 		                  theirs->GetKnockState() != RE::KNOCK_STATE_ENUM::kNormal                             ? "it is falling" :
 		                  theirs->GetSitSleepState() != RE::SIT_SLEEP_STATE::kNormal                           ? "it is sitting or lying" :
@@ -238,9 +263,9 @@ namespace VATS::KillMoves
 
 	void Prepare(RE::Actor* a_target)
 	{
-		// Someone in the middle of a swing, a taunt or a look around does not join in.
+		// Someone in the middle of a swing, or a stagger does not join in.
 		if (!IsKneeling(a_target)) {
-			for (const auto* event : { "attackStop", "recoilStop", "staggerStop", "IdleForceDefaultState" }) {
+			for (const auto* event : { "attackStop", "recoilStop", "staggerStop" }) {
 				a_target->NotifyAnimationGraph(event);
 			}
 		}
@@ -251,23 +276,38 @@ namespace VATS::KillMoves
 		const auto one = [](RE::Actor* a_actor) {
 			bool synced = false;
 			a_actor->GetGraphVariableBool("bIsSynced", synced);
-			return std::format("kill move {}, together {}, attack state {}", a_actor->IsInKillMove(), synced, static_cast<int>(a_actor->AsActorState()->GetAttackState()));
+			return std::format("kill move {}, together {}, death held {}, attack state {}", a_actor->IsInKillMove(), synced, IsHeld(a_actor), static_cast<int>(a_actor->AsActorState()->GetAttackState()));
 		};
 		return std::format("you: {}; enemy: {}", one(Player()), one(a_target));
+	}
+
+	bool Joined(RE::Actor* a_target)
+	{
+		bool you = false;
+		bool enemy = false;
+		return Player()->GetGraphVariableBool("bIsSynced", you) && you && a_target->GetGraphVariableBool("bIsSynced", enemy) && enemy;
 	}
 
 	void Finish(RE::Actor* a_target)
 	{
 		using Flag = RE::Actor::BOOL_FLAGS;
+		LetDie(a_target);
 		// While this is set nothing can hurt it, and when it never joined in, nothing takes it away.
 		a_target->GetActorRuntimeData().boolFlags.reset(Flag::kIsInKillMove);
-		a_target->NotifyAnimationGraph("pairedStop");
+		if (!Joined(a_target)) {
+			a_target->NotifyAnimationGraph("pairedStop");
+		}
 		a_target->KillImpl(Player(), Game::Health(a_target) + 1.0f, true, true);
 	}
 
-	void Release()
+	void Release(RE::Actor* a_target)
 	{
-		Player()->GetActorRuntimeData().boolFlags.reset(RE::Actor::BOOL_FLAGS::kIsInKillMove);
+		using Flag = RE::Actor::BOOL_FLAGS;
+		Player()->GetActorRuntimeData().boolFlags.reset(Flag::kIsInKillMove);
+		if (a_target && !a_target->IsDead()) {
+			a_target->GetActorRuntimeData().boolFlags.reset(Flag::kIsInKillMove);
+			LetDie(a_target);
+		}
 	}
 
 	bool Play(RE::Actor* a_target, bool a_behead, bool a_unseen, std::uint32_t a_pick, std::size_t& a_first, float& a_moment)

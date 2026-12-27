@@ -133,16 +133,16 @@ namespace VATS::AutoTest
 			{ "Calm", 0x00023ABE, 0x0004DEE9, 6, 1, Limb::kTorso, Kind::kEffect, false },
 			{ "Soul Trap", kChief, 0x0004DBA4, 6, 1, Limb::kTorso, Kind::kEffect, false },
 			{ "Ice Storm", kChief, 0x00045F9C, 6, 2, Limb::kTorso, Kind::kFight, false },
-			{ "Weak to fire, frost troll", 0x00023ABB, 0x00012FD0, 6, 1, Limb::kTorso, Kind::kResist, false, true, false, Pose::kFacing, "Weak to Fire 50%" },
-			{ "Resists frost, frost troll", 0x00023ABB, 0x0002B96C, 6, 1, Limb::kTorso, Kind::kResist, false, true, false, Pose::kFacing, "Resists Frost 33%" },
-			{ "Immune to fire, flame atronach", 0x00023AA6, 0x00012FD0, 6, 1, Limb::kTorso, Kind::kResist, false, true, false, Pose::kFacing, "Immune to Fire" },
-			{ "Resists fire and magic, bandit", 0x0003DE8A, 0x00012FD0, 6, 1, Limb::kTorso, Kind::kResist, false, true, false, Pose::kFacing, "Resists Fire 75%" },
+			{ "Weak to fire, frost troll", 0x00023ABB, 0x00012FD0, 6, 1, Limb::kTorso, Kind::kResist, false, false, false, Pose::kFacing, "Weak to Fire 50%" },
+			{ "Resists frost, frost troll", 0x00023ABB, 0x0002B96C, 6, 1, Limb::kTorso, Kind::kResist, false, false, false, Pose::kFacing, "Resists Frost 33%" },
+			{ "Immune to fire, flame atronach", 0x00023AA6, 0x00012FD0, 6, 1, Limb::kTorso, Kind::kResist, false, false, false, Pose::kFacing, "Immune to Fire" },
+			{ "Resists fire and magic, bandit", 0x0003DE8A, 0x00012FD0, 6, 1, Limb::kTorso, Kind::kResist, false, false, false, Pose::kFacing, "Resists Fire 75%" },
 			{ "Armor on each limb", kChief, kSword, 6, 2, Limb::kHead, Kind::kArmor, true },
 			{ "Banish Daedra", 0x00023AA6, 0x0006D22C, 6, 1, Limb::kTorso, Kind::kNothing, false },
 			{ "Heal Other on the undead", 0x0005593B, 0x00012FD2, 6, 1, Limb::kTorso, Kind::kNothing, false },
 			{ "Hunting a deer", 0x000CF89D, kSword, 6, 1, Limb::kTorso, Kind::kFight, true },
 			{ "A friend is left alone", 0x00013BAB, kSword, 6, 0, Limb::kTorso, Kind::kFriend, true },
-			{ "Standing, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKillMove, false, false },
+			{ "Standing, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKillMove, false, true },
 			{ "Standing, dagger", kChief, 0x0001397E, 6, 1, Limb::kTorso, Kind::kKillMove, false, false },
 			{ "Standing, war axe", kChief, 0x00013790, 6, 1, Limb::kTorso, Kind::kKillMove, false, false },
 			{ "Standing, mace", kChief, 0x00013982, 6, 1, Limb::kTorso, Kind::kKillMove, false, false },
@@ -195,7 +195,7 @@ namespace VATS::AutoTest
 			{ "Kill animation, draugr", 0x0005593B, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
 			{ "Kill animation, Falmer", 0x00052382, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
 			{ "Kill animation, hagraven", 0x00023AB0, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
-			{ "Kill animation, spriggan", 0x00023AB9, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
+			{ "Kill animation, spriggan", 0x00023AB9, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, true, false, Pose::kFacing },
 			{ "Kill animation, Dwarven centurion", 0x0010F9B9, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
 			{ "Kill animation, dragon", kDragon, 0x00012EB7, 0, 1, Limb::kRightArm, Kind::kKillMove, false, true, false, Pose::kFacing },
 			{ "Kill animation, gargoyle", 0x0200A2CC, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, true, false, Pose::kFacing },
@@ -218,10 +218,10 @@ namespace VATS::AutoTest
 			{ "Sneak kill, dagger", kChief, 0x0001397E, 6, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kSneak },
 			{ "Sneak kill, fists", kChief, 0, 6, 1, Limb::kTorso, Kind::kKillMove, false, true, false, Pose::kSneak },
 			{ "Sneak ordinary kill, war axe", kChief, 0x00013790, 6, 1, Limb::kTorso, Kind::kNoKill, false, false, false, Pose::kSneak },
-			{ "Sneak ordinary kill, bow", kChief, 0x00013985, 6, 1, Limb::kTorso, Kind::kNoKill, false, true, false, Pose::kSneak },
+			{ "Sneak ordinary kill, bow", kChief, 0x00013985, 6, 1, Limb::kTorso, Kind::kNoKill, false, false, false, Pose::kSneak },
 			{ "Sneak ordinary kill, crossbow", kChief, 0x02000801, 6, 1, Limb::kTorso, Kind::kNoKill, false, false, false, Pose::kSneak },
 			{ "Sneak ordinary kill, Firebolt", kChief, 0x00012FD0, 6, 1, Limb::kTorso, Kind::kNoKill, false, false, false, Pose::kSneak },
-			{ "Sneak attack damage, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kSneakHit, false, true, false, Pose::kSneak },
+			{ "Sneak attack damage, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kSneakHit, false, false, false, Pose::kSneak },
 			{ "Sneak attack damage, greatsword", kChief, 0x0001359D, 6, 1, Limb::kTorso, Kind::kSneakHit, false, false, false, Pose::kSneak },
 			{ "Sneak attack damage, bow", kChief, 0x00013985, 6, 1, Limb::kTorso, Kind::kSneakHit, false, false, false, Pose::kSneak },
 			{ "Sneak attack damage, crossbow", kChief, 0x02000801, 6, 1, Limb::kTorso, Kind::kSneakHit, false, false, false, Pose::kSneak },
@@ -728,7 +728,13 @@ namespace VATS::AutoTest
 				}
 				return;
 			}
-			if (KillTest() && (round.killMoves != 1 || !a_actor->IsDead())) {
+			if (Now().kind == Kind::kKneel) {
+				// The game refuses these for someone who is down, so an ordinary strike must do.
+				SKSE::log::info("TEST   {}: {} kill animations", Now().name, round.killMoves);
+				if (!a_actor->IsDead()) {
+					Wrong("the enemy did not die");
+				}
+			} else if (KillTest() && (round.killMoves != 1 || !a_actor->IsDead())) {
 				Wrong("no kill animation was played");
 			}
 			if (KillTest() && Now().first == Limb::kHead && Slicing::IsCut(a_actor, Limb::kHead) == Blunt()) {
