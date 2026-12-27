@@ -341,3 +341,10 @@ All 115 learnable spells (game, DLC, installed Creation Club) were checked with 
 - Audit of every paired animation in the five masters against ours (owner asked): 14 were missing and are in now. Twelve for a sword or dagger on people (pa_KillMove, B to D, F to M), draugr 000BDA9F, and 000E519C for the battleaxe beheading, because 000F4690 has an event the player's 1hm_behavior does not know. 145 now. What is left is scenes, vampire feeding, a dragon's own bite and one that belongs to one certain character.
 - Conditions of a refused animation are now always left out for the last try, not only those of other mods.
 - `KillMoves::Only` forces one animation, for tests. 15 tests marked. Installed as pkg40, not seen in the game yet.
+
+## Run 20 (2026-12-27 11:39): 14 of 15
+
+- All 14 new kill animations ran, both fighters joined and the enemy died, each forced by form ID. The battleaxe beheading starts with its conditions left out.
+- Spriggan refused again: it does not cast (0), its attack state stays 1 whatever we send. Decided: no kill animations for spriggans, an ordinary strike at once. The wait after a refusal is 0.4 s now. 141 animations.
+- One test is marked, "Ordinary kill, spriggan"; not needed before the owner plays. Installed as pkg41, this last build has not run in the game.
+- Next: owner plays normally and judges the look, then page GIF and about 8 screenshots, then offer other mods one at a time.

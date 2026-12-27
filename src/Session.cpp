@@ -1341,8 +1341,8 @@ namespace VATS::Session
 				} else if (strike.game >= std::max(0.1f, strike.next) && !PlayKill(a_target)) {
 					// The game refuses while an attack or a spell is still under way, so stop that and ask again.
 					// Those who are down are always refused.
-					if (strike.game < 1.0f && !KillMoves::IsDown(a_target)) {
-						KillMoves::Prepare(a_target, strike.game > 0.4f);
+					if (strike.game < 0.4f && !KillMoves::IsDown(a_target)) {
+						KillMoves::Prepare(a_target);
 						strike.next = strike.game + 0.1f;
 					} else {
 						SwingInstead(a_target);

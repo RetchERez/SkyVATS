@@ -164,7 +164,7 @@ Mods that only add armor, weapons, followers, quests, textures or weather should
 [*][color=#FFFFFF][b]Plugin file[/b][/color]: SkyVATS.esp is a light plugin with one quest for the settings menu, it changes none of the game's records, so it cannot conflict in the load order and needs no conflict patch
 [*][color=#FFFFFF][b]Animations[/b][/color]: none are added or replaced, strikes use whatever attack animations you have installed, kill animations are the game's own
 [*][color=#FFFFFF][b]Hits[/b][/color]: the game itself makes each hit, SkyVATS takes it at one place in the hit code and adds the limb, limb damage and criticals
-[*][color=#FFFFFF][b]Kill animations[/b][/color]: SkyVATS knows 145 of the game's paired animations and starts a fitting one when a melee strike will kill
+[*][color=#FFFFFF][b]Kill animations[/b][/color]: SkyVATS knows 141 of the game's paired animations and starts a fitting one when a melee strike will kill
 [*][color=#FFFFFF][b]Camera[/b][/color]: SkyVATS moves the third person camera only while strikes play, mods that move the same camera at that moment clash
 [*][color=#FFFFFF][b]Time[/b][/color]: it sets the game's global speed while VATS is open and gives it back after, if another mod changes the speed meanwhile SkyVATS lets go
 [*][color=#FFFFFF][b]Buttons[/b][/color]: while VATS is open the buttons go to VATS, so hotkeys of other mods wait until you leave
@@ -177,7 +177,7 @@ Mods that only add armor, weapons, followers, quests, textures or weather should
 [*][b][url=https://www.nexusmods.com/skyrimspecialedition/mods/126203]Dismembering Framework[/url][/b]: SkyVATS calls its public interface to cut, without it cutting is off and everything else works
 [*][b][url=https://www.nexusmods.com/skyrimspecialedition/mods/51614]True Directional Movement[/url][/b]: SkyVATS uses its public interface to switch off directional movement and target lock while VATS is open, and gives both back when you leave
 [*][b][url=https://www.nexusmods.com/skyrimspecialedition/mods/62775]TrueHUD[/url][/b]: it draws its own health bars and touches no combat, so the worst case is a bar behind a VATS box
-[*][b][url=https://www.nexusmods.com/skyrimspecialedition/mods/668]VioLens[/url][/b]: it is a plugin without code that overrides 41 of the 145 kill animations SkyVATS uses and changes the conditions of 39, if one of those refuses to start SkyVATS plays it without the conditions
+[*][b][url=https://www.nexusmods.com/skyrimspecialedition/mods/668]VioLens[/url][/b]: it is a plugin without code that overrides 41 of the 141 kill animations SkyVATS uses and changes the conditions of 39, if one of those refuses to start SkyVATS plays it without the conditions
 [*][b][url=https://www.nexusmods.com/skyrimspecialedition/mods/1368]Wildcat[/url][/b]: it has no code of its own and changes none of the kill animations SkyVATS uses, but it charges stamina for attacks, and that can come on top of the VATS cost
 [*][b][url=https://www.nexusmods.com/skyrimspecialedition/mods/34549]Blade and Blunt[/url][/b]: its code is made for the 1.7 address files, it changes only the general conditions for kill animations, which SkyVATS does not use, and its stamina costs can come on top, it also needs [url=https://www.nexusmods.com/skyrimspecialedition/mods/84743]Actor Value Generator[/url]
 [*][b][url=https://www.nexusmods.com/skyrimspecialedition/mods/15309]TK Dodge AE[/url][/b]: its code is made for the 1.7 address files, and a dodge and a VATS strike never run at the same time
@@ -224,6 +224,7 @@ Most mods are fine. These kinds are likely to clash:
 [*]With the shoulder and hip setting the whole limb disappears, but the piece that falls is the forearm or calf
 [*]Shouts, runes, summons, healing yourself, power attacks, bashes and horseback are outside VATS
 [*]Bosses take heavy damage from a critical on a crippled limb instead of dying at once
+[*]Spriggans and enemies on their knees die from an ordinary strike, the game refuses kill animations on them
 [*]Skyrim VR is not supported
 [*]Other Skyrim versions than 1.7.104 have not been tested
 [/list]

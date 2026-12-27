@@ -60,7 +60,7 @@ namespace VATS::KillMoves
 			{ { 0x00000D53 }, { 0x000F4662, 0x000F4663, 0x000BDA9F }, { 0x000F4664, 0x000F4663 }, { 0x000F62A6 }, { 0x000F62A7 } },  // draugr
 			{ { 0x000131F4 }, { 0x000F4666, 0x000F4667, 0x000F4668 }, { 0x000F4667, 0x000F4668 }, { 0x000F4682, 0x000F4683 }, { 0x000B8592 } },  // Falmer
 			{ { 0x000131FB }, { 0x000F466C, 0x000F466D }, { 0x000F466C }, { 0x000F4685 }, { 0x000C19B9 } },  // hagravens
-			{ { 0x00013204 }, { 0x000F4672 }, { 0x000F4671, 0x000F4672 }, { 0x000F4686 }, { 0x000F468F } },  // spriggans
+			{ { 0x00013204 }, {}, {}, {}, {} },  // spriggans: the game has four, but refuses them once it fights
 			{ { 0x000131F1 }, { 0x000F4673, 0x000F4674 }, { 0x000F4673 }, { 0x000F4688 }, { 0x000D0797 } },  // Dwarven centurions
 			{ { 0x00012E82 }, { 0x000F4661, 0x000F4660 }, { 0x000F4660 }, { 0x000F4681 }, { 0x000F4692, 0x000F4693 } },  // dragons
 			{ { 0x0200A2C6, 0x02010D00, 0x02019D86 }, { 0x02013B70, 0x02013B71 }, { 0x02013B71 }, { 0x02013B72 }, { 0x02013B73 } },  // gargoyles
@@ -81,12 +81,12 @@ namespace VATS::KillMoves
 			{ 0x000F465D, 1.0f }, { 0x000F465E, 1.7f }, { 0x000F4660, 15.5f }, { 0x000F4661, 11.1f }, { 0x000F4662, 4.0f }, { 0x000F4663, 1.0f },
 			{ 0x000F4664, 1.3f }, { 0x000F4666, 1.5f }, { 0x000F4667, 1.4f }, { 0x000F4668, 1.8f }, { 0x000F4669, 3.8f }, { 0x000F466A, 1.6f },
 			{ 0x000F466B, 2.1f }, { 0x000F466C, 1.4f }, { 0x000F466D, 1.6f }, { 0x000F466E, 2.1f }, { 0x000F466F, 1.7f }, { 0x000F4670, 3.5f },
-			{ 0x000F4671, 2.1f }, { 0x000F4672, 1.7f }, { 0x000F4673, 3.4f }, { 0x000F4674, 2.6f }, { 0x000F4675, 1.7f }, { 0x000F4676, 1.3f },
+			{ 0x000F4673, 3.4f }, { 0x000F4674, 2.6f }, { 0x000F4675, 1.7f }, { 0x000F4676, 1.3f },
 			{ 0x000F4677, 1.8f }, { 0x000F4678, 1.5f }, { 0x000F4679, 1.8f }, { 0x000F467A, 2.2f }, { 0x000F467B, 1.9f }, { 0x000F467C, 2.6f },
 			{ 0x000F467D, 2.0f }, { 0x000F467E, 2.0f }, { 0x000F467F, 1.2f }, { 0x000F4680, 2.5f }, { 0x000F4681, 4.2f }, { 0x000F4682, 1.8f },
-			{ 0x000F4683, 1.6f }, { 0x000F4684, 1.9f }, { 0x000F4685, 1.1f }, { 0x000F4686, 1.7f }, { 0x000F4687, 1.9f }, { 0x000F4688, 3.6f },
+			{ 0x000F4683, 1.6f }, { 0x000F4684, 1.9f }, { 0x000F4685, 1.1f }, { 0x000F4687, 1.9f }, { 0x000F4688, 3.6f },
 			{ 0x000F4689, 2.0f }, { 0x000F468A, 1.6f }, { 0x000F468B, 1.7f }, { 0x000F468C, 1.6f }, { 0x000F468D, 2.2f }, { 0x000F468E, 2.6f },
-			{ 0x000F468F, 1.7f }, { 0x000F4691, 2.0f }, { 0x000F4692, 10.5f }, { 0x000F4693, 4.2f }, { 0x000F4694, 1.9f },
+			{ 0x000F4691, 2.0f }, { 0x000F4692, 10.5f }, { 0x000F4693, 4.2f }, { 0x000F4694, 1.9f },
 			{ 0x000F4696, 1.6f }, { 0x000F4697, 1.6f }, { 0x000F4698, 2.0f }, { 0x000F469A, 0.9f }, { 0x000F469B, 2.0f }, { 0x000F469C, 0.4f },
 			{ 0x000F469D, 1.7f }, { 0x000F469E, 3.3f }, { 0x000F469F, 2.1f }, { 0x000F46A0, 3.3f }, { 0x000F62A6, 1.6f }, { 0x000F62A7, 1.6f },
 			{ 0x000F9958, 2.8f }, { 0x0010D17A, 3.6f }, { 0x0010D17C, 1.5f }, { 0x0010D17D, 4.9f }, { 0x0010D17E, 7.1f }, { 0x0010D972, 1.3f },
@@ -184,7 +184,7 @@ namespace VATS::KillMoves
 				return {};  // the armed hand strikes, and the animations are for the right one
 			}
 			if (const auto* creature = CreatureOf(a_target)) {
-				if (behind && creature->races[0] != 0x00012E82) {  // a dragon turns its long neck all the time
+				if (!creature->blade[0] || (behind && creature->races[0] != 0x00012E82)) {  // a dragon turns its long neck all the time
 					return {};
 				}
 				if (IsKneeling(a_target)) {
@@ -259,13 +259,9 @@ namespace VATS::KillMoves
 
 	bool IsDown(RE::Actor* a_target) { return IsKneeling(a_target); }
 
-	void Prepare(RE::Actor* a_target, bool a_again)
+	void Prepare(RE::Actor* a_target)
 	{
-		// Nor does someone who casts; a spriggan hardly ever stops.
 		a_target->InterruptCast(false);
-		if (a_again && CreatureOf(a_target)) {
-			a_target->NotifyAnimationGraph("IdleForceDefaultState");
-		}
 		// Someone in the middle of a swing, or a stagger does not join in.
 		if (!IsKneeling(a_target)) {
 			for (const auto* event : { "attackStop", "recoilStop", "staggerStop" }) {
