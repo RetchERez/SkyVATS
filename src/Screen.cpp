@@ -434,7 +434,7 @@ namespace VATS::Screen
 			const float size = 18.0f * scale;
 			const float center = barTop + 3.5f;
 			DrawShield(middle + 164.0f, center - size * 0.5f, size, ink.base);
-			SetText(kArmor, Styled(std::format("Armor {}", a_view.armor), ink.base, 14.0f), middle + 168.0f + size, center - 2.0f - 8.0f * scale, 270.0f * scale, 26.0f * scale);
+			SetText(kArmor, Styled(std::format("{}", a_view.armor), ink.base, 14.0f), middle + 168.0f + size, center - 2.0f - 8.0f * scale, 270.0f * scale, 26.0f * scale);
 		} else {
 			SetText(kArmor, "", 0.0f, 0.0f, 10.0f, 10.0f);
 		}
@@ -497,7 +497,7 @@ namespace VATS::Screen
 			if (stats) {
 				const float statTop = lowTop - 17.5f * scale;
 				DrawShield(x + 14.0f * scale, statTop, 14.0f * scale, color);
-				SetText(kFirstArmor + i, Styled(std::format("Armor {}", limb.armor), color, 13.0f), x + 32.0f * scale, statTop - 3.0f * scale, 90.0f * scale, 24.0f * scale);
+				SetText(kFirstArmor + i, Styled(std::format("{}", limb.armor), color, 14.0f), x + 32.0f * scale, statTop - 3.0f * scale, 90.0f * scale, 24.0f * scale);
 			} else {
 				SetText(kFirstArmor + i, "", 0.0f, 0.0f, 10.0f, 10.0f);
 			}
