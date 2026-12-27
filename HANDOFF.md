@@ -241,3 +241,14 @@ All 115 learnable spells (game, DLC, installed Creation Club) were checked with 
 - IN: claws of a werewolf or Vampire Lord (`Weapon::kClaws`, by race or the game's beast form flag; skill = 30 + level). They cut like an axe. Spells that take hold at once (`Held::instant`: Banish, Expel, Command Daedra and those of mods): the hands cast and pay, and if the crosshair missed we apply it for free; they cannot miss.
 - OUT, with reasons: shouts (no stamina or magicka cost, so always the best opener; most of them hit an area), horseback (turning to the enemy turns the horse), power attacks (our criticals are that), bashes (no damage), dual casting (queue both hands instead).
 - F10 = 25 tests; the two beast tests come last because they change the player's race with setrace and back.
+
+## After run 8 (2026-12-26, 21 of 25 passed)
+
+- Bow shots did 35 % of their damage in every earlier run: the game does not count the time we hold the string and took each shot for the weakest one. `OnArrow` now sets the arrow's power to 1; `OnHit` raises a shot that is still far too weak. Check the "power" and "damage of" lines in the next log.
+- The fallback damage of lightning counted Disintegrate's 200. `SpellDamage` now adds only effects whose conditions hold for this target.
+- Staffs are held until charged; after a failed second try the spell is cast directly and the charge is taken by hand.
+- The second shot at a limb that had nothing solid goes for the torso and still counts for the limb.
+- `bOnlyEnemies` (on): people who are not hostile cannot be picked. Creatures and hunters' prey can, by looking straight at them; farm animals and dogs cannot. Our weapon hits spare a bystander who is not hostile; area spells still hurt them.
+- Healing aimed at the undead opens VATS only against the undead, and only while the healing does not simply heal them. Without a mod that makes it harmful it says "No Effect". Spells whose rules spare the enemy are refused with a message.
+- `bShowDamage` (on): each label shows the damage of one strike there, the bars mark what the queue would take, and the total stands left of the health bar. Weapon numbers start from the game's own and are corrected after the first real hit; nothing is saved between sessions.
+- None of this has been seen in the game yet.

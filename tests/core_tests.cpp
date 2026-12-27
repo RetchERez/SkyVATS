@@ -397,8 +397,28 @@ static void Cuts()
 	CHECK(Classify(Limb::kLeftArm, {}, true) == CutResult::kWrong);
 }
 
+static void Forecast()
+{
+	Settings settings;
+	Outlook  outlook{ 100.0f, {} };
+	outlook.limbs.fill(1.0f);
+	Hit hit;
+	hit.weapon = Weapon::kSword;
+	hit.damage = 20.0f;
+	hit.maxHealth = 100.0f;
+	hit.limb = Limb::kHead;
+	CHECK(Expect(outlook, hit, settings) == 30.0f && outlook.health == 70.0f && outlook.limbs[Index(Limb::kHead)] == 0.0f);
+	hit.limb = Limb::kTorso;
+	CHECK(Expect(outlook, hit, settings) == 20.0f && outlook.health == 50.0f && outlook.limbs[Index(Limb::kTorso)] == 1.0f);
+	// A severing critical takes exactly what is left.
+	hit.limb = Limb::kHead;
+	hit.critical = hit.cutAllowed = true;
+	CHECK(Expect(outlook, hit, settings) == 50.0f && outlook.health == 0.0f);
+}
+
 int main()
 {
+	Forecast();
 	Limbs();
 	Odds();
 	QueueRules();

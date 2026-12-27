@@ -18,6 +18,7 @@ namespace VATS::Screen
 			kQueue,
 			kCritical,
 			kArmor,
+			kDamage,
 			kFirstTag,  // CRIPPLED or SEVER, in place of the limb's bar
 			kFirstArmor = kFirstTag + Core::kLimbCount,
 			kFields = kFirstArmor + Core::kLimbCount
@@ -272,12 +273,19 @@ namespace VATS::Screen
 			}
 		}
 
-		void Bar(float a_x, float a_y, float a_width, float a_height, float a_share, int a_color)
+		void Bar(float a_x, float a_y, float a_width, float a_height, float a_share, int a_color, float a_after = 2.0f)
 		{
 			Box(a_x - 2.0f, a_y - 2.0f, a_width + 4.0f, a_height + 4.0f, kBlack, 75.0f);
 			Frame(a_x - 2.0f, a_y - 2.0f, a_width + 4.0f, a_height + 4.0f, 1.0f, a_color, 70.0f);
-			if (a_share > 0.0f) {
-				Box(a_x, a_y, a_width * std::min(a_share, 1.0f), a_height, a_color, 100.0f);
+			const float share = std::clamp(a_share, 0.0f, 1.0f);
+			const float after = std::clamp(a_after, 0.0f, share);
+			if (after > 0.0f) {
+				Box(a_x, a_y, a_width * after, a_height, a_color, 100.0f);
+			}
+			if (share - after > 0.001f) {
+				// What the chosen strikes should take pulses slowly.
+				const std::chrono::duration<float> time = std::chrono::steady_clock::now().time_since_epoch() % std::chrono::seconds(60);
+				Box(a_x + a_width * after, a_y, a_width * (share - after), a_height, a_color, 38.0f + 14.0f * std::sin(time.count() * 6.2831853f));
 			}
 		}
 
@@ -422,9 +430,17 @@ namespace VATS::Screen
 		const float statusTop = barTop + 14.0f;
 		SetText(kTitle, std::format("<p align='center'>{}</p>", Styled(Escape(a_view.title), ink.bright, 22.0f)), middle - 350.0f, frame.top + 20.0f, 700.0f, 34.0f * scale);
 		if (a_view.health >= 0.0f) {
-			Bar(middle - 150.0f, barTop, 300.0f, 7.0f, a_view.health, ink.base);
+			Bar(middle - 150.0f, barTop, 300.0f, 7.0f, a_view.health, ink.base, a_view.healthAfter);
 		}
 		SetText(kStatus, std::format("<p align='center'>{}</p>", Styled(Escape(a_view.status), ink.base, 14.0f)), middle - 350.0f, statusTop, 700.0f, 25.0f * scale);
+
+		// On the other side of the bar: what the chosen strikes should do together.
+		if (a_view.total > 0) {
+			SetText(kDamage, std::format("<p align='right'>{}</p>", Styled(a_view.kills ? std::string("Kills") : std::format("{} Damage", a_view.total), ink.bright, 14.0f) + Styled("  If All Hit", ink.base, 12.0f)),
+				middle - 164.0f - 270.0f * scale, barTop + 1.5f - 8.0f * scale, 270.0f * scale, 26.0f * scale);
+		} else {
+			SetText(kDamage, "", 0.0f, 0.0f, 10.0f, 10.0f);
+		}
 
 		// Its armor, beside the bar.
 		if (a_view.armor >= 0) {
@@ -503,7 +519,8 @@ namespace VATS::Screen
 				SetText(kFirstTag + i, std::format("<p align='center'>{}</p>", Styled(limb.severs ? "SEVER" : "CRIPPLED", kBlack, 10.0f)), x + 8.0f * scale + lead, lowTop - 2.0f - 0.2f * scale, tagWidth, 18.0f * scale);
 			} else {
 				SetText(kFirstTag + i, "", 0.0f, 0.0f, 10.0f, 10.0f);
-				Bar(x + 10.0f * scale + lead, lowTop + 4.0f * scale, labelWidth - 20.0f * scale - lead, 4.0f * scale, static_cast<Core::Limb>(i) == Core::Limb::kTorso ? a_view.health : limb.left, color);
+				Bar(x + 10.0f * scale + lead, lowTop + 4.0f * scale, labelWidth - 20.0f * scale - lead, 4.0f * scale, static_cast<Core::Limb>(i) == Core::Limb::kTorso ? a_view.health : limb.left, color,
+					static_cast<Core::Limb>(i) == Core::Limb::kTorso ? a_view.healthAfter : limb.after);
 			}
 
 			const float symbol = 27.0f * scale;
@@ -515,7 +532,7 @@ namespace VATS::Screen
 				Box(x + labelWidth - 6.0f * scale - size, y + (6.0f + 7.8f * static_cast<float>(n)) * scale, size, size, ink.bright, 100.0f);
 			}
 			const std::string below = a_view.showChances ? std::string(Core::LimbName(a_view.body, static_cast<Core::Limb>(i))) : std::string{};
-			SetText(kFirstLimb + i, std::format("<p align='center'>{}<br>{}</p>", Styled(head, color, 18.0f), Styled(below, color, 11.0f)),
+			SetText(kFirstLimb + i, std::format("<p align='center'>{}<br>{}</p>", Styled(head, color, 18.0f) + (a_view.showChances && limb.damage > 0 ? Styled(std::format("  -{}", limb.damage), color, 12.0f) : std::string{}), Styled(below, color, 11.0f)),
 				x + symbol + 8.0f * scale, y - 3.0f + 2.0f * scale, labelWidth - symbol - 10.0f * scale, labelHeight + 6.0f);
 		}
 

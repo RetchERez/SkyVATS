@@ -31,6 +31,7 @@ namespace VATS::AutoTest
 			kDrop,      // a crippled arm lets go of its weapon
 			kEffect,    // a spell that does no damage must take hold
 			kNothing,   // a spell that this enemy is immune to: the strike must end properly
+			kFriend,    // someone who is no enemy: VATS must not open
 			kBeast,     // as a werewolf or Vampire Lord; the weapon is the race
 			kArmor,     // its helmet is taken off: the head must be the weak spot
 			kCuts       // the 20 cuts of SelfTest
@@ -90,32 +91,35 @@ namespace VATS::AutoTest
 			{ "Greatsword", kChief, 0x0001359D, 6, 2, Limb::kLeftLeg },
 			{ "Battleaxe", kChief, 0x00013980, 6, 2, Limb::kTorso },
 			{ "Warhammer", kChief, 0x00013981, 6, 2, Limb::kRightArm },
-			{ "Bow", kChief, 0x00013985, 6, 3, Limb::kHead, Kind::kFight, false },
+			{ "Bow", kChief, 0x00013985, 6, 3, Limb::kHead, Kind::kFight, false, true },
 			{ "Crossbow", kChief, 0x02000801, 6, 2, Limb::kHead, Kind::kFight, false },
 			{ "Firebolt", kChief, 0x00012FD0, 6, 2, Limb::kHead, Kind::kFight, false },
 			{ "Ice Spike", kChief, 0x0002B96C, 6, 2, Limb::kRightLeg, Kind::kFight, false },
 			{ "Lightning Bolt", kChief, 0x0002DD29, 6, 2, Limb::kLeftArm, Kind::kFight, false, true },
-			{ "Misses with a spell", kChief, 0x00012FD0, 6, 2, Limb::kHead, Kind::kMiss, false, true },
-			{ "Flames", kChief, 0x00012FCD, 6, 2, Limb::kHead, Kind::kFight, false, true },
-			{ "Frostbite", kChief, 0x0002B96B, 6, 2, Limb::kRightLeg, Kind::kFight, false, true },
+			{ "Misses with a spell", kChief, 0x00012FD0, 6, 2, Limb::kHead, Kind::kMiss, false },
+			{ "Flames", kChief, 0x00012FCD, 6, 2, Limb::kHead, Kind::kFight, false },
+			{ "Frostbite", kChief, 0x0002B96B, 6, 2, Limb::kRightLeg, Kind::kFight, false },
 			{ "Sparks", kChief, 0x0002DD2A, 6, 2, Limb::kLeftArm, Kind::kFight, false, true },
-			{ "Misses with Flames", kChief, 0x00012FCD, 6, 2, Limb::kTorso, Kind::kMiss, false, true },
-			{ "Fireball", kChief, 0x0001C789, 6, 2, Limb::kTorso, Kind::kFight, false, true },
+			{ "Misses with Flames", kChief, 0x00012FCD, 6, 2, Limb::kTorso, Kind::kMiss, false },
+			{ "Fireball", kChief, 0x0001C789, 6, 2, Limb::kTorso, Kind::kFight, false },
 			{ "Chain Lightning", kChief, 0x00045F9D, 6, 2, Limb::kHead, Kind::kFight, false, true },
-			{ "Lightning Storm", kChief, 0x0007E8E5, 6, 1, Limb::kTorso, Kind::kFight, false, true },
+			{ "Lightning Storm", kChief, 0x0007E8E5, 6, 1, Limb::kTorso, Kind::kFight, false },
 			{ "Vampire's Bane", 0x0005593B, 0x020038B6, 6, 2, Limb::kHead, Kind::kFight, false, true },
-			{ "Left-hand sword", kChief, kSword, 6, 2, Limb::kRightArm, Kind::kFight, false, true, true },
+			{ "Left-hand sword", kChief, kSword, 6, 2, Limb::kRightArm, Kind::kFight, false, false, true },
 			{ "Fists", kChief, 0, 6, 3, Limb::kHead, Kind::kFight, false, true },
-			{ "Left-hand Firebolt", kChief, 0x00012FD0, 6, 2, Limb::kHead, Kind::kFight, false, true, true },
+			{ "Left-hand Firebolt", kChief, 0x00012FD0, 6, 2, Limb::kHead, Kind::kFight, false, false, true },
 			{ "Staff of Firebolts", kChief, 0x0004C6CA, 6, 2, Limb::kHead, Kind::kFight, false, true },
-			{ "Staff of Flames", kChief, 0x0004DEE0, 6, 2, Limb::kLeftArm, Kind::kFight, false, true },
-			{ "Scroll of Firebolt", kChief, 0x00096598, 6, 2, Limb::kTorso, Kind::kFight, false, true },
-			{ "Paralyze", kChief, 0x0005AD5F, 6, 1, Limb::kTorso, Kind::kEffect, false, true },
-			{ "Calm", 0x00023ABE, 0x0004DEE9, 6, 1, Limb::kTorso, Kind::kEffect, false, true },
-			{ "Soul Trap", kChief, 0x0004DBA4, 6, 1, Limb::kTorso, Kind::kEffect, false, true },
-			{ "Ice Storm", kChief, 0x00045F9C, 6, 2, Limb::kTorso, Kind::kFight, false, true },
-			{ "Armor on each limb", kChief, kSword, 6, 2, Limb::kHead, Kind::kArmor, true, true },
+			{ "Staff of Flames", kChief, 0x0004DEE0, 6, 2, Limb::kLeftArm, Kind::kFight, false },
+			{ "Scroll of Firebolt", kChief, 0x00096598, 6, 2, Limb::kTorso, Kind::kFight, false },
+			{ "Paralyze", kChief, 0x0005AD5F, 6, 1, Limb::kTorso, Kind::kEffect, false },
+			{ "Calm", 0x00023ABE, 0x0004DEE9, 6, 1, Limb::kTorso, Kind::kEffect, false },
+			{ "Soul Trap", kChief, 0x0004DBA4, 6, 1, Limb::kTorso, Kind::kEffect, false },
+			{ "Ice Storm", kChief, 0x00045F9C, 6, 2, Limb::kTorso, Kind::kFight, false },
+			{ "Armor on each limb", kChief, kSword, 6, 2, Limb::kHead, Kind::kArmor, true },
 			{ "Banish Daedra", 0x00023AA6, 0x0006D22C, 6, 1, Limb::kTorso, Kind::kNothing, false, true },
+			{ "Heal Other on the undead", 0x0005593B, 0x00012FD2, 6, 1, Limb::kTorso, Kind::kNothing, false, true },
+			{ "Hunting a deer", 0x000CF89D, kSword, 6, 1, Limb::kTorso, Kind::kFight, true, true },
+			{ "A friend is left alone", 0x00013BAB, kSword, 6, 0, Limb::kTorso, Kind::kFriend, true, true },
 			{ "Werewolf claws", kChief, 0x000CDD84, 6, 3, Limb::kHead, Kind::kBeast, false, true },
 			{ "Vampire Lord claws", kChief, 0x0200283A, 6, 3, Limb::kRightArm, Kind::kBeast, false, true },
 			{ "Misses with a sword", kChief, 0x00012EB7, 6, 2, Limb::kHead, Kind::kMiss },
@@ -144,6 +148,7 @@ namespace VATS::AutoTest
 		float                    time = 0.0f;
 		float                    since = 0.0f;  // the last key press
 		int                      added = 0;
+		bool                     stripped = false;  // the hands have been emptied
 		bool                     shot = false;
 		float                    healthBefore = 0.0f;
 		RE::ActorHandle          enemy;
@@ -284,6 +289,23 @@ namespace VATS::AutoTest
 			}
 		}
 
+		// Empties both hands, and makes a beast of the player for the tests that want one.
+		void Strip()
+		{
+			stripped = true;
+			auto* player = RE::PlayerCharacter::GetSingleton();
+			for (const bool left : { false, true }) {
+				auto* held = player->GetEquippedObject(left);
+				if (auto* weapon = held ? held->As<RE::TESObjectWEAP>() : nullptr) {
+					RE::ActorEquipManager::GetSingleton()->UnequipObject(player, weapon, nullptr, 1, RE::TESForm::LookupByID<RE::BGSEquipSlot>(left ? 0x13F43 : 0x13F42), false, true, false, true);
+				}
+			}
+			if (Now().kind == Kind::kBeast) {
+				ownRace = player->GetRace();
+				Command(std::format("player.setrace {:08X}", Now().weapon).c_str());
+			}
+		}
+
 		void Prepare()
 		{
 			auto* player = RE::PlayerCharacter::GetSingleton();
@@ -304,10 +326,13 @@ namespace VATS::AutoTest
 			const auto* rightSlot = RE::TESForm::LookupByID<RE::BGSEquipSlot>(0x13F42);
 			const auto* leftSlot = RE::TESForm::LookupByID<RE::BGSEquipSlot>(0x13F43);
 			const bool  fists = Now().weapon == 0 || beast;
+			stripped = !fists;
 			if (fists && equip) {
+				// Arms first, which push out any spell; Strip then takes them away again.
 				for (const bool left : { false, true }) {
-					if (auto* held = player->GetEquippedObject(left); held && !held->Is(RE::FormType::Spell) && held->As<RE::TESBoundObject>()) {
-						equip->UnequipObject(player, held->As<RE::TESBoundObject>(), nullptr, 1, left ? leftSlot : rightSlot, false, true, false, true);
+					if (auto* arm = RE::TESForm::LookupByID<RE::TESBoundObject>(left ? 0x00013790 : kSword)) {
+						player->AddObjectToContainer(arm, nullptr, 1, nullptr);
+						equip->EquipObject(player, arm, nullptr, 1, left ? leftSlot : rightSlot, true, false, false);
 					}
 				}
 			} else if ((!weapon && !Spell()) || !equip) {
@@ -336,10 +361,6 @@ namespace VATS::AutoTest
 			} else if (!fists) {
 				const bool aimedMagic = Spell();
 				equip->EquipObject(player, weapon, nullptr, 1, Now().left ? leftSlot : aimedMagic ? rightSlot : nullptr, true, false, false);
-			}
-			if (beast) {
-				ownRace = player->GetRace();
-				Command(std::format("player.setrace {:08X}", Now().weapon).c_str());
 			}
 			player->DrawWeaponMagicHands(true);
 			player->SetLooking(0.0f);
@@ -603,11 +624,14 @@ namespace VATS::AutoTest
 				Go(Step::kArrive);
 				break;
 			case Step::kArrive:
+				if (!stripped && time > 1.2f) {
+					Strip();
+				}
 				if (time > 2.0f && since > 1.0f && !player->AsActorState()->IsWeaponDrawn()) {
 					since = 0.0f;
 					player->DrawWeaponMagicHands(true);
 				}
-				if (actor && actor->Is3DLoaded() && time > (Now().kind == Kind::kBeast ? 4.0f : 1.6f) && player->AsActorState()->IsWeaponDrawn()) {
+				if (actor && actor->Is3DLoaded() && time > (Now().kind == Kind::kBeast ? 5.0f : Now().weapon == 0 ? 2.4f : 1.6f) && player->AsActorState()->IsWeaponDrawn()) {
 					CheckEnemy(actor.get());
 					Session::Rig(Now().kind != Kind::kMiss);
 					if (Now().kind == Kind::kSever) {
@@ -648,7 +672,13 @@ namespace VATS::AutoTest
 				break;
 			case Step::kEnter:
 				Game::TurnTowards(player, Game::LimbPosition(actor.get(), Limb::kTorso), 0.3f);
-				if (Session::Now().doing == Session::Doing::kChoosing) {
+				if (Now().kind == Kind::kFriend && (Session::Now().doing != Session::Doing::kNothing || time > 3.5f)) {
+					if (time <= 3.5f) {
+						Wrong("VATS opened on someone who is no enemy");
+						Session::Interrupt("test");
+					}
+					Go(Step::kAfter);
+				} else if (Session::Now().doing == Session::Doing::kChoosing) {
 					Go(Step::kChoose);
 				} else if (actor->IsDead()) {
 					Wrong("the enemy died before VATS opened");

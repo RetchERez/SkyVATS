@@ -15,6 +15,7 @@ namespace VATS::Game
 		bool               left{ false };
 		bool               staff{ false };
 		bool               whole{ false };   // acts on all of the enemy, so there is no limb to choose
+		bool               heals{ false };   // some mods let healing hurt the undead
 		bool               instant{ false }; // takes hold at once, with nothing that flies, such as Banish Daedra
 		bool               ground{ false };  // magic that is not aimed at anyone: runes, summons, healing
 		RE::TESObjectWEAP* form{ nullptr };
@@ -23,6 +24,8 @@ namespace VATS::Game
 		std::string        name;
 	};
 	Held                 InHand(RE::Actor* a_actor, bool a_left);
+	bool                 Touches(const Held& a_held, RE::Actor* a_target);  // false when its own rules spare this one, as Sun Fire does the living
+	bool                 IsWild(RE::Actor* a_actor);  // an animal or a giant that belongs to nobody
 	bool                 Works(RE::MagicItem* a_magic, RE::Actor* a_target);  // the player's spell is acting on it now
 	Core::Weapon         Kind(const RE::TESObjectWEAP* a_weapon);
 	std::optional<Core::Limb> StruckLimb(RE::Actor* a_actor, const RE::NiPoint3& a_point, float& a_distance);  // null when nothing is near
@@ -34,6 +37,8 @@ namespace VATS::Game
 	RE::MagicCaster::State CastState(bool a_left);
 	bool                 CastNow(RE::MagicItem* a_spell, RE::Actor* a_target, bool a_left, bool a_paid = false);  // without the hands, when the game refuses
 	bool DropWeapon(RE::Actor* a_actor);  // lets go of what is in the right hand
+	float                RawDamage(const Held& a_held);  // of one strike, before armor and difficulty
+	void                 LearnDamage(const Held& a_held, float a_real);  // what the game made of it
 	float                WeaponSkill(RE::Actor* a_actor, const Held& a_held);
 	bool                 IsHumanoid(RE::Actor* a_actor);
 	Core::Anatomy        AnatomyOf(RE::Actor* a_actor);  // which limbs it has, and their bones

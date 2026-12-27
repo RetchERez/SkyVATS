@@ -148,6 +148,24 @@
           }
         },
         {
+          "id": "bOnlyEnemies:Balance",
+          "type": "toggle",
+          "text": "Enemies Only",
+          "help": "VATS never picks people who are not your enemies. Wild animals can still be hunted. Off: look straight at anyone to pick them, except followers and children.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        },
+        {
+          "id": "bShowDamage:Balance",
+          "type": "toggle",
+          "text": "Show Expected Damage",
+          "help": "Shows how much health a strike on each limb should take, and marks on the bars what all your chosen strikes would do if they hit.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        },
+        {
           "id": "bLimbArmor:Balance",
           "type": "toggle",
           "text": "Armor for Each Limb",

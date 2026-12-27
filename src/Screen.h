@@ -15,6 +15,8 @@ namespace VATS::Screen
 		int         chance{ 0 };
 		int         armor{ 0 };
 		float       left{ 1.0f };
+		float       after{ 1.0f };  // what the chosen strikes should leave of it
+		int         damage{ 0 };    // one strike here should take this much health; 0 is not shown
 		std::size_t queued{ 0 };
 		Core::Point point;  // on the body, 0 to 1
 	};
@@ -32,6 +34,9 @@ namespace VATS::Screen
 		bool                     showMeters{ true };
 		bool                     playing{ false };  // the strikes are running; only the list of them is shown
 		float                    health{ 0.0f };    // shares, 0 to 1
+		float                    healthAfter{ 2.0f };  // if every chosen strike hits
+		int                      total{ 0 };           // and the damage they do
+		bool                     kills{ false };
 		float                    critical{ 0.0f };
 		int                      armor{ -1 };       // the enemy's rating; below 0 is not shown
 		int                      armorStops{ 0 };   // percent of your damage it takes away

@@ -34,6 +34,14 @@ namespace VATS::Game
 		return a_effect && (a_effect->IsHostile() || a_effect->IsDetrimental() || a_effect->HasArchetype(RE::EffectArchetypes::ArchetypeID::kCalm));
 	}
 
+	// Does this part of a spell do anything to this one? Perks and "only the undead" are such rules.
+	static bool Applies(const RE::Effect* a_effect, RE::Actor* a_target)
+	{
+		auto*      player = RE::PlayerCharacter::GetSingleton();
+		const auto holds = [&](const RE::TESCondition& a_rule) { return !a_rule.head || a_rule.IsTrue(a_target, player); };
+		return holds(a_effect->conditions) && holds(a_effect->baseEffect->conditions);
+	}
+
 	// Aimed by the rules of the game, but made for the ground: the three walls and the Ash Guardian. Nothing
 	// in their data tells them from Flames and the like. Runes and summons have a delivery of their own.
 	static bool ForTheGround(const RE::MagicItem* a_magic)
@@ -48,7 +56,7 @@ namespace VATS::Game
 	}
 
 	// Can it be aimed at an enemy? And does it act on all of the enemy, not on the limb it touches?
-	static bool Aimed(const RE::MagicItem* a_magic, bool& a_whole, bool& a_instant)
+	static bool Aimed(const RE::MagicItem* a_magic, bool& a_whole, bool& a_instant, bool& a_heals)
 	{
 		using Delivery = RE::MagicSystem::Delivery;
 		if (!a_magic || ForTheGround(a_magic) || (a_magic->GetDelivery() != Delivery::kAimed && a_magic->GetDelivery() != Delivery::kTargetActor)) {
@@ -56,12 +64,14 @@ namespace VATS::Game
 		}
 		bool aimed = false;
 		bool instant = false;
+		bool heals = false;
 		bool hurts = false;
 		bool cone = false;
 		for (const auto* effect : a_magic->effects) {
 			const auto* base = effect ? effect->baseEffect : nullptr;
 			const auto* flies = base ? base->data.projectileBase : nullptr;
 			instant |= !flies && Affects(base) && a_magic->GetDelivery() == Delivery::kTargetActor && !IsSpray(a_magic);
+			heals |= flies && flies->IsMissile() && !Affects(base) && base->data.primaryAV == RE::ActorValue::kHealth && base->HasArchetype(RE::EffectArchetypes::ArchetypeID::kValueModifier);
 			if (!flies || !Affects(base) || !(flies->IsMissile() || flies->IsBeam() || flies->IsCone() || (IsSpray(a_magic) && flies->IsFlamethrower()))) {
 				continue;
 			}
@@ -71,9 +81,10 @@ namespace VATS::Game
 				cone |= flies->IsCone();
 			}
 		}
-		a_whole = !hurts || cone;
+		a_heals = heals && !aimed && !instant;
+		a_whole = (!hurts || cone) && !a_heals;
 		a_instant = instant && !aimed;
-		return aimed || instant;
+		return aimed || instant || heals;
 	}
 
 	// A werewolf or a Vampire Lord; or the beast form of a mod, which the game knows when the player takes it.
@@ -123,7 +134,7 @@ namespace VATS::Game
 			}
 		}
 		if (held.magic) {
-			if (Aimed(held.magic, held.whole, held.instant)) {
+			if (Aimed(held.magic, held.whole, held.instant, held.heals)) {
 				held.weapon = Core::Weapon::kSpell;
 			} else {
 				held.magic = nullptr;
@@ -131,6 +142,31 @@ namespace VATS::Game
 			}
 		}
 		return held;
+	}
+
+	bool Touches(const Held& a_held, RE::Actor* a_target)
+	{
+		if (!a_held.magic) {
+			return true;
+		}
+		if (a_held.heals) {
+			// Only the undead, and only when the healing itself passes them by: a mod may still make it burn.
+			const auto* undead = RE::TESForm::LookupByID<RE::BGSKeyword>(0x00013796);
+			return undead && a_target->HasKeyword(undead) && std::ranges::none_of(a_held.magic->effects, [&](const auto* a_effect) {
+				return a_effect && a_effect->baseEffect && a_effect->baseEffect->data.primaryAV == RE::ActorValue::kHealth && Applies(a_effect, a_target);
+			});
+		}
+		return std::ranges::any_of(a_held.magic->effects, [&](const auto* a_effect) { return a_effect && Affects(a_effect->baseEffect) && Applies(a_effect, a_target); });
+	}
+
+	bool IsWild(RE::Actor* a_actor)
+	{
+		const auto in = [&](RE::FormID a_faction) {
+			const auto* faction = RE::TESForm::LookupByID<RE::TESFaction>(a_faction);
+			return faction && a_actor->IsInFaction(faction);
+		};
+		// Creatures and what hunters hunt; not farm animals and not dogs.
+		return (in(0x00000013) || in(0x000F1ABC)) && !in(0x0004E849) && !in(0x00043596);
 	}
 
 	bool Works(RE::MagicItem* a_magic, RE::Actor* a_target)
@@ -152,13 +188,51 @@ namespace VATS::Game
 		float damage = 0.0f;
 		for (const auto* effect : a_spell->effects) {
 			const auto* base = effect ? effect->baseEffect : nullptr;
-			if (Hurts(base)) {
+			if (Hurts(base) && Applies(effect, a_target)) {
 				const auto  by = base->data.resistVariable;
 				const float resisted = by == RE::ActorValue::kNone ? 0.0f : std::clamp(a_target->AsActorValueOwner()->GetActorValue(by), 0.0f, 100.0f);
 				damage += std::fabs(effect->GetMagnitude()) * (1.0f - resisted / 100.0f);
 			}
 		}
 		return damage * PlayerDamageMult();
+	}
+
+	// The game's own number for a weapon knows skill, perks and smithing. Whatever it leaves out, the first hit tells.
+	static std::map<std::uint64_t, float> learned;
+
+	static std::uint64_t DamageKey(const Held& a_held)
+	{
+		const auto* ammo = Core::Info(a_held.weapon).ranged ? RE::PlayerCharacter::GetSingleton()->GetCurrentAmmo() : nullptr;
+		const std::uint64_t form = a_held.form ? a_held.form->GetFormID() : static_cast<RE::FormID>(a_held.weapon);
+		return (form << 32 | (ammo ? ammo->GetFormID() : 0u)) ^ (a_held.left ? 1ull << 31 : 0ull);
+	}
+
+	static float PlainDamage(const Held& a_held)
+	{
+		auto* player = RE::PlayerCharacter::GetSingleton();
+		if (!a_held.form) {
+			return player->AsActorValueOwner()->GetActorValue(RE::ActorValue::kUnarmedDamage);
+		}
+		auto* entry = player->GetEquippedEntryData(a_held.left);
+		float damage = entry ? player->GetDamage(entry) : 0.0f;
+		if (Core::Info(a_held.weapon).ranged) {
+			const auto* ammo = player->GetCurrentAmmo();
+			damage = std::max(damage, a_held.form->GetAttackDamage() + (ammo ? ammo->GetRuntimeData().data.damage : 0.0f));
+		}
+		return std::max(damage, 1.0f);
+	}
+
+	float RawDamage(const Held& a_held)
+	{
+		const auto known = learned.find(DamageKey(a_held));
+		return PlainDamage(a_held) * (known == learned.end() ? 1.0f : known->second);
+	}
+
+	void LearnDamage(const Held& a_held, float a_real)
+	{
+		const float plain = PlainDamage(a_held);
+		SKSE::log::info("damage of {}: expected {:.1f}, was {:.1f}", a_held.name, RawDamage(a_held), a_real);
+		learned[DamageKey(a_held)] = std::clamp(a_real / plain, 0.25f, 4.0f);
 	}
 
 	void EndSpell(RE::MagicItem* a_spell, RE::Actor* a_target)
@@ -186,7 +260,7 @@ namespace VATS::Game
 		float reach = 0.0f;
 		for (const auto* effect : a_spell->effects) {
 			const auto* base = effect ? effect->baseEffect : nullptr;
-			if (Affects(base) && base->data.projectileBase) {
+			if (base && base->data.projectileBase && (Affects(base) || base->data.primaryAV == RE::ActorValue::kHealth)) {
 				reach = std::max(reach, base->data.projectileBase->data.range);
 			}
 		}

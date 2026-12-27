@@ -137,6 +137,8 @@ namespace VATS::Core
 		float damageTaken{ 0.10f };  // share of a blow the player feels during VATS, as in Fallout 4
 		float limbHealth{ 1.0f };
 		bool  damageMultipliers{ true };
+		bool  showDamage{ true };   // what each strike should take off
+		bool  onlyEnemies{ true };  // nobody who has done nothing to the player
 		bool  limbArmor{ true };   // each limb is protected by the piece worn there
 		bool  normalHits{ true };  // hits outside VATS wear limbs down too
 
@@ -207,8 +209,10 @@ namespace VATS::Core
 		FloatSetting{ "fSoundVolume", &Settings::soundVolume, 0.0f, 1.0f },
 	};
 
-	inline constexpr std::array<std::pair<std::string_view, bool Settings::*>, 12> kBoolSettings{ {
+	inline constexpr std::array<std::pair<std::string_view, bool Settings::*>, 14> kBoolSettings{ {
 		{ "bLimbArmor", &Settings::limbArmor },
+		{ "bOnlyEnemies", &Settings::onlyEnemies },
+		{ "bShowDamage", &Settings::showDamage },
 		{ "bNormalHits", &Settings::normalHits },
 		{ "bStopTime", &Settings::stopTime },
 		{ "bDamageMultipliers", &Settings::damageMultipliers },
@@ -781,6 +785,25 @@ namespace VATS::Core
 		out.kills = !a_hit.essential && out.bodyDamage >= a_hit.health;
 		out.cuts = out.kills && mayCut && (cuts.onKill || (a_hit.critical && cuts.onCritical));
 		return out;
+	}
+
+	// The enemy as it should be after some strikes that all hit.
+	struct Outlook
+	{
+		float          health{ 0.0f };
+		PerLimb<float> limbs{};
+	};
+
+	// Adds one strike and returns the damage it should do.
+	inline float Expect(Outlook& a_outlook, Hit a_hit, const Settings& a_settings)
+	{
+		a_hit.health = a_outlook.health;
+		a_hit.limbLeft = a_outlook.limbs[Index(a_hit.limb)];
+		const auto  out = Resolve(a_hit, a_settings);
+		const float damage = out.sever ? a_hit.health : out.bodyDamage;
+		a_outlook.limbs[Index(a_hit.limb)] = out.limbLeft;
+		a_outlook.health = std::max(0.0f, a_hit.health - damage);
+		return damage;
 	}
 
 	// How crippled limbs weaken an enemy.
