@@ -12,6 +12,8 @@ version = re.search(r'set_version\("([\d.]+)"\)', (root / "xmake.lua").read_text
 menu = "MCM/Config/SkyVATS/"
 
 files = {p.relative_to(root / "dist").as_posix(): p.read_bytes() for p in (root / "dist").rglob("*") if p.is_file()}
+# Git may have put Windows line ends into the text files; the checks and the installer expect plain ones.
+files = {n: d.replace(b"\r\n", b"\n") if n.endswith((".ini", ".json")) else d for n, d in files.items()}
 files["SKSE/Plugins/SkyVATS.dll"] = (built / "SkyVATS.dll").read_bytes()
 files["SKSE/Plugins/SkyVATS.LICENSE.txt"] = (root / "LICENSE").read_bytes()
 files["SKSE/Plugins/SkyVATS.EXCEPTIONS.txt"] = (root / "EXCEPTIONS").read_bytes()
