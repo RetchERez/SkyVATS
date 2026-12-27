@@ -357,3 +357,9 @@ All 115 learnable spells (game, DLC, installed Creation Club) were checked with 
 - Menus that normally pause now end VATS even when Skyrim Souls keeps the game running (`NormallyPauses` in main.cpp).
 - Too old files: POISE 1.0.2 (2022), SCAR 1.06b (2022), Locational Damage 1.0.0 (2021), Scrambled Bugs (2023). Not checked: POISE NG, unofficial SCAR 2.0 patch.
 - None of this has run in the game. pkg42 passed core tests and the load test, installed. None of the 17 mods is installed.
+
+## Release 1.0.0 packaged (2026-12-27)
+
+- The owner said "release it". Packaged in `release/SkyVATS_v1.0.0` (not in git): player zip, source zip (GPL), page text, pictures, upload steps. The Nexus upload is the owner's. No GitHub.
+- Player zip SHA-256 c173b306. No test tool in its menu or settings; the test zip still has it.
+- The player build is installed. Passed core tests and the load test, NOT run in the game: spriggan strike, SmoothCam, Improved Camera and menu changes are new since the last F10 run.

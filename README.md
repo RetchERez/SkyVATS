@@ -296,7 +296,9 @@ The log file is `Documents\My Games\Skyrim Special Edition\SKSE\SkyVATS.log`.
 You need Visual Studio 2022 with C++ and [xmake](https://xmake.io/).
 
 ```
-git submodule update --init --recursive
+git clone https://github.com/alandtse/CommonLibSSE-NG extern/CommonLibSSE-NG
+git -C extern/CommonLibSSE-NG checkout cb625a9064b9354a417568b11f32667c282ed0bd
+git -C extern/CommonLibSSE-NG submodule update --init --recursive
 xmake build SkyVATS
 python tools/package.py
 ```
@@ -308,6 +310,7 @@ The zips appear in `build/release`. This page and the Nexus page are written by 
 - [Seb263](https://www.nexusmods.com/skyrimspecialedition/mods/126203) for [Dismembering Framework](https://www.nexusmods.com/skyrimspecialedition/mods/126203) and its interface
 - [alandtse and contributors](https://github.com/alandtse/CommonLibSSE-NG) for CommonLibSSE-NG
 - [Ershin](https://www.nexusmods.com/skyrimspecialedition/mods/51614) for [True Directional Movement](https://www.nexusmods.com/skyrimspecialedition/mods/51614) and its interface
+- [mwilsnd](https://www.nexusmods.com/skyrimspecialedition/mods/41252) for [SmoothCam](https://www.nexusmods.com/skyrimspecialedition/mods/41252) and its interface
 - [The SKSE team](https://skse.silverlock.org/) for [SKSE64](https://www.nexusmods.com/skyrimspecialedition/mods/30379)
 
 GPL-3.0 with the modding exception in `EXCEPTIONS`. SkyVATS is a fan project and is not connected to Bethesda Softworks.

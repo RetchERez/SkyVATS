@@ -155,6 +155,7 @@ CREDITS = [
     ("Seb263", N + "126203", "Dismembering Framework and its interface"),
     ("alandtse and contributors", "https://github.com/alandtse/CommonLibSSE-NG", "CommonLibSSE-NG"),
     ("Ershin", N + "51614", "True Directional Movement and its interface"),
+    ("mwilsnd", N + "41252", "SmoothCam and its interface"),
     ("The SKSE team", "https://skse.silverlock.org/", "SKSE64"),
 ]
 INTRO = ("Slow time, pick a limb, queue your strikes and watch them play out. SkyVATS brings the targeting of Fallout 4 to Skyrim "
@@ -281,7 +282,7 @@ def nexus():
     t += head("KNOWN LIMITS") + "[size=3]" + items(map(bb, LIMITS)) + "[/size]"
     t += head("HELP") + "[size=3]" + items(f"{c(WHITE, b(n))}: {bb(w)}" for n, w in HELP) + f"The log file:\n[code]{LOG}[/code][/size]\n"
     t += head("CREDITS") + "[size=3]" + items(f"[url={u}]{n}[/url] for {bb(w)}" for n, u, w in CREDITS)
-    t += "SkyVATS is free software under GPL-3.0 with a modding exception. It is a fan project and is not connected to Bethesda Softworks.\n\n*AI-Directed by Retch[/size]\n"
+    t += "SkyVATS is free software under GPL-3.0 with a modding exception. The full source code is a separate download in the Files tab. It is a fan project and is not connected to Bethesda Softworks.\n\n*AI-Directed by Retch[/size]\n"
     return t
 
 
@@ -317,7 +318,7 @@ def readme():
     t += "### Not in the list?\n\nMost mods are fine. These kinds are likely to clash:\n\n" + bullets(AVOID)
     t += "## Settings\n\nPause menu > Mod Configuration > SkyVATS\n\n" + grid(("Page", "What you can change"), SETTINGS)
     t += "## Known limits\n\n" + bullets(map(md, LIMITS)) + "## Help\n\n" + grid(("Problem", "Try this"), [(n, md(w)) for n, w in HELP]) + f"The log file is `{LOG}`.\n\n"
-    t += "## Building it yourself\n\nYou need Visual Studio 2022 with C++ and [xmake](https://xmake.io/).\n\n```\ngit submodule update --init --recursive\nxmake build SkyVATS\npython tools/package.py\n```\n\nThe zips appear in `build/release`. This page and the Nexus page are written by `python tools/make_pages.py`.\n\n"
+    t += "## Building it yourself\n\nYou need Visual Studio 2022 with C++ and [xmake](https://xmake.io/).\n\n```\ngit clone https://github.com/alandtse/CommonLibSSE-NG extern/CommonLibSSE-NG\ngit -C extern/CommonLibSSE-NG checkout cb625a9064b9354a417568b11f32667c282ed0bd\ngit -C extern/CommonLibSSE-NG submodule update --init --recursive\nxmake build SkyVATS\npython tools/package.py\n```\n\nThe zips appear in `build/release`. This page and the Nexus page are written by `python tools/make_pages.py`.\n\n"
     t += "## Credits and license\n\n" + bullets(f"[{n}]({u}) for {md(w)}" for n, u, w in CREDITS)
     t += "GPL-3.0 with the modding exception in `EXCEPTIONS`. SkyVATS is a fan project and is not connected to Bethesda Softworks.\n"
     return t

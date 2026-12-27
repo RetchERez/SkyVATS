@@ -1,6 +1,6 @@
-"""Makes the two zips in build/release: python tools/package.py
+"""Makes the zips in build/release: python tools/package.py
 The release zip has the test tool off and no debug file; the test zip is what the owner plays."""
-import json, pathlib, re, zipfile
+import json, pathlib, re, subprocess, zipfile
 
 root = pathlib.Path(__file__).resolve().parent.parent
 built = root / "build/windows/x64/releasedbg"
@@ -38,4 +38,24 @@ def write(name, content):
 
 assert ini.count("bTestTools = 1") == 1
 write(f"SkyVATS-{version}-test.zip", files | {"SKSE/Plugins/SkyVATS.pdb": (built / "SkyVATS.pdb").read_bytes()})
-write(f"SkyVATS-{version}.zip", files | {menu + "settings.ini": ini.replace("bTestTools = 1", "bTestTools = 0").encode("utf-8")})
+
+# Players get no test tool at all: neither in the menu nor in the settings. Without the line it is off.
+tools = ("bTestTools", "iKeySelfTest")
+assert re.search(r"testTools\{ false \}", core), "the test tool must be off by itself"
+menus = json.loads(text)
+for page in menus["pages"]:
+    page["content"] = [e for e in page["content"] if e.get("id", "").split(":")[0] not in tools and e.get("text") != "Testing"]
+player = re.sub(r"^(bTestTools|iKeySelfTest) = .*\n", "", ini, flags=re.M).replace("[Test]\n", "").rstrip() + "\n"
+clean = json.dumps(menus, ensure_ascii=False, indent=2) + "\n"
+assert not any(word in clean + player for word in (*tools, "[Test]", "Testing"))
+assert set(re.findall(r'"id": "(\w+):', clean)) == set(re.findall(r"^(\w+)\s*=", player, re.M)), "menu and settings differ"
+write(f"SkyVATS-{version}.zip", files | {menu + "settings.ini": player.encode("utf-8"), menu + "config.json": clean.encode("utf-8")})
+
+# GPL-3.0: whoever gets the mod must be able to get its source too.
+source = {}
+for name in subprocess.run(["git", "ls-files"], cwd=root, capture_output=True, text=True, check=True).stdout.splitlines():
+    if name.split("/")[0] in ("src", "tests", "tools", "dist") or name in ("LICENSE", "EXCEPTIONS", "README.md", "xmake.lua", ".gitmodules"):
+        source[f"SkyVATS-{version}-source/{name}"] = (root / name).read_bytes()
+private = [n for n, d in source.items() if re.search(rb"(?i)c:[\\/]+users[\\/]+\w|@[g]mail", d)]
+assert not private, private
+write(f"SkyVATS-{version}-source.zip", source)

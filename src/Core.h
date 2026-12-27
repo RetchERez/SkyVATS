@@ -165,7 +165,7 @@ namespace VATS::Core
 		float soundVolume{ 0.0f };  // off, unless the player wants them
 		std::int32_t camera{ 2 };  // while strikes play: 0 own view, 1 third person, 2 cinematic
 		bool  vatsSkills{ true };
-		bool  testTools{ true };
+		bool  testTools{ false };
 
 		// As in Fallout 4's own VATS screen (VATSMenu.swf), except how VATS opens and that a strike can be undone.
 		std::int32_t keyEnter{ 47 };       // V; adds a strike once VATS is open, like Fallout 4's Q
