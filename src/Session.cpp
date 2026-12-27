@@ -39,6 +39,7 @@ namespace VATS::Session
 			kFlight,
 			kStep,
 			kSwing,
+			kKill,  // one of the game's kill animations, for both of us
 			kAfter
 		};
 
@@ -57,6 +58,8 @@ namespace VATS::Session
 			RE::FormID      arrow{ 0 };
 			float           arrowSpeed{ 0.0f };
 			float power = 1.0f;  // how far the game thought the bow was drawn
+			bool            plain = false;  // no kill animation for this one
+			bool            killing = false;  // it has really begun
 			float           weak = 0.0f;   // and the damage it gave the arrow for that
 			bool            arrowPassed{ false };
 			int             bends{ 0 };          // times the arrow was turned to another part of the body
@@ -98,6 +101,8 @@ namespace VATS::Session
 		constexpr float kRecoverSpeed = 1.0f;
 
 		std::recursive_mutex lock;
+		bool                 rigKill = false;
+		int                  killMoves = 0;
 		std::optional<bool>  rigged;  // set by the automatic test
 		Round                lastRound;
 		State                state = State::kIdle;
@@ -401,10 +406,10 @@ namespace VATS::Session
 				const auto done = std::ranges::count_if(plays, [](const Play& a_play) { return !a_play.result.empty(); });
 				Say(std::format("{} of {} Strikes Hit", landed, done));
 				messageTime = 3.5f;
-				lastRound = { a_reason, static_cast<int>(done), landed };
+				lastRound = { a_reason, static_cast<int>(done), landed, killMoves };
 			}
 			plays.clear();
-			landed = 0;
+			landed = killMoves = 0;
 			Game::CancelAttack(leftHand);
 			Input::Capture(false);
 			TimeControl::Release(a_reason.c_str());
@@ -1019,6 +1024,7 @@ namespace VATS::Session
 						const float damage = Game::SpellDamage(spell, a_target) * std::min(strike.flowed, Core::kSprayTime);
 						SKSE::log::warn("the spray did not register; giving its {:.1f} damage ourselves", damage);
 						a_target->DoDamage(damage, Player(), true);
+						Game::SideDamage(spell, a_target, damage);
 					}
 					LandSpell(a_target);
 				}
@@ -1107,6 +1113,7 @@ namespace VATS::Session
 					const float damage = Game::SpellDamage(spell, a_target);
 					SKSE::log::warn("the lightning did not register; giving its {:.1f} damage ourselves", damage);
 					a_target->DoDamage(damage, Player(), true);
+					Game::SideDamage(spell, a_target, damage);
 				} else if (!strike.hits && (strike.arrowPassed || strike.game > (strike.cone ? 5.0f : 1.5f))) {
 					strike.resolved = true;
 					status = "Miss";
@@ -1179,6 +1186,70 @@ namespace VATS::Session
 			}
 		}
 
+		// What this strike should do if it lands.
+		Core::Outcome Likely(RE::Actor* a_target)
+		{
+			const auto& settings = GetSettings();
+			Core::Hit   hit;
+			hit.limb = strike.plan.limb;
+			hit.weapon = strike.weapon;
+			hit.critical = strike.plan.critical;
+			hit.damage = Game::RawDamage(strike.held) * Game::PlayerDamageMult() * (1.0f - Game::ArmorOf(a_target).stops[Core::Index(hit.limb)] / 100.0f);
+			hit.health = Game::Health(a_target);
+			hit.maxHealth = Game::MaxHealth(a_target);
+			hit.limbLeft = LimbStore::Left(a_target)[Core::Index(hit.limb)];
+			hit.cutAllowed = Slicing::CanCut(a_target, hit.limb);
+			hit.essential = a_target->IsEssential();
+			hit.boss = Game::IsBoss(a_target);
+			hit.damage *= 0.9f;  // only when it is sure to kill
+			return Core::Resolve(hit, settings);
+		}
+
+		// The last strike, and it kills, and no limb comes off: now and then the game's own way to end it.
+		bool WantsKill(RE::Actor* a_target)
+		{
+			if (strike.plain || !strike.hits || leftHand || queue.Size() > 0 || !Game::CanPlayKill(a_target)) {
+				return false;
+			}
+			strike.plain = true;  // asked once
+			const auto out = Likely(a_target);
+			if (!out.kills || out.cuts || out.sever) {
+				return false;
+			}
+			return rigged ? rigKill : std::uniform_real_distribution<float>{ 0.0f, 100.0f }(dice) < GetSettings().killMoveChance;
+		}
+
+		void UpdateKill(RE::Actor* a_target)
+		{
+			const bool playing = Player()->IsInKillMove() || a_target->IsInKillMove();
+			Slicing::HoldFramework(1.0f);
+			if (playing && !std::exchange(strike.killing, true)) {
+				SKSE::log::info("the kill animation runs");
+			}
+			if (a_target->IsDead() && !strike.resolved) {
+				strike.resolved = true;
+				++killMoves;
+				Land(a_target, strike.healthSeen, strike.healthSeen, true);
+			}
+			if (!strike.resolved) {
+				strike.healthSeen = Game::Health(a_target);
+			}
+			if (!playing && !strike.killing && !strike.resolved && strike.time > 1.5f) {
+				SKSE::log::warn("the kill animation did not begin; an ordinary swing instead");
+				SetPhase(Phase::kStep);
+			} else if ((strike.killing && !playing) || strike.time > 9.0f || (strike.resolved && !playing && strike.time > 1.5f)) {
+				if (!strike.resolved) {
+					// It ended without the blow that counts.
+					SKSE::log::warn("the kill animation did not kill; doing it ourselves");
+					a_target->DoDamage(Game::Health(a_target) + 10.0f, Player(), true);
+					strike.resolved = true;
+					++killMoves;
+					Land(a_target, strike.healthSeen, strike.healthSeen, a_target->IsDead());
+				}
+				SetPhase(Phase::kAfter);
+			}
+		}
+
 		void UpdateMelee(RE::Actor* a_target)
 		{
 			const auto attack = Player()->AsActorState()->GetAttackState();
@@ -1199,10 +1270,18 @@ namespace VATS::Session
 					}
 				} else if (!swinging || strike.game > 1.5f) {
 					Input::Walk(false);
+					if (WantsKill(a_target) && Game::PlayKill(a_target, strike.weapon, static_cast<std::uint32_t>(dice()))) {
+						Slicing::HoldFramework(1.5f);
+						SetPhase(Phase::kKill);
+						break;
+					}
 					strike.attacking = false;
 					Game::StartAttack(leftHand);
 					SetPhase(Phase::kSwing);
 				}
+				break;
+			case Phase::kKill:
+				UpdateKill(a_target);
 				break;
 			case Phase::kSwing:
 				// Not the tail of the swing before this one.
@@ -1345,7 +1424,7 @@ namespace VATS::Session
 				}
 				return;
 			}
-			if (!target || (target->IsDead() && !strike.resolved && !strike.touched)) {
+			if (!target || (target->IsDead() && !strike.resolved && !strike.touched && strike.phase != Phase::kKill)) {
 				Refund("Already Down");
 				return;
 			}
@@ -1358,7 +1437,7 @@ namespace VATS::Session
 					point += side * (strikeNumber % 2 == 0 ? 130.0f : -130.0f);
 				}
 				Game::TurnTowards(player, point, 1.0f - std::exp(-14.0f * a_delta));
-			} else if (strike.phase != Phase::kFlight) {
+			} else if (strike.phase != Phase::kFlight && strike.phase != Phase::kKill) {
 				// A blade is swung at the body; our own rules say which limb it hurts.
 				Game::TurnTowards(player, Core::Info(strike.weapon).ranged ? Game::LimbPosition(target.get(), strike.plan.limb) : SwingAt(target.get(), strike.plan.limb, strike.tries), 1.0f - std::exp(-14.0f * a_delta));
 			}
@@ -1929,6 +2008,12 @@ namespace VATS::Session
 	{
 		std::scoped_lock guard(lock);
 		selected = a_limb;
+	}
+
+	void RigKill(bool a_always)
+	{
+		std::scoped_lock guard(lock);
+		rigKill = a_always;
 	}
 
 	void Rig(std::optional<bool> a_hits)

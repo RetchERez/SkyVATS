@@ -40,11 +40,13 @@ namespace VATS::Session
 		std::string reason;
 		int         done{ 0 };
 		int         landed{ 0 };
+		int         killMoves{ 0 };
 	};
 
 	Status Now();
 	Round  LastRound();
 	void   Select(Core::Limb a_limb);
+	void   RigKill(bool a_always);  // while rigged: always or never a kill animation
 	void   Rig(std::optional<bool> a_hits);  // decides every strike instead of the dice
 
 	std::optional<Cinema::Scene> Filming();  // what the camera should show, if strikes are playing

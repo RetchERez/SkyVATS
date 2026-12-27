@@ -82,8 +82,10 @@ namespace VATS::Game
 			}
 		}
 		a_heals = heals && !aimed && !instant;
-		a_whole = (!hurts || cone) && !a_heals;
-		a_instant = instant && !aimed;
+		// Heal Other wants the crosshair exactly on somebody it may heal, so it is led there like Banish Daedra.
+		const bool led = a_heals && a_magic->GetDelivery() == Delivery::kTargetActor;
+		a_whole = (!hurts || cone) && (!a_heals || led);
+		a_instant = (instant && !aimed) || led;
 		return aimed || instant || heals;
 	}
 
@@ -235,6 +237,69 @@ namespace VATS::Game
 		const float plain = PlainDamage(a_held);
 		SKSE::log::info("damage of {}: expected {:.1f}, was {:.1f}", a_held.name, RawDamage(a_held), a_real);
 		learned[DamageKey(a_held)] = std::clamp(a_real / plain, 0.25f, 4.0f);
+	}
+
+	void SideDamage(RE::MagicItem* a_spell, RE::Actor* a_target, float a_damage)
+	{
+		for (const auto* effect : a_spell->effects) {
+			const auto* base = effect ? effect->baseEffect : nullptr;
+			const auto  second = base ? base->data.secondaryAV : RE::ActorValue::kNone;
+			if (Hurts(base) && Applies(effect, a_target) && (second == RE::ActorValue::kMagicka || second == RE::ActorValue::kStamina)) {
+				a_target->AsActorValueOwner()->DamageActorValue(second, a_damage * std::fabs(base->data.secondAVWeight));
+			}
+		}
+	}
+
+	// These are for two people who stand on the same level.
+	bool CanPlayKill(RE::Actor* a_target)
+	{
+		auto*       player = RE::PlayerCharacter::GetSingleton();
+		const auto* person = RE::TESForm::LookupByID<RE::BGSKeyword>(0x00013794);
+		const auto* theirs = a_target->AsActorState();
+		return person && a_target->HasKeyword(person) && !a_target->IsEssential() && !a_target->IsDead() && !IsBeast(player) && !player->IsOnMount() && !a_target->IsOnMount() &&
+		       theirs->GetKnockState() == RE::KNOCK_STATE_ENUM::kNormal && theirs->GetSitSleepState() == RE::SIT_SLEEP_STATE::kNormal && theirs->GetLifeState() == RE::ACTOR_LIFE_STATE::kAlive &&
+		       !a_target->IsInKillMove() && std::fabs(a_target->GetPositionZ() - player->GetPositionZ()) < 25.0f;
+	}
+
+	bool PlayKill(RE::Actor* a_target, Core::Weapon a_weapon, std::uint32_t a_pick)
+	{
+		// None of these cuts a head off; that is for our own rules to decide. All are in Skyrim.esm or Update.esm.
+		static constexpr std::array<RE::FormID, 2> kBlade{ 0x000F469B, 0x000F469D };
+		static constexpr std::array<RE::FormID, 2> kHeavy{ 0x000F469A, 0x000F469C };
+		static constexpr std::array<RE::FormID, 3> kLong{ 0x000F4687, 0x01000828, 0x01000829 };
+		static constexpr std::array<RE::FormID, 2> kGreatHeavy{ 0x01000824, 0x01000825 };
+		static constexpr std::array<RE::FormID, 4> kFists{ 0x000F4698, 0x000F9958, 0x01000821, 0x01000822 };
+		using enum Core::Weapon;
+		std::span<const RE::FormID> moves;
+		switch (a_weapon) {
+		case kDagger:
+		case kSword:
+			moves = kBlade;
+			break;
+		case kWarAxe:
+		case kMace:
+			moves = kHeavy;
+			break;
+		case kGreatsword:
+			moves = kLong;
+			break;
+		case kBattleaxe:
+		case kWarhammer:
+			moves = kGreatHeavy;
+			break;
+		case kFist:
+			moves = kFists;
+			break;
+		default:
+			return false;
+		}
+		auto*      player = RE::PlayerCharacter::GetSingleton();
+		auto*      process = player->GetActorRuntimeData().currentProcess;
+		const auto id = moves[a_pick % moves.size()];
+		auto*      idle = RE::TESForm::LookupByID<RE::TESIdleForm>(id);
+		const bool plays = process && idle && process->PlayIdle(player, idle, a_target);
+		SKSE::log::info("kill animation {:08X} {}: {}", id, idle ? idle->GetFormEditorID() : "missing", plays ? "starts" : "does not start");
+		return plays;
 	}
 
 	void EndSpell(RE::MagicItem* a_spell, RE::Actor* a_target)

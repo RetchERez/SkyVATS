@@ -369,6 +369,19 @@
           }
         },
         {
+          "id": "fKillMoveChance:Finisher",
+          "type": "slider",
+          "text": "Kill Animations",
+          "help": "How often the last strike in VATS plays one of Skyrim's own kill animations, when it kills a person in melee and takes no limb off. 0% turns them off.",
+          "valueOptions": {
+            "min": 0,
+            "max": 100,
+            "step": 5,
+            "formatString": "{0}%",
+            "sourceType": "ModSettingFloat"
+          }
+        },
+        {
           "id": "fFinisherTime:Finisher",
           "type": "slider",
           "text": "Time to Choose",

@@ -31,6 +31,7 @@ namespace VATS::AutoTest
 			kDrop,      // a crippled arm lets go of its weapon
 			kEffect,    // a spell that does no damage must take hold
 			kNothing,   // a spell that this enemy is immune to: the strike must end properly
+			kKillMove,  // the last strike must play one of the game's kill animations
 			kFriend,    // someone who is no enemy: VATS must not open
 			kBeast,     // as a werewolf or Vampire Lord; the weapon is the race
 			kArmor,     // its helmet is taken off: the head must be the weak spot
@@ -73,7 +74,7 @@ namespace VATS::AutoTest
 			{ "Hagraven", 0x00023AB0, kSword },
 			{ "Spriggan", 0x00023AB9, kSword },
 			{ "Werewolf", 0x00023ABC, kSword },
-			{ "Dragon priest", 0x00023A93, kBow, 6, 2, Limb::kHead, Kind::kFight, false, true },
+			{ "Dragon priest", 0x00023A93, kBow, 6, 2, Limb::kHead, Kind::kFight, false },
 			{ "Flame atronach", 0x00023AA6, kSword },
 			{ "Frost atronach", 0x00023AA7, kSword },
 			{ "Storm atronach", 0x00023AA8, kSword },
@@ -91,7 +92,7 @@ namespace VATS::AutoTest
 			{ "Greatsword", kChief, 0x0001359D, 6, 2, Limb::kLeftLeg },
 			{ "Battleaxe", kChief, 0x00013980, 6, 2, Limb::kTorso },
 			{ "Warhammer", kChief, 0x00013981, 6, 2, Limb::kRightArm },
-			{ "Bow", kChief, 0x00013985, 6, 3, Limb::kHead, Kind::kFight, false, true },
+			{ "Bow", kChief, 0x00013985, 6, 3, Limb::kHead, Kind::kFight, false },
 			{ "Crossbow", kChief, 0x02000801, 6, 2, Limb::kHead, Kind::kFight, false },
 			{ "Firebolt", kChief, 0x00012FD0, 6, 2, Limb::kHead, Kind::kFight, false },
 			{ "Ice Spike", kChief, 0x0002B96C, 6, 2, Limb::kRightLeg, Kind::kFight, false },
@@ -99,16 +100,16 @@ namespace VATS::AutoTest
 			{ "Misses with a spell", kChief, 0x00012FD0, 6, 2, Limb::kHead, Kind::kMiss, false },
 			{ "Flames", kChief, 0x00012FCD, 6, 2, Limb::kHead, Kind::kFight, false },
 			{ "Frostbite", kChief, 0x0002B96B, 6, 2, Limb::kRightLeg, Kind::kFight, false },
-			{ "Sparks", kChief, 0x0002DD2A, 6, 2, Limb::kLeftArm, Kind::kFight, false, true },
+			{ "Sparks", kChief, 0x0002DD2A, 6, 2, Limb::kLeftArm, Kind::kFight, false },
 			{ "Misses with Flames", kChief, 0x00012FCD, 6, 2, Limb::kTorso, Kind::kMiss, false },
 			{ "Fireball", kChief, 0x0001C789, 6, 2, Limb::kTorso, Kind::kFight, false },
-			{ "Chain Lightning", kChief, 0x00045F9D, 6, 2, Limb::kHead, Kind::kFight, false, true },
+			{ "Chain Lightning", kChief, 0x00045F9D, 6, 2, Limb::kHead, Kind::kFight, false },
 			{ "Lightning Storm", kChief, 0x0007E8E5, 6, 1, Limb::kTorso, Kind::kFight, false },
-			{ "Vampire's Bane", 0x0005593B, 0x020038B6, 6, 2, Limb::kHead, Kind::kFight, false, true },
+			{ "Vampire's Bane", 0x0005593B, 0x020038B6, 6, 2, Limb::kHead, Kind::kFight, false },
 			{ "Left-hand sword", kChief, kSword, 6, 2, Limb::kRightArm, Kind::kFight, false, false, true },
-			{ "Fists", kChief, 0, 6, 3, Limb::kHead, Kind::kFight, false, true },
+			{ "Fists", kChief, 0, 6, 3, Limb::kHead, Kind::kFight, false },
 			{ "Left-hand Firebolt", kChief, 0x00012FD0, 6, 2, Limb::kHead, Kind::kFight, false, false, true },
-			{ "Staff of Firebolts", kChief, 0x0004C6CA, 6, 2, Limb::kHead, Kind::kFight, false, true },
+			{ "Staff of Firebolts", kChief, 0x0004C6CA, 6, 2, Limb::kHead, Kind::kFight, false },
 			{ "Staff of Flames", kChief, 0x0004DEE0, 6, 2, Limb::kLeftArm, Kind::kFight, false },
 			{ "Scroll of Firebolt", kChief, 0x00096598, 6, 2, Limb::kTorso, Kind::kFight, false },
 			{ "Paralyze", kChief, 0x0005AD5F, 6, 1, Limb::kTorso, Kind::kEffect, false },
@@ -116,10 +117,15 @@ namespace VATS::AutoTest
 			{ "Soul Trap", kChief, 0x0004DBA4, 6, 1, Limb::kTorso, Kind::kEffect, false },
 			{ "Ice Storm", kChief, 0x00045F9C, 6, 2, Limb::kTorso, Kind::kFight, false },
 			{ "Armor on each limb", kChief, kSword, 6, 2, Limb::kHead, Kind::kArmor, true },
-			{ "Banish Daedra", 0x00023AA6, 0x0006D22C, 6, 1, Limb::kTorso, Kind::kNothing, false, true },
+			{ "Banish Daedra", 0x00023AA6, 0x0006D22C, 6, 1, Limb::kTorso, Kind::kNothing, false },
 			{ "Heal Other on the undead", 0x0005593B, 0x00012FD2, 6, 1, Limb::kTorso, Kind::kNothing, false, true },
-			{ "Hunting a deer", 0x000CF89D, kSword, 6, 1, Limb::kTorso, Kind::kFight, true, true },
-			{ "A friend is left alone", 0x00013BAB, kSword, 6, 0, Limb::kTorso, Kind::kFriend, true, true },
+			{ "Hunting a deer", 0x000CF89D, kSword, 6, 1, Limb::kTorso, Kind::kFight, true },
+			{ "A friend is left alone", 0x00013BAB, kSword, 6, 0, Limb::kTorso, Kind::kFriend, true },
+			{ "Kill animation, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKillMove, false, true },
+			{ "Kill animation, mace", kChief, 0x00013982, 6, 1, Limb::kTorso, Kind::kKillMove, false, true },
+			{ "Kill animation, greatsword", kChief, 0x0001359D, 6, 1, Limb::kTorso, Kind::kKillMove, false, true },
+			{ "Kill animation, warhammer", kChief, 0x00013981, 6, 1, Limb::kTorso, Kind::kKillMove, false, true },
+			{ "Kill animation, fists", kChief, 0, 6, 1, Limb::kTorso, Kind::kKillMove, false, true },
 			{ "Werewolf claws", kChief, 0x000CDD84, 6, 3, Limb::kHead, Kind::kBeast, false, true },
 			{ "Vampire Lord claws", kChief, 0x0200283A, 6, 3, Limb::kRightArm, Kind::kBeast, false, true },
 			{ "Misses with a sword", kChief, 0x00012EB7, 6, 2, Limb::kHead, Kind::kMiss },
@@ -285,7 +291,7 @@ namespace VATS::AutoTest
 		void ChangeBack()
 		{
 			if (ownRace) {
-				Command(std::format("player.setrace {:08X}", ownRace->GetFormID()).c_str());
+				RE::PlayerCharacter::GetSingleton()->SwitchRace(ownRace, true);
 				ownRace = nullptr;
 			}
 		}
@@ -302,8 +308,10 @@ namespace VATS::AutoTest
 				}
 			}
 			if (Now().kind == Kind::kBeast) {
-				ownRace = player->GetRace();
-				Command(std::format("player.setrace {:08X}", Now().weapon).c_str());
+				if (auto* race = RE::TESForm::LookupByID<RE::TESRace>(Now().weapon)) {
+					ownRace = player->GetRace();
+					player->SwitchRace(race, true);
+				}
 			}
 		}
 
@@ -519,6 +527,9 @@ namespace VATS::AutoTest
 				if (now.queued != static_cast<std::size_t>(Now().strikes)) {
 					Wrong(std::format("{} strikes queued instead of {}", now.queued, Now().strikes));
 				}
+				if (Now().kind == Kind::kBeast && Game::InHand(RE::PlayerCharacter::GetSingleton(), false).weapon != Core::Weapon::kClaws) {
+					Wrong("it is not a beast, so these are not claws");
+				}
 				Photo("choosing");
 				return;
 			}
@@ -557,6 +568,9 @@ namespace VATS::AutoTest
 					Wrong("the strike did not end properly: " + round.reason);
 				}
 				return;
+			}
+			if (Now().kind == Kind::kKillMove && (round.killMoves != 1 || !a_actor->IsDead())) {
+				Wrong("no kill animation was played");
 			}
 			if (round.landed == 0) {
 				Wrong("no strike landed");
@@ -643,6 +657,10 @@ namespace VATS::AutoTest
 				if (actor && actor->Is3DLoaded() && time > (Now().kind == Kind::kBeast ? 5.0f : Now().weapon == 0 ? 2.4f : 1.6f) && player->AsActorState()->IsWeaponDrawn()) {
 					CheckEnemy(actor.get());
 					Session::Rig(Now().kind != Kind::kMiss);
+					Session::RigKill(Now().kind == Kind::kKillMove);
+					if (Now().kind == Kind::kKillMove) {
+						actor->AsActorValueOwner()->DamageActorValue(RE::ActorValue::kHealth, std::max(0.0f, Game::Health(actor.get()) - 2.0f));
+					}
 					if (Now().kind == Kind::kSever) {
 						// Unhurt enemies heal their limbs at once.
 						actor->AsActorValueOwner()->DamageActorValue(RE::ActorValue::kHealth, 1.0f);

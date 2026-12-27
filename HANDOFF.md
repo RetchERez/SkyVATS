@@ -254,3 +254,10 @@ All 115 learnable spells (game, DLC, installed Creation Club) were checked with 
 - None of this has been seen in the game yet.
 - Seen in the short run at 17:51: the arrow has power 0.35 and its damage is fixed at launch, so the damage is now restored there as well. A test that a menu interrupts is repeated once.
 - Light and time of day change nothing on purpose: none of the 50 VATS settings in Fallout4.esm is about light or weather.
+
+## Run 9 (2026-12-26 17:59, 14 of 14 passed) and after
+
+- Bow damage is right now: 18.8 and 31.2, as expected. Enemies Only and hunting passed.
+- Two passes proved less than they should: both claws tests ran with plain fists (`setrace` takes no form id; now `SwitchRace`, and the test checks for claws), and Heal Other was never cast ("Could not cast"; now led to its target like Banish Daedra).
+- Lightning is drawn but rarely registers as a hit; the fallback gives the damage, now also the magicka or stamina drain.
+- New: `fKillMoveChance` (25 %): the last strike of a round plays a kill animation (paired idle, `Game::PlayKill`) when it surely kills a standing person in melee, right hand, and no limb comes off. If the animation does not begin, the normal swing follows. Five tests, never run yet.
