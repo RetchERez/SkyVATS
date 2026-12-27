@@ -77,6 +77,7 @@ namespace VATS::Core
 		kWarhammer,
 		kBow,
 		kCrossbow,
+		kSpell,  // an aimed attack spell in the right hand
 		kTotal
 	};
 
@@ -100,6 +101,7 @@ namespace VATS::Core
 		{ 35.0f, 1.5f, false, false, false },  // warhammer
 		{ 25.0f, 1.0f, false, true, true },    // bow
 		{ 30.0f, 1.0f, false, true, true },    // crossbow
+		{ 0.0f, 1.0f, false, false, true },    // spell; it costs its own magicka
 	} };
 
 	constexpr const WeaponInfo& Info(Weapon a_weapon) { return kWeapons[static_cast<std::size_t>(a_weapon)]; }
@@ -131,6 +133,7 @@ namespace VATS::Core
 		float damageTaken{ 0.10f };  // share of a blow the player feels during VATS, as in Fallout 4
 		float limbHealth{ 1.0f };
 		bool  damageMultipliers{ true };
+		bool  limbArmor{ true };   // each limb is protected by the piece worn there
 		bool  normalHits{ true };  // hits outside VATS wear limbs down too
 
 		bool slicing{ true };
@@ -197,7 +200,8 @@ namespace VATS::Core
 		FloatSetting{ "fSoundVolume", &Settings::soundVolume, 0.0f, 1.0f },
 	};
 
-	inline constexpr std::array<std::pair<std::string_view, bool Settings::*>, 10> kBoolSettings{ {
+	inline constexpr std::array<std::pair<std::string_view, bool Settings::*>, 11> kBoolSettings{ {
+		{ "bLimbArmor", &Settings::limbArmor },
 		{ "bNormalHits", &Settings::normalHits },
 		{ "bStopTime", &Settings::stopTime },
 		{ "bDamageMultipliers", &Settings::damageMultipliers },
@@ -432,6 +436,52 @@ namespace VATS::Core
 	inline float ArmorStops(float a_rating, float a_pieces, float a_perPoint, float a_most)
 	{
 		return std::clamp(a_rating * a_perPoint + a_pieces * 100.0f, 0.0f, std::max(a_most, 0.0f));
+	}
+
+	// What an enemy wears, as plain armor ratings. The shield is on the left arm.
+	struct Worn
+	{
+		float head{ 0.0f };
+		float torso{ 0.0f };
+		float hands{ 0.0f };
+		float feet{ 0.0f };
+		float shield{ 0.0f };
+	};
+
+	// The game has one armor rating for the whole enemy. This gives every limb the part its own piece
+	// earns: a full matching set protects everywhere as the game does, a missing helmet leaves the head
+	// bare. a_natural is what does not come from clothing, such as thick skin; it protects everywhere.
+	inline PerLimb<float> LimbArmor(float a_total, float a_natural, const Worn& a_worn)
+	{
+		PerLimb<float> out;
+		out.fill(std::max(a_total, 0.0f));
+		const float pieces = a_worn.head + a_worn.torso + a_worn.hands + a_worn.feet + a_worn.shield;
+		if (pieces <= 0.0f || a_total <= 0.0f) {
+			return out;
+		}
+		const float natural = std::clamp(a_natural, 0.0f, a_total);
+		const float scale = (a_total - natural) / pieces;  // skill, perks and smithing
+		// The usual share of each piece in a set without a shield: 15, 25, 10 and 10 of 60.
+		const float head = a_worn.head / 0.25f;
+		const float torso = a_worn.torso / 0.41667f;
+		const float hands = a_worn.hands / 0.16667f;
+		const float feet = a_worn.feet / 0.16667f;
+		const float rest = a_worn.shield * 0.75f;
+		out[Index(Limb::kHead)] = head + rest;
+		out[Index(Limb::kTorso)] = torso + a_worn.shield;
+		out[Index(Limb::kRightArm)] = hands + rest;
+		out[Index(Limb::kLeftArm)] = hands + a_worn.shield * 2.0f;
+		out[Index(Limb::kRightLeg)] = out[Index(Limb::kLeftLeg)] = feet + rest;
+		for (auto& limb : out) {
+			limb = natural + limb * scale;
+		}
+		return out;
+	}
+
+	// The game already took off what armor stops everywhere; this changes it to what the limb's own armor stops.
+	inline float ArmorCorrection(float a_stopsHere, float a_stopsOverall)
+	{
+		return (100.0f - std::clamp(a_stopsHere, 0.0f, 95.0f)) / (100.0f - std::clamp(a_stopsOverall, 0.0f, 95.0f));
 	}
 
 	// ---- Growing with skill ----

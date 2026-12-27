@@ -117,9 +117,11 @@ namespace
 		}
 	};
 
+	// Arrows, and spells that fly or strike like lightning.
+	template <class T>
 	struct ArrowHook
 	{
-		static void thunk(RE::ArrowProjectile* a_arrow, float a_delta)
+		static void thunk(T* a_arrow, float a_delta)
 		{
 			VATS::Session::OnArrow(a_arrow);
 			func(a_arrow, a_delta);
@@ -128,7 +130,7 @@ namespace
 
 		static void Install()
 		{
-			REL::Relocation<std::uintptr_t> vtable{ RE::VTABLE_ArrowProjectile[0] };
+			REL::Relocation<std::uintptr_t> vtable{ T::VTABLE[0] };
 			func = vtable.write_vfunc(0xAB, thunk);
 		}
 	};
@@ -208,6 +210,24 @@ namespace
 		}
 	};
 
+	class TouchSink : public RE::BSTEventSink<RE::TESHitEvent>
+	{
+	public:
+		static TouchSink* GetSingleton()
+		{
+			static TouchSink singleton;
+			return std::addressof(singleton);
+		}
+
+		RE::BSEventNotifyControl ProcessEvent(const RE::TESHitEvent* a_event, RE::BSTEventSource<RE::TESHitEvent>*) override
+		{
+			if (a_event) {
+				VATS::Session::OnTouch(a_event->target.get(), a_event->cause.get(), a_event->source);
+			}
+			return RE::BSEventNotifyControl::kContinue;
+		}
+	};
+
 	void OnMessage(SKSE::MessagingInterface::Message* a_message)
 	{
 		switch (a_message->type) {
@@ -215,7 +235,9 @@ namespace
 			VATS::LoadSettings();
 			VATS::Sound::Prepare();
 			HudHook::Install();
-			ArrowHook::Install();
+			ArrowHook<RE::ArrowProjectile>::Install();
+			ArrowHook<RE::MissileProjectile>::Install();
+			ArrowHook<RE::BeamProjectile>::Install();
 			CameraHook::Install();
 			AlphaHook::Install();
 			PaceHook<RE::PlayerCharacter>::Install();
@@ -227,6 +249,7 @@ namespace
 			}
 			if (auto* events = RE::ScriptEventSourceHolder::GetSingleton()) {
 				events->AddEventSink<RE::TESResetEvent>(ResetSink::GetSingleton());
+				events->AddEventSink<RE::TESHitEvent>(TouchSink::GetSingleton());
 			}
 			SKSE::log::info("ready");
 			break;

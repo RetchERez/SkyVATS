@@ -148,6 +148,15 @@
           }
         },
         {
+          "id": "bLimbArmor:Balance",
+          "type": "toggle",
+          "text": "Armor for Each Limb",
+          "help": "A helmet protects the head, gauntlets the arms, boots the legs. Strike where the armor is thin. Off: one armor rating for the whole enemy, as in normal Skyrim.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        },
+        {
           "id": "bNormalHits:Balance",
           "type": "toggle",
           "text": "Limb Damage Outside VATS",

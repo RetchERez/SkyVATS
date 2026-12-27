@@ -15,6 +15,7 @@ namespace VATS::Session
 	// True when the hit must not happen, because the strike was rolled as a miss.
 	bool OnHit(RE::Actor* a_target, RE::HitData& a_hit);
 	void OnArrow(RE::Projectile* a_arrow);
+	void OnTouch(RE::TESObjectREFR* a_target, RE::TESObjectREFR* a_cause, RE::FormID a_source);  // any hit, also of a spell
 
 	// ---- For the automatic test ----
 

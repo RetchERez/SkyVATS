@@ -1,4 +1,5 @@
 #include "Game.h"
+#include "Settings.h"
 
 namespace VATS::Game
 {
@@ -20,7 +21,43 @@ namespace VATS::Game
 		return object ? object->As<RE::TESObjectWEAP>() : nullptr;
 	}
 
-	Core::Weapon HeldWeapon(RE::Actor* a_actor) { return Kind(HeldWeaponForm(a_actor)); }
+	Core::Weapon HeldWeapon(RE::Actor* a_actor) { return HeldSpell(a_actor) ? Core::Weapon::kSpell : Kind(HeldWeaponForm(a_actor)); }
+
+	RE::SpellItem* HeldSpell(RE::Actor* a_actor)
+	{
+		auto* form = a_actor->GetEquippedObject(false);
+		auto* spell = form ? form->As<RE::SpellItem>() : nullptr;
+		if (!spell || spell->GetCastingType() != RE::MagicSystem::CastingType::kFireAndForget || spell->GetDelivery() != RE::MagicSystem::Delivery::kAimed) {
+			return nullptr;
+		}
+		for (const auto* effect : spell->effects) {
+			const auto* base = effect ? effect->baseEffect : nullptr;
+			const auto* flies = base ? base->data.projectileBase : nullptr;
+			if (flies && base->IsHostile() && base->data.primaryAV == RE::ActorValue::kHealth && (flies->IsMissile() || flies->IsBeam())) {
+				return spell;
+			}
+		}
+		return nullptr;
+	}
+
+	RE::MagicCaster::State CastState()
+	{
+		const auto* caster = RE::PlayerCharacter::GetSingleton()->GetMagicCaster(RE::MagicSystem::CastingSource::kRightHand);
+		return caster ? caster->state.get() : RE::MagicCaster::State::kNone;
+	}
+
+	bool CastNow(RE::SpellItem* a_spell, RE::Actor* a_target)
+	{
+		auto* player = RE::PlayerCharacter::GetSingleton();
+		auto* caster = player->GetMagicCaster(RE::MagicSystem::CastingSource::kRightHand);
+		const float cost = a_spell->CalculateMagickaCost(player);
+		if (!caster || player->AsActorValueOwner()->GetActorValue(RE::ActorValue::kMagicka) < cost) {
+			return false;
+		}
+		player->AsActorValueOwner()->DamageActorValue(RE::ActorValue::kMagicka, cost);
+		caster->CastSpellImmediate(a_spell, false, a_target, 1.0f, false, 0.0f, player);
+		return true;
+	}
 
 	Core::Weapon Kind(const RE::TESObjectWEAP* weapon)
 	{
@@ -53,7 +90,13 @@ namespace VATS::Game
 	float WeaponSkill(RE::Actor* a_actor, Core::Weapon a_weapon)
 	{
 		auto value = RE::ActorValue::kOneHanded;
-		if (Core::Info(a_weapon).ranged) {
+		if (a_weapon == Core::Weapon::kSpell) {
+			const auto* spell = HeldSpell(a_actor);
+			value = spell ? spell->GetAssociatedSkill() : RE::ActorValue::kNone;
+			if (value == RE::ActorValue::kNone) {
+				value = RE::ActorValue::kDestruction;
+			}
+		} else if (Core::Info(a_weapon).ranged) {
 			value = RE::ActorValue::kArchery;
 		} else if (a_weapon == Core::Weapon::kGreatsword || a_weapon == Core::Weapon::kBattleaxe || a_weapon == Core::Weapon::kWarhammer) {
 			value = RE::ActorValue::kTwoHanded;
@@ -247,6 +290,65 @@ namespace VATS::Game
 		return Core::ArmorStops(ArmorRating(a_actor), std::max(0.0f, a_actor->GetArmorBaseFactorSum()), GameSetting("fArmorScalingFactor", 0.12f), GameSetting("fMaxArmorRating", 80.0f));
 	}
 
+	LimbArmor ArmorOf(RE::Actor* a_actor)
+	{
+		using Slot = RE::BGSBipedObjectForm::BipedObjectSlot;
+		const float total = ArmorRating(a_actor);
+		const float overall = ArmorStops(a_actor);
+		LimbArmor   out;
+		out.rating.fill(total);
+		out.stops.fill(overall);
+		if (!GetSettings().limbArmor || total <= 0.0f) {
+			return out;
+		}
+		// A piece that covers several places, such as a robe with gloves, is divided over them.
+		struct Place
+		{
+			float Core::Worn::*part;
+			float              share;
+			std::array<Slot, 3> slots;
+		};
+		constexpr std::array kPlaces{
+			Place{ &Core::Worn::head, 0.25f, { Slot::kHead, Slot::kHair, Slot::kCirclet } },
+			Place{ &Core::Worn::torso, 0.41667f, { Slot::kBody, Slot::kBody, Slot::kBody } },
+			Place{ &Core::Worn::hands, 0.16667f, { Slot::kHands, Slot::kForearms, Slot::kHands } },
+			Place{ &Core::Worn::feet, 0.16667f, { Slot::kFeet, Slot::kCalves, Slot::kFeet } },
+		};
+		std::vector<RE::TESObjectARMO*> seen;
+		Core::Worn                      worn;
+		const auto*                     shield = a_actor->GetWornArmor(Slot::kShield);
+		if (shield) {
+			worn.shield = shield->armorRating / 100.0f;
+		}
+		for (const auto& place : kPlaces) {
+			for (const auto slot : place.slots) {
+				auto* piece = a_actor->GetWornArmor(slot);
+				if (!piece || piece == shield || std::ranges::contains(seen, piece)) {
+					continue;
+				}
+				seen.push_back(piece);
+				const auto covers = [&](const Place& a_place) { return std::ranges::any_of(a_place.slots, [&](Slot a_slot) { return piece->HasPartOf(a_slot); }); };
+				float      shares = 0.0f;
+				for (const auto& other : kPlaces) {
+					shares += covers(other) ? other.share : 0.0f;
+				}
+				for (const auto& other : kPlaces) {
+					if (shares > 0.0f && covers(other)) {
+						worn.*other.part += piece->armorRating / 100.0f * other.share / shares;
+					}
+				}
+			}
+		}
+		const float natural = a_actor->AsActorValueOwner()->GetBaseActorValue(RE::ActorValue::kDamageResist);
+		out.rating = Core::LimbArmor(total, natural, worn);
+		// Each worn piece also stops a little by itself; a bare limb gets nothing from that.
+		const float pieces = std::max(0.0f, a_actor->GetArmorBaseFactorSum());
+		for (std::size_t i = 0; i < Core::kLimbCount; ++i) {
+			out.stops[i] = Core::ArmorStops(out.rating[i], out.rating[i] >= 1.0f ? pieces : 0.0f, GameSetting("fArmorScalingFactor", 0.12f), GameSetting("fMaxArmorRating", 80.0f));
+		}
+		return out;
+	}
+
 	bool AnyOtherEnemy(RE::Actor* a_player, RE::Actor* a_except)
 	{
 		auto* lists = RE::ProcessLists::GetSingleton();
@@ -332,6 +434,13 @@ namespace VATS::Game
 		const auto state = RE::PlayerCharacter::GetSingleton()->AsActorState()->GetAttackState();
 		if (state == RE::ATTACK_STATE_ENUM::kBowDraw || state == RE::ATTACK_STATE_ENUM::kBowAttached || state == RE::ATTACK_STATE_ENUM::kBowDrawn) {
 			Act(0x13456, "attackStop");  // ActionRightInterrupt
+		}
+		using Cast = RE::MagicCaster::State;
+		if (const auto cast = CastState(); HeldSpell(RE::PlayerCharacter::GetSingleton()) && (cast == Cast::kRequested || cast == Cast::kCharge || cast == Cast::kReady)) {
+			Act(0x13456, "attackStop");
+			if (auto* caster = RE::PlayerCharacter::GetSingleton()->GetMagicCaster(RE::MagicSystem::CastingSource::kRightHand)) {
+				caster->InterruptCast(true);
+			}
 		}
 	}
 

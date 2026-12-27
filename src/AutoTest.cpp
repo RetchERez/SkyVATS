@@ -29,6 +29,7 @@ namespace VATS::AutoTest
 			kSever,     // a critical on a crippled limb
 			kFinisher,  // a killing blow outside VATS
 			kDrop,      // a crippled arm lets go of its weapon
+			kArmor,     // its helmet is taken off: the head must be the weak spot
 			kCuts       // the 20 cuts of SelfTest
 		};
 
@@ -42,9 +43,10 @@ namespace VATS::AutoTest
 			Limb        first{ Limb::kHead };
 			Kind        kind{ Kind::kFight };
 			bool        still{ false };  // no mind of its own
+			bool        again{ false };  // run this one; when none is marked, all are run
 		};
 
-		constexpr auto kTests = std::to_array<Test>({
+		constexpr auto kAll = std::to_array<Test>({
 			{ "Enemy drops its weapon", kChief, kSword, 6, 0, Limb::kRightArm, Kind::kDrop },
 			{ "Critical takes an arm", 0x0003DE8A, kSword, 6, 1, Limb::kRightArm, Kind::kSever },
 			{ "Critical takes a leg", 0x0003DE8A, kSword, 6, 1, Limb::kLeftLeg, Kind::kSever },
@@ -59,14 +61,14 @@ namespace VATS::AutoTest
 			{ "Sabre cat", 0x00023AB5, kSword },
 			{ "Troll", 0x00023ABA, kSword },
 			{ "Giant", 0x00023AAE, kSword, 6, 2, Limb::kRightLeg },
-			{ "Mammoth", 0x00023AB4, kSword, 6, 2, Limb::kRightLeg },
+			{ "Mammoth", 0x00023AB4, kSword, 6, 2, Limb::kRightLeg, Kind::kFight, false, true },
 			{ "Horker", 0x00023AB1, kSword },
 			{ "Draugr", 0x0005593B, kSword },
 			{ "Falmer", 0x00052382, kSword },
 			{ "Hagraven", 0x00023AB0, kSword },
 			{ "Spriggan", 0x00023AB9, kSword },
 			{ "Werewolf", 0x00023ABC, kSword },
-			{ "Dragon priest", 0x00023A93, kBow },
+			{ "Dragon priest", 0x00023A93, kBow, 6, 2, Limb::kHead, Kind::kFight, false, true },
 			{ "Flame atronach", 0x00023AA6, kSword },
 			{ "Frost atronach", 0x00023AA7, kSword },
 			{ "Storm atronach", 0x00023AA8, kSword },
@@ -75,7 +77,7 @@ namespace VATS::AutoTest
 			{ "Dwarven sphere", 0x0010EC89, kSword },
 			{ "Dwarven centurion", 0x0010F9B9, kSword, 6, 2, Limb::kRightLeg },
 			{ "Dragon, with a bow", kDragon, kBow, 6, 2, Limb::kRightArm, Kind::kFight, true },
-			{ "Dragon, with a sword", kDragon, kSword, 6, 2, Limb::kHead, Kind::kFight, true },
+			{ "Dragon, with a sword", kDragon, kSword, 6, 2, Limb::kRightArm, Kind::kFight, false, true },
 			{ "Twenty cuts", 0, 0, 0, 0, Limb::kHead, Kind::kCuts },
 			{ "Sword on a bandit chief", kChief, 0x00012EB7, 6, 3, Limb::kRightArm },
 			{ "War axe", kChief, 0x00013790, 6, 2, Limb::kLeftArm },
@@ -84,7 +86,13 @@ namespace VATS::AutoTest
 			{ "Greatsword", kChief, 0x0001359D, 6, 2, Limb::kLeftLeg },
 			{ "Battleaxe", kChief, 0x00013980, 6, 2, Limb::kTorso },
 			{ "Warhammer", kChief, 0x00013981, 6, 2, Limb::kRightArm },
-			{ "Bow", kChief, 0x00013985, 6, 3, Limb::kHead },
+			{ "Bow", kChief, 0x00013985, 6, 3, Limb::kHead, Kind::kFight, false, true },
+			{ "Crossbow", kChief, 0x02000801, 6, 2, Limb::kHead, Kind::kFight, false, true },
+			{ "Firebolt", kChief, 0x00012FD0, 6, 2, Limb::kHead, Kind::kFight, false, true },
+			{ "Ice Spike", kChief, 0x0002B96C, 6, 2, Limb::kRightLeg, Kind::kFight, false, true },
+			{ "Lightning Bolt", kChief, 0x0002DD29, 6, 2, Limb::kLeftArm, Kind::kFight, false, true },
+			{ "Misses with a spell", kChief, 0x00012FD0, 6, 2, Limb::kHead, Kind::kMiss, false, true },
+			{ "Armor on each limb", kChief, kSword, 6, 2, Limb::kHead, Kind::kArmor, true, true },
 			{ "Misses with a sword", kChief, 0x00012EB7, 6, 2, Limb::kHead, Kind::kMiss },
 			{ "Misses with a bow", kChief, 0x00013985, 6, 2, Limb::kHead, Kind::kMiss },
 		});
@@ -120,7 +128,9 @@ namespace VATS::AutoTest
 		std::vector<std::string> wrong;
 		std::vector<std::string> failed;
 
-		const Test& Now() { return kTests[at]; }
+		std::vector<Test> tests;  // the ones of this run
+
+		const Test& Now() { return tests[at]; }
 
 		void Go(Step a_step)
 		{
@@ -204,7 +214,10 @@ namespace VATS::AutoTest
 			return player->GetPosition() + RE::NiPoint3{ std::sin(yaw) * a_distance, std::cos(yaw) * a_distance, 5.0f };
 		}
 
-		bool Bow() { return Now().weapon == kBow || Now().weapon == 0x00013985; }
+		bool Crossbow() { return Now().weapon == 0x02000801; }
+		bool Spell() { return RE::TESForm::LookupByID<RE::SpellItem>(Now().weapon) != nullptr; }
+		// Anything that is shot from a distance.
+		bool Bow() { return Now().weapon == kBow || Now().weapon == 0x00013985 || Crossbow() || Spell(); }
 
 		void BackToSpot()
 		{
@@ -228,24 +241,33 @@ namespace VATS::AutoTest
 			auto* player = RE::PlayerCharacter::GetSingleton();
 			auto* values = player->AsActorValueOwner();
 			auto* equip = RE::ActorEquipManager::GetSingleton();
-			for (const auto skill : { RE::ActorValue::kOneHanded, RE::ActorValue::kTwoHanded, RE::ActorValue::kArchery }) {
+			for (const auto skill : { RE::ActorValue::kOneHanded, RE::ActorValue::kTwoHanded, RE::ActorValue::kArchery, RE::ActorValue::kDestruction }) {
 				values->SetActorValue(skill, 50.0f);
 			}
 			values->SetActorValue(RE::ActorValue::kStamina, 400.0f);
 			values->RestoreActorValue(RE::ActorValue::kStamina, 1000.0f);
+			values->SetActorValue(RE::ActorValue::kMagicka, 400.0f);
+			values->RestoreActorValue(RE::ActorValue::kMagicka, 1000.0f);
 			values->RestoreActorValue(RE::ActorValue::kHealth, 1000.0f);
 			auto* weapon = RE::TESForm::LookupByID<RE::TESBoundObject>(Now().weapon);
-			auto* arrows = RE::TESForm::LookupByID<RE::TESBoundObject>(kArrow);
-			if (!weapon || !equip) {
+			auto* arrows = RE::TESForm::LookupByID<RE::TESBoundObject>(Crossbow() ? 0x02000BB3 : kArrow);
+			if ((!weapon && !Spell()) || !equip) {
 				Wrong("the weapon does not exist");
 				return;
 			}
-			player->AddObjectToContainer(weapon, nullptr, 1, nullptr);
-			if (Bow() && arrows) {
+			if (!Spell()) {
+				player->AddObjectToContainer(weapon, nullptr, 1, nullptr);
+			}
+			if (Bow() && !Spell() && arrows) {
 				player->AddObjectToContainer(arrows, nullptr, 50, nullptr);
 				equip->EquipObject(player, arrows, nullptr, 50, nullptr, true, false, false);
 			}
-			equip->EquipObject(player, weapon, nullptr, 1, nullptr, true, false, false);
+			if (auto* spell = RE::TESForm::LookupByID<RE::SpellItem>(Now().weapon)) {
+				player->AddSpell(spell);
+				equip->EquipSpell(player, spell, RE::TESForm::LookupByID<RE::BGSEquipSlot>(0x13F42));  // the right hand
+			} else {
+				equip->EquipObject(player, weapon, nullptr, 1, nullptr, true, false, false);
+			}
 			player->DrawWeaponMagicHands(true);
 			player->SetLooking(0.0f);
 			// Every test starts in first person, and must end there.
@@ -266,7 +288,7 @@ namespace VATS::AutoTest
 			}
 			// The head of a dragon is 400 in front of its middle.
 			const bool dragon = Now().enemy == kDragon;
-			actor->SetPosition(InFront(Bow() ? (dragon ? 1100.0f : 700.0f) : dragon ? 600.0f : 220.0f), true);
+			actor->SetPosition(InFront(Bow() ? (dragon ? 1100.0f : 700.0f) : dragon ? 520.0f : 220.0f), true);
 			actor->SetHeading(player->data.angle.z + 3.1415927f);
 			if (Now().still || Now().kind == Kind::kSever) {
 				actor->EnableAI(false);
@@ -279,26 +301,26 @@ namespace VATS::AutoTest
 			Session::Rig(std::nullopt);
 			passed += wrong.empty() ? 1 : 0;
 			if (wrong.empty()) {
-				Record(std::format("TEST PASS {}/{} {}", at + 1, kTests.size(), Now().name));
+				Record(std::format("TEST PASS {}/{} {}", at + 1, tests.size(), Now().name));
 			} else {
 				std::string all;
 				for (const auto& what : wrong) {
 					all += (all.empty() ? "" : "; ") + what;
 				}
-				Record(std::format("TEST FAIL {}/{} {}: {}", at + 1, kTests.size(), Now().name, all));
+				Record(std::format("TEST FAIL {}/{} {}: {}", at + 1, tests.size(), Now().name, all));
 				failed.emplace_back(Now().name);
 			}
 			wrong.clear();
 			Remove();
 			KeepLog();
-			if (++at >= kTests.size()) {
+			if (++at >= tests.size()) {
 				std::string all;
 				for (const auto& name : failed) {
 					all += (all.empty() ? "" : ", ") + name;
 				}
-				Record(std::format("TEST DONE: {} of {} passed. Failed: {}", passed, kTests.size(), all.empty() ? "none" : all));
+				Record(std::format("TEST DONE: {} of {} passed. Failed: {}", passed, tests.size(), all.empty() ? "none" : all));
 				Forget();
-				text = std::format("All tests finished: {} of {} passed. Quit without saving.", passed, kTests.size());
+				text = std::format("All tests finished: {} of {} passed. Quit without saving.", passed, tests.size());
 				Cancel();
 				return;
 			}
@@ -387,6 +409,16 @@ namespace VATS::AutoTest
 			if (shot && since > 0.6f) {
 				healthBefore = Game::Health(a_actor);
 				shot = false;
+				std::string  line;
+				const auto   armor = Game::ArmorOf(a_actor);
+				for (std::size_t i = 0; i < Core::kLimbCount; ++i) {
+					line += std::format(" {} {:.0f} ({:.0f}%)", Game::LimbName(a_actor, static_cast<Limb>(i)), armor.rating[i], armor.stops[i]);
+				}
+				SKSE::log::info("TEST   {}: whole armor {:.0f}, base {:.0f}, by limb{}", Now().name, Game::ArmorRating(a_actor),
+					a_actor->AsActorValueOwner()->GetBaseActorValue(RE::ActorValue::kDamageResist), line);
+				if (Now().kind == Kind::kArmor && armor.stops[Core::Index(Limb::kHead)] >= armor.stops[Core::Index(Limb::kTorso)]) {
+					Wrong("the bare head is not weaker than the body");
+				}
 				Input::Press(Input::Action::kExecute);
 				Go(Step::kPlay);
 			}
@@ -460,8 +492,8 @@ namespace VATS::AutoTest
 				}
 				added = 0;
 				shot = false;
-				text = std::format("Test {} of {}: {}", at + 1, kTests.size(), Now().name);
-				SKSE::log::info("TEST START {}/{} {}", at + 1, kTests.size(), Now().name);
+				text = std::format("Test {} of {}: {}", at + 1, tests.size(), Now().name);
+				SKSE::log::info("TEST START {}/{} {}", at + 1, tests.size(), Now().name);
 				Remember(at);
 				if (Now().kind == Kind::kCuts) {
 					BackToSpot();
@@ -488,8 +520,19 @@ namespace VATS::AutoTest
 						LimbStore::SetLeft(actor.get(), Now().first, 0.0f);
 						LimbStore::AddCritical(100.0f, 1);
 					}
+					if (Now().enemy == kDragon) {
+						actor->AsActorState()->actorState2.allowFlying = 0;  // on the ground, where a sword can reach it
+					}
 					if (!Now().still && Now().kind != Kind::kSever) {
 						actor->StartCombat(player);
+					}
+					if (Now().kind == Kind::kArmor) {
+						using Slot = RE::BGSBipedObjectForm::BipedObjectSlot;
+						for (const auto slot : { Slot::kHead, Slot::kHair, Slot::kCirclet }) {
+							if (auto* helmet = actor->GetWornArmor(slot)) {
+								RE::ActorEquipManager::GetSingleton()->UnequipObject(actor.get(), helmet, nullptr, 1, nullptr, false, true, false, true);
+							}
+						}
 					}
 					if (Now().kind == Kind::kDrop) {
 						if (!Game::HeldWeaponForm(actor.get())) {
@@ -520,7 +563,7 @@ namespace VATS::AutoTest
 					Go(Step::kAfter);
 				} else if (time > 0.5f && Press(Input::Action::kEnter, 1.2f) && time > 4.0f) {
 					// It wandered off or cannot reach us.
-					actor->SetPosition(InFront(Bow() ? 500.0f : 170.0f), true);
+					actor->SetPosition(InFront(Bow() ? 500.0f : Now().enemy == kDragon ? 480.0f : 170.0f), true);
 				}
 				break;
 			case Step::kChoose:
@@ -621,7 +664,7 @@ namespace VATS::AutoTest
 	void Toggle()
 	{
 		if (running) {
-			SKSE::log::info("TEST stopped by hand at {} of {}", at + 1, kTests.size());
+			SKSE::log::info("TEST stopped by hand at {} of {}", at + 1, tests.size());
 			text = "Tests stopped";
 			Forget();
 			Cancel();
@@ -640,14 +683,19 @@ namespace VATS::AutoTest
 		logCopy = std::format("SkyVATS-run-{}.log", std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count());
 		Input::OnlyPress(true);
 		at = passed = 0;
+		tests.clear();
+		std::ranges::copy_if(kAll, std::back_inserter(tests), &Test::again);
+		if (tests.empty()) {
+			tests.assign(kAll.begin(), kAll.end());
+		}
 		wrong.clear();
 		failed.clear();
 		std::size_t crashed = 0;
-		if (std::ifstream(Notes("SkyVATS-test-at.txt")) >> crashed && crashed < kTests.size()) {
+		if (std::ifstream(Notes("SkyVATS-test-at.txt")) >> crashed && crashed < tests.size()) {
 			at = crashed + 1;
-			Record(std::format("TEST FAIL {}/{} {}: the game crashed or was closed", crashed + 1, kTests.size(), kTests[crashed].name));
-			failed.emplace_back(kTests[crashed].name);
-			if (at >= kTests.size()) {
+			Record(std::format("TEST FAIL {}/{} {}: the game crashed or was closed", crashed + 1, tests.size(), tests[crashed].name));
+			failed.emplace_back(tests[crashed].name);
+			if (at >= tests.size()) {
 				at = 0;
 			}
 		}
@@ -655,7 +703,7 @@ namespace VATS::AutoTest
 			Command("tgm");
 			madeImmortal = RE::PlayerCharacter::IsGodMode();
 		}
-		Record(std::format("TEST RUN from {} of {}, cannot die: {}", at + 1, kTests.size(), RE::PlayerCharacter::IsGodMode()));
+		Record(std::format("TEST RUN from {} of {}, cannot die: {}", at + 1, tests.size(), RE::PlayerCharacter::IsGodMode()));
 		Go(Step::kPrepare);
 	}
 

@@ -19,7 +19,8 @@ namespace VATS::Screen
 			kCritical,
 			kArmor,
 			kFirstTag,  // CRIPPLED or SEVER, in place of the limb's bar
-			kFields = kFirstTag + Core::kLimbCount
+			kFirstArmor = kFirstTag + Core::kLimbCount,
+			kFields = kFirstArmor + Core::kLimbCount
 		};
 
 		RE::GFxMovieView*                  owner = nullptr;
@@ -430,7 +431,7 @@ namespace VATS::Screen
 			const float size = 18.0f * scale;
 			const float center = barTop + 3.5f;
 			DrawShield(middle + 164.0f, center - size * 0.5f, size, ink.base);
-			SetText(kArmor, a_view.armor == 0 ? Styled("No Armor", ink.base, 14.0f) : Styled(std::format("Armor {}", a_view.armor), ink.bright, 14.0f) + Styled(std::format("   -{}% Damage", a_view.armorStops), ink.base, 12.0f), middle + 168.0f + size, center - 2.0f - 8.0f * scale, 200.0f * scale, 26.0f * scale);
+			SetText(kArmor, a_view.armor == 0 ? Styled(a_view.limbArmor ? std::format("{}: No Armor", Core::LimbName(a_view.body, a_view.selected)) : std::string("No Armor"), ink.base, 14.0f) : Styled(a_view.limbArmor ? std::format("{}: Armor {}", Core::LimbName(a_view.body, a_view.selected), a_view.armor) : std::format("Armor {}", a_view.armor), ink.bright, 14.0f) + Styled(std::format("   -{}% Damage", a_view.armorStops), ink.base, 12.0f), middle + 168.0f + size, center - 2.0f - 8.0f * scale, 270.0f * scale, 26.0f * scale);
 		} else {
 			SetText(kArmor, "", 0.0f, 0.0f, 10.0f, 10.0f);
 		}
@@ -471,6 +472,7 @@ namespace VATS::Screen
 			const auto& limb = a_view.limbs[i];
 			if (!limb.shown) {
 				SetText(kFirstLimb + i, "", 0.0f, 0.0f, 10.0f, 10.0f);
+				SetText(kFirstArmor + i, "", 0.0f, 0.0f, 10.0f, 10.0f);
 				SetText(kFirstTag + i, "", 0.0f, 0.0f, 10.0f, 10.0f);
 				continue;
 			}
@@ -487,13 +489,21 @@ namespace VATS::Screen
 
 			// How much the limb can still take; the torso shows the enemy's own health. Once it is crippled, say so there.
 			const float lowTop = y + labelHeight - 15.0f * scale;
+			// Bottom left: the armor on this limb. Then its health or its state.
+			const float lead = a_view.limbArmor && a_view.showChances ? 36.0f * scale : 0.0f;
+			if (lead > 0.0f) {
+				DrawShield(x + 7.0f * scale, lowTop + 0.5f * scale, 11.0f * scale, color);
+				SetText(kFirstArmor + i, Styled(std::format("{}", limb.armor), color, 11.0f), x + 17.0f * scale, lowTop - 3.5f * scale, 30.0f * scale, 20.0f * scale);
+			} else {
+				SetText(kFirstArmor + i, "", 0.0f, 0.0f, 10.0f, 10.0f);
+			}
 			if (limb.severs || limb.crippled) {
-				const float tagWidth = labelWidth - 16.0f * scale;
-				Box(x + 8.0f * scale, lowTop, tagWidth, 12.0f * scale, color, limb.severs ? 100.0f : 80.0f);
-				SetText(kFirstTag + i, std::format("<p align='center'>{}</p>", Styled(limb.severs ? "SEVER" : "CRIPPLED", kBlack, 10.0f)), x + 8.0f * scale, lowTop - 2.0f - 0.2f * scale, tagWidth, 18.0f * scale);
+				const float tagWidth = labelWidth - 16.0f * scale - lead;
+				Box(x + 8.0f * scale + lead, lowTop, tagWidth, 12.0f * scale, color, limb.severs ? 100.0f : 80.0f);
+				SetText(kFirstTag + i, std::format("<p align='center'>{}</p>", Styled(limb.severs ? "SEVER" : "CRIPPLED", kBlack, 10.0f)), x + 8.0f * scale + lead, lowTop - 2.0f - 0.2f * scale, tagWidth, 18.0f * scale);
 			} else {
 				SetText(kFirstTag + i, "", 0.0f, 0.0f, 10.0f, 10.0f);
-				Bar(x + 10.0f * scale, lowTop + 4.0f * scale, labelWidth - 20.0f * scale, 4.0f * scale, static_cast<Core::Limb>(i) == Core::Limb::kTorso ? a_view.health : limb.left, color);
+				Bar(x + 10.0f * scale + lead, lowTop + 4.0f * scale, labelWidth - 20.0f * scale - lead, 4.0f * scale, static_cast<Core::Limb>(i) == Core::Limb::kTorso ? a_view.health : limb.left, color);
 			}
 
 			const float symbol = 27.0f * scale;

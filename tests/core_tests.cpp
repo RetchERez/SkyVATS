@@ -223,6 +223,17 @@ static void Choosing()
 		}
 	}
 	CHECK(std::fabs(ArmorStops(100.0f, 0.12f, 0.12f, 80.0f) - 24.0f) < 0.01f && ArmorStops(2000.0f, 0.12f, 0.12f, 80.0f) == 80.0f && ArmorStops(-50.0f, 0.0f, 0.12f, 80.0f) == 0.0f);
+	{
+		const auto full = LimbArmor(60.0f, 0.0f, { 15, 25, 10, 10, 0 });
+		CHECK(std::ranges::all_of(full, [](float a) { return std::fabs(a - 60.0f) < 0.1f; }));
+		const auto bare = LimbArmor(90.0f, 0.0f, { 0, 25, 10, 10, 0 });  // twice as good through skill
+		CHECK(bare[0] == 0.0f && std::fabs(bare[Index(Limb::kTorso)] - 120.0f) < 0.1f);
+		const auto skin = LimbArmor(25.0f, 25.0f, {});
+		CHECK(skin[0] == 25.0f && skin[5] == 25.0f && LimbArmor(0.0f, 0.0f, { 15, 0, 0, 0, 0 })[0] == 0.0f);
+		const auto guard = LimbArmor(80.0f, 0.0f, { 15, 25, 10, 10, 20 });
+		CHECK(guard[Index(Limb::kLeftArm)] > guard[Index(Limb::kRightArm)] && guard[Index(Limb::kTorso)] > guard[Index(Limb::kHead)]);
+		CHECK(std::fabs(ArmorCorrection(0.0f, 20.0f) - 1.25f) < 0.001f && ArmorCorrection(20.0f, 20.0f) == 1.0f && ArmorCorrection(40.0f, 20.0f) < 1.0f);
+	}
 	// Colours: silver unless the file says otherwise, and never too dark to see.
 	{
 		Settings look;

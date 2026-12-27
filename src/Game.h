@@ -12,6 +12,9 @@ namespace VATS::Game
 	Core::Weapon         Kind(const RE::TESObjectWEAP* a_weapon);
 	std::optional<Core::Limb> StruckLimb(RE::Actor* a_actor, const RE::NiPoint3& a_point, float& a_distance);  // null when nothing is near
 	RE::TESObjectWEAP*   HeldWeaponForm(RE::Actor* a_actor);
+	RE::SpellItem*       HeldSpell(RE::Actor* a_actor);  // an attack spell that flies at its target, in the right hand
+	RE::MagicCaster::State CastState();
+	bool                 CastNow(RE::SpellItem* a_spell, RE::Actor* a_target);  // without the hands, when the game refuses
 	bool DropWeapon(RE::Actor* a_actor);  // lets go of what is in the right hand
 	float                WeaponSkill(RE::Actor* a_actor, Core::Weapon a_weapon);
 	bool                 IsHumanoid(RE::Actor* a_actor);
@@ -28,6 +31,13 @@ namespace VATS::Game
 	float                MaxHealth(RE::Actor* a_actor);
 	float                ArmorRating(RE::Actor* a_actor);
 	float                ArmorStops(RE::Actor* a_actor);  // percent of weapon damage
+
+	struct LimbArmor
+	{
+		Core::PerLimb<float> rating{};
+		Core::PerLimb<float> stops{};  // percent of weapon damage
+	};
+	LimbArmor ArmorOf(RE::Actor* a_actor);
 	bool                 AnyOtherEnemy(RE::Actor* a_player, RE::Actor* a_except);
 	void                 TurnTowards(RE::PlayerCharacter* a_player, const RE::NiPoint3& a_point, float a_share);
 	bool                 ClearLine(const RE::NiPoint3& a_from, const RE::NiPoint3& a_to, RE::Actor* a_one, RE::Actor* a_other);  // walls block, these two do not

@@ -13,6 +13,7 @@ namespace VATS::Screen
 		bool        crippled{ false };
 		bool        severs{ false };
 		int         chance{ 0 };
+		int         armor{ 0 };
 		float       left{ 1.0f };
 		std::size_t queued{ 0 };
 		Core::Point point;  // on the body, 0 to 1
@@ -34,6 +35,7 @@ namespace VATS::Screen
 		float                    critical{ 0.0f };
 		int                      armor{ -1 };       // the enemy's rating; below 0 is not shown
 		int                      armorStops{ 0 };   // percent of your damage it takes away
+		bool                     limbArmor{ false };  // the limbs differ, so each shows its own
 		bool                     criticalArmed{ false };
 		int                      criticals{ 0 };  // ready to use
 		std::size_t              most{ 0 };       // strikes the player's stamina allows

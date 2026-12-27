@@ -195,3 +195,14 @@ Then: "slow down VATS itself, the time, so it's not fast" and "pick the best set
 - The test moved from QASmoke to an open daylight field: `coc testcwriverwood`, worldspace CWTestHold (0x1B44A), start at (7450, 4600); flat to the east, hill to the west, walkable up to x = 8192. Terrain read from Skyrim.esm.
 - Changed but NOT yet seen in game: melee reach on big enemies counts from the aimed limb (dragon with a sword was "blocked"); camera keeps clear of big bodies; finisher no longer needs the game's melee flag and logs why it is refused; Title Case names (owner).
 - Owner idea, not started: now and then let the last killing strike play one of Skyrim's own kill animations.
+
+## After run 5 (2026-12-26, 38 of 42 passed, 20 of 20 cuts, no crash)
+
+Changed since, installed, NOT yet run in the game:
+- Big enemies (mammoth, dragon): distance is measured to the limb, the player walks to it, swings when the body blocks the way, and a second swing goes for the nearest part.
+- An arrow that should hit and flies past is turned back to the body.
+- Armor for each limb (setting bLimbArmor): Core::LimbArmor, Game::ArmorOf. Creatures have one value everywhere.
+- Spells: Weapon::kSpell, right hand, fire-and-forget, aimed, missile or beam. Magicka is taken by the game itself. Damage is read from the health lost after TESHitEvent (LandSpell). No cutting with spells: the framework expects a weapon. Not supported: Flames and other streams, cones, runes, staffs, the left hand.
+- The QuickLoot window is hidden during VATS and the finisher.
+- F10 runs only tests marked `again` in AutoTest.cpp; with none marked it runs all.
+Next: the owner's F10 run; then kill animations on some final blows.
