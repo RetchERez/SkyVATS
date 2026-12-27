@@ -59,7 +59,8 @@ namespace VATS::Game
 
 	struct LimbArmor
 	{
-		Core::PerLimb<float> rating{};
+		Core::PerLimb<float> rating{};  // as if the whole body were armored like this limb
+		Core::PerLimb<float> shown{};   // the piece itself
 		Core::PerLimb<float> stops{};  // percent of weapon damage
 	};
 	LimbArmor ArmorOf(RE::Actor* a_actor);

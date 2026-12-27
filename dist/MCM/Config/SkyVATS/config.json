@@ -186,7 +186,7 @@
           "id": "bLimbArmor:Balance",
           "type": "toggle",
           "text": "Armor for Each Limb",
-          "help": "A helmet protects the head, gauntlets the arms, boots the legs. Strike where the armor is thin. Off: one armor rating for the whole enemy, as in normal Skyrim.",
+          "help": "A helmet protects the head, gauntlets the arms, boots the legs. The number by the shield is the value of the piece worn there; 0 is bare. Off: one armor rating for the whole enemy, as in normal Skyrim.",
           "valueOptions": {
             "sourceType": "ModSettingBool"
           }

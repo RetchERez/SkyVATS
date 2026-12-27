@@ -656,7 +656,7 @@ namespace VATS::AutoTest
 				std::string  line;
 				const auto   armor = Game::ArmorOf(a_actor);
 				for (std::size_t i = 0; i < Core::kLimbCount; ++i) {
-					line += std::format(" {} {:.0f} ({:.0f}%)", Game::LimbName(a_actor, static_cast<Limb>(i)), armor.rating[i], armor.stops[i]);
+					line += std::format(" {} shows {:.0f}, rating {:.0f} ({:.0f}%)", Game::LimbName(a_actor, static_cast<Limb>(i)), armor.shown[i], armor.rating[i], armor.stops[i]);
 				}
 				SKSE::log::info("TEST   {}: whole armor {:.0f}, base {:.0f}, by limb{}", Now().name, Game::ArmorRating(a_actor),
 					a_actor->AsActorValueOwner()->GetBaseActorValue(RE::ActorValue::kDamageResist), line);

@@ -504,6 +504,26 @@ namespace VATS::Core
 		return out;
 	}
 
+	// What the screen shows: the value of the piece itself, as in the inventory. The shield belongs to the
+	// arm that holds it. Whoever wears nothing, such as an animal, has one value for the whole body.
+	inline PerLimb<float> ShownArmor(float a_total, float a_natural, const Worn& a_worn)
+	{
+		PerLimb<float> out;
+		out.fill(std::max(a_total, 0.0f));
+		if (a_total <= 0.0f || a_worn.head + a_worn.torso + a_worn.hands + a_worn.feet + a_worn.shield <= 0.0f) {
+			return out;
+		}
+		out[Index(Limb::kHead)] = a_worn.head;
+		out[Index(Limb::kTorso)] = a_worn.torso;
+		out[Index(Limb::kRightArm)] = a_worn.hands;
+		out[Index(Limb::kLeftArm)] = a_worn.hands + a_worn.shield;
+		out[Index(Limb::kRightLeg)] = out[Index(Limb::kLeftLeg)] = a_worn.feet;
+		for (auto& limb : out) {
+			limb += std::clamp(a_natural, 0.0f, a_total);
+		}
+		return out;
+	}
+
 	// The game already took off what armor stops everywhere; this changes it to what the limb's own armor stops.
 	inline float ArmorCorrection(float a_stopsHere, float a_stopsOverall)
 	{

@@ -237,6 +237,9 @@ static void Choosing()
 		CHECK(bare[0] == 0.0f && std::fabs(bare[Index(Limb::kTorso)] - 120.0f) < 0.1f);
 		const auto skin = LimbArmor(25.0f, 25.0f, {});
 		CHECK(skin[0] == 25.0f && skin[5] == 25.0f && LimbArmor(0.0f, 0.0f, { 15, 0, 0, 0, 0 })[0] == 0.0f);
+		const auto shown = ShownArmor(120.0f, 0.0f, { 0, 25, 7, 10, 20 });
+		CHECK(shown[Index(Limb::kHead)] == 0.0f && shown[Index(Limb::kTorso)] == 25.0f && shown[Index(Limb::kRightArm)] == 7.0f && shown[Index(Limb::kLeftArm)] == 27.0f && shown[Index(Limb::kLeftLeg)] == 10.0f);
+		CHECK(ShownArmor(60.0f, 40.0f, { 0, 25, 7, 10, 0 })[Index(Limb::kRightArm)] == 47.0f && ShownArmor(25.0f, 0.0f, {})[0] == 25.0f);
 		const auto guard = LimbArmor(80.0f, 0.0f, { 15, 25, 10, 10, 20 });
 		CHECK(guard[Index(Limb::kLeftArm)] > guard[Index(Limb::kRightArm)] && guard[Index(Limb::kTorso)] > guard[Index(Limb::kHead)]);
 		CHECK(std::fabs(ArmorCorrection(0.0f, 20.0f) - 1.25f) < 0.001f && ArmorCorrection(20.0f, 20.0f) == 1.0f && ArmorCorrection(40.0f, 20.0f) < 1.0f);

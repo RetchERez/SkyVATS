@@ -1776,11 +1776,11 @@ namespace VATS::Session
 				// The number beside the name is for the chosen limb.
 				const auto armor = Game::ArmorOf(target.get());
 				const bool magic = weapon == Core::Weapon::kSpell;  // armor does nothing against it
-				view.armor = magic ? -1 : static_cast<int>(std::lround(armor.rating[Core::Index(selected)]));
+				view.armor = magic ? -1 : static_cast<int>(std::lround(armor.shown[Core::Index(selected)]));
 				view.armorStops = static_cast<int>(std::lround(armor.stops[Core::Index(selected)]));
 				view.limbArmor = !magic && settings.limbArmor && std::ranges::any_of(armor.rating, [](float a_rating) { return a_rating >= 1.0f; });
 				for (std::size_t i = 0; i < Core::kLimbCount; ++i) {
-					view.limbs[i].armor = static_cast<int>(std::lround(armor.rating[i]));
+					view.limbs[i].armor = static_cast<int>(std::lround(armor.shown[i]));
 				}
 				if (settings.showDamage) {
 					Foresee(view, target.get());

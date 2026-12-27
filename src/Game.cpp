@@ -603,6 +603,7 @@ namespace VATS::Game
 		const float overall = ArmorStops(a_actor);
 		LimbArmor   out;
 		out.rating.fill(total);
+		out.shown.fill(total);
 		out.stops.fill(overall);
 		if (!GetSettings().limbArmor || total <= 0.0f) {
 			return out;
@@ -649,6 +650,7 @@ namespace VATS::Game
 		// as protection everywhere. Whoever wears nothing has one value for the whole body.
 		const float natural = std::max(0.0f, a_actor->GetActorValueModifier(RE::ACTOR_VALUE_MODIFIER::kTemporary, RE::ActorValue::kDamageResist));
 		out.rating = Core::LimbArmor(total, natural, worn);
+		out.shown = Core::ShownArmor(total, natural, worn);
 		// Each worn piece also stops a little by itself; a bare limb gets nothing from that.
 		const float pieces = std::max(0.0f, a_actor->GetArmorBaseFactorSum());
 		for (std::size_t i = 0; i < Core::kLimbCount; ++i) {

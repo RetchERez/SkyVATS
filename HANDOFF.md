@@ -302,3 +302,4 @@ All 115 learnable spells (game, DLC, installed Creation Club) were checked with 
 - A bow that would not draw after fists while sneaking is put away and drawn again. Unproven.
 - Test faults, not mod faults: "Left hand only" and "An enemy that cannot die" (the flag was set only on the actor). Not run again.
 - Owner: does not want long test runs. Only 14 tests are marked now. Bars: light grey for what stays, black for what goes.
+- Owner (2026-12-27): the number by the shield is the armor piece's own value (gloves worth 7 show 7), no percent. `Core::ShownArmor` is only for the screen; the damage still uses `Core::LimbArmor`.
