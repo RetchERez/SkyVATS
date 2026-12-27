@@ -274,16 +274,13 @@ namespace VATS::Screen
 
 		void Bar(float a_x, float a_y, float a_width, float a_height, float a_share, int a_color, float a_after = 2.0f)
 		{
-			Box(a_x - 2.0f, a_y - 2.0f, a_width + 4.0f, a_height + 4.0f, kBlack, 75.0f);
+			// Black: what is gone, and what the chosen strikes would take.
+			Box(a_x - 2.0f, a_y - 2.0f, a_width + 4.0f, a_height + 4.0f, kBlack, 92.0f);
 			Frame(a_x - 2.0f, a_y - 2.0f, a_width + 4.0f, a_height + 4.0f, 1.0f, a_color, 70.0f);
 			const float share = std::clamp(a_share, 0.0f, 1.0f);
 			const float after = std::clamp(a_after, 0.0f, share);
 			if (after > 0.0f) {
-				Box(a_x, a_y, a_width * after, a_height, a_color, 100.0f);
-			}
-			if (share - after > 0.001f) {
-				// Dark: what is about to be lost.
-				Box(a_x + a_width * after, a_y, a_width * (share - after), a_height, a_color, 36.0f);
+				Box(a_x, a_y, a_width * after, a_height, a_color, 82.0f);
 			}
 		}
 
@@ -510,7 +507,7 @@ namespace VATS::Screen
 				SetText(kFirstTag + i, std::format("<p align='center'>{}</p>", Styled(limb.severs ? "SEVER" : "CRIPPLED", kBlack, 10.0f)), x + 8.0f * scale, lowTop - 2.0f - 0.2f * scale, tagWidth, 18.0f * scale);
 			} else {
 				SetText(kFirstTag + i, "", 0.0f, 0.0f, 10.0f, 10.0f);
-				Bar(x + 10.0f * scale, lowTop + 4.0f * scale, labelWidth - 20.0f * scale, 4.0f * scale, static_cast<Core::Limb>(i) == Core::Limb::kTorso ? a_view.health : limb.left, color,
+				Bar(x + 10.0f * scale, lowTop + 4.0f * scale, labelWidth - 20.0f * scale, 4.0f * scale, static_cast<Core::Limb>(i) == Core::Limb::kTorso ? a_view.health : limb.left, limb.usable ? ink.base : color,
 					static_cast<Core::Limb>(i) == Core::Limb::kTorso ? a_view.healthAfter : limb.after);
 			}
 

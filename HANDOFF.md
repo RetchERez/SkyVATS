@@ -289,3 +289,16 @@ All 115 learnable spells (game, DLC, installed Creation Club) were checked with 
 - The first kill animation seen in the game: sword on a standing bandit (ScreenShot375). The owner closed the game himself after it, no crash.
 - Owner: "-30" read as negative armor. Boxes now show a shield with "Armor N" (0 is bare) and no damage number; the dark part of the bars is the damage to come, for the chosen strikes and one more at the limb aimed at. The top says "Your Strikes: N Damage" and "Blocks N%".
 - Owner: "make sure info is enough and not too much". The top now has only the name, the health bar and one status line; the damage total, "If All Hit" and "Blocks N%" are gone.
+
+## Run 15 (2026-12-27 morning, 45 of 86) and the fixes after it
+
+- Kill moments: `kMoments` in KillMoves.cpp holds when each animation's blow kills, read from the behaviors in Skyrim - Animations.bsa (2_KillActor). In the game they come about 1.5 times later.
+- 11 animations "ran" but the enemy never joined in: its kill move flag stayed set, so nothing could hurt it. That is how "Right Arm Cut Off" was shown for an arm that was still there. Now: the enemy is freed from its own animation first (Prepare), and when the moment has passed and it still stands, `Finish` clears the flag and kills it. A pass in the test can still be such a forced kill: look for "the blow has fallen" in the log.
+- "Cut Off" and "Severed" are only shown once the limb is really gone (`UpdateCutting`).
+- Very long ones (dragons, a gargoyle) had been cut short at 14 seconds; they now have their own time and run at normal speed.
+- Fists had no animation because of a wrong check of the left hand. A refused beheading animation falls back to an ordinary one, and the head still comes off.
+- Kneeling: the game refused all of them. Now asked again as if the enemy stood, for up to 0.8 s, then an ordinary strike. Unproven.
+- Melee sneak attacks: walking up ends the sneaking, so the game did not count them; the bonus is now applied by us.
+- A bow that would not draw after fists while sneaking is put away and drawn again. Unproven.
+- Test faults, not mod faults: "Left hand only" and "An enemy that cannot die" (the flag was set only on the actor). Not run again.
+- Owner: does not want long test runs. Only 14 tests are marked now. Bars: light grey for what stays, black for what goes.

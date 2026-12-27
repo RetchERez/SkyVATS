@@ -69,6 +69,32 @@ namespace VATS::KillMoves
 			{ { 0x04017F44 }, { 0x040274F2, 0x040274F3 }, { 0x040274F3 }, { 0x040274F4 }, { 0x040274F5 } },  // rieklings
 		});
 
+		// When the blow that kills falls, in seconds, read from the behaviors of the game.
+		constexpr auto kMoments = std::to_array<std::pair<RE::FormID, float>>({
+			{ 0x00055705, 3.1f }, { 0x000B8592, 1.6f }, { 0x000BD6DD, 1.9f }, { 0x000BD6DE, 0.6f }, { 0x000C19B9, 1.1f }, { 0x000D0797, 3.6f },
+			{ 0x000DEEE0, 1.7f }, { 0x000DEEE2, 1.7f }, { 0x000E1727, 1.2f }, { 0x000F465A, 2.3f }, { 0x000F465B, 1.3f }, { 0x000F465C, 1.9f },
+			{ 0x000F465D, 1.0f }, { 0x000F465E, 1.7f }, { 0x000F4660, 15.5f }, { 0x000F4661, 11.1f }, { 0x000F4662, 4.0f }, { 0x000F4663, 1.0f },
+			{ 0x000F4664, 1.3f }, { 0x000F4666, 1.5f }, { 0x000F4667, 1.4f }, { 0x000F4668, 1.8f }, { 0x000F4669, 3.8f }, { 0x000F466A, 1.6f },
+			{ 0x000F466B, 2.1f }, { 0x000F466C, 1.4f }, { 0x000F466D, 1.6f }, { 0x000F466E, 2.1f }, { 0x000F466F, 1.7f }, { 0x000F4670, 3.5f },
+			{ 0x000F4671, 2.1f }, { 0x000F4672, 1.7f }, { 0x000F4673, 3.4f }, { 0x000F4674, 2.6f }, { 0x000F4675, 1.7f }, { 0x000F4676, 1.3f },
+			{ 0x000F4677, 1.8f }, { 0x000F4678, 1.5f }, { 0x000F4679, 1.8f }, { 0x000F467A, 2.2f }, { 0x000F467B, 1.9f }, { 0x000F467C, 2.6f },
+			{ 0x000F467D, 2.0f }, { 0x000F467E, 2.0f }, { 0x000F467F, 1.2f }, { 0x000F4680, 2.5f }, { 0x000F4681, 4.2f }, { 0x000F4682, 1.8f },
+			{ 0x000F4683, 1.6f }, { 0x000F4684, 1.9f }, { 0x000F4685, 1.1f }, { 0x000F4686, 1.7f }, { 0x000F4687, 1.9f }, { 0x000F4688, 3.6f },
+			{ 0x000F4689, 2.0f }, { 0x000F468A, 1.6f }, { 0x000F468B, 1.7f }, { 0x000F468C, 1.6f }, { 0x000F468D, 2.2f }, { 0x000F468E, 2.6f },
+			{ 0x000F468F, 1.7f }, { 0x000F4690, 1.6f }, { 0x000F4691, 2.0f }, { 0x000F4692, 10.5f }, { 0x000F4693, 4.2f }, { 0x000F4694, 1.9f },
+			{ 0x000F4696, 1.6f }, { 0x000F4697, 1.6f }, { 0x000F4698, 2.0f }, { 0x000F469A, 0.9f }, { 0x000F469B, 2.0f }, { 0x000F469C, 0.4f },
+			{ 0x000F469D, 1.7f }, { 0x000F469E, 3.3f }, { 0x000F469F, 2.1f }, { 0x000F46A0, 3.3f }, { 0x000F62A6, 1.6f }, { 0x000F62A7, 1.6f },
+			{ 0x000F9958, 2.8f }, { 0x0010D17A, 3.6f }, { 0x0010D17C, 1.5f }, { 0x0010D17D, 4.9f }, { 0x0010D17E, 7.1f }, { 0x0010D972, 1.3f },
+			{ 0x01000815, 3.3f }, { 0x01000816, 4.7f }, { 0x0100081B, 1.7f }, { 0x0100081D, 1.6f }, { 0x0100081E, 1.7f }, { 0x01000820, 4.1f },
+			{ 0x01000821, 1.9f }, { 0x01000824, 2.1f }, { 0x01000825, 2.1f }, { 0x01000828, 1.8f }, { 0x01000829, 0.3f }, { 0x0100082A, 1.8f },
+			{ 0x0100082E, 1.2f }, { 0x0100082F, 1.4f }, { 0x01000832, 1.8f }, { 0x01000834, 3.1f }, { 0x01000835, 2.3f }, { 0x01000836, 3.6f },
+			{ 0x01000837, 2.4f }, { 0x01000838, 1.8f }, { 0x02010D95, 2.5f }, { 0x02010D96, 2.5f }, { 0x02012D41, 2.3f }, { 0x02012D42, 3.7f },
+			{ 0x02012D43, 3.9f }, { 0x02012D44, 3.3f }, { 0x02013B70, 7.7f }, { 0x02013B71, 3.9f }, { 0x02013B72, 7.1f }, { 0x02013B73, 4.2f },
+			{ 0x040274F2, 1.9f }, { 0x040274F3, 0.9f }, { 0x040274F4, 1.0f }, { 0x040274F5, 1.0f }, { 0x04030C90, 2.1f }, { 0x04030C91, 1.7f },
+			{ 0x04030C92, 2.6f }, { 0x04030C93, 2.6f }, { 0x04030C96, 1.4f }, { 0x04030C97, 0.8f }, { 0x04030C98, 0.6f }, { 0x04030C99, 1.2f },
+			{ 0x04030CAA, 1.7f }, { 0x04030CAB, 2.2f }, { 0x04030CAC, 4.0f }, { 0x04030CAE, 1.9f }, { 0x04030CAF, 2.0f }, { 0x04030CB0, 1.7f },
+		});
+
 		constexpr RE::FormID kLordRace = 0x0200283A;
 
 		RE::Actor* Player() { return RE::PlayerCharacter::GetSingleton(); }
@@ -97,6 +123,9 @@ namespace VATS::KillMoves
 			return std::fabs(off) > 1.5707963f;
 		}
 
+		// Nothing at all in the left hand; a torch or a spell would be in the way of two fists.
+		bool IsBare() { return !Player()->GetEquippedObject(true); }
+
 		bool IsShield()
 		{
 			const auto* held = Player()->GetEquippedObject(true);
@@ -104,7 +133,7 @@ namespace VATS::KillMoves
 		}
 
 		// Everything that fits what the player holds, who is struck, and from where.
-		Moves Fitting(RE::Actor* a_target, bool a_behead)
+		Moves Fitting(RE::Actor* a_target, bool a_behead, bool a_unseen)
 		{
 			const auto weapon = Game::InHand(Player(), false).weapon;  // the animations strike with the right hand
 			const auto other = Game::InHand(Player(), true).weapon;
@@ -122,7 +151,7 @@ namespace VATS::KillMoves
 				}
 				return id == 0x000CDD84 ? Moves(kWerewolf) : id != kLordRace ? Moves() : behind ? Moves(kLordBack) : Moves(kLordFront);
 			}
-			if (weapon == kFist && other != kFist) {
+			if (weapon == kFist && !IsBare()) {
 				return {};  // the armed hand strikes, and the animations are for the right one
 			}
 			if (const auto* creature = CreatureOf(a_target)) {
@@ -145,10 +174,10 @@ namespace VATS::KillMoves
 					return kKneel;
 				}
 			} else if (behind) {
-				if (Player()->IsSneaking() && Game::SneakBonus(Game::InHand(Player(), false), a_target) > 1.0f && (blade || weapon == kFist)) {
+				if (a_unseen && (blade || weapon == kFist)) {
 					return blade ? Moves(kSneakBlade) : Moves(kSneakFists);
 				}
-				return blade ? Moves(kBehindBlade) : weapon == kGreatsword ? Moves(kBehindLong) : great ? Moves(kBehindGreatHeavy) : weapon == kFist && other == kFist ? Moves(kBehindFists) : Moves();
+				return blade ? Moves(kBehindBlade) : weapon == kGreatsword ? Moves(kBehindLong) : great ? Moves(kBehindGreatHeavy) : weapon == kFist ? Moves(kBehindFists) : Moves();
 			}
 			const bool dual = (blade || heavy) && (other == kSword || other == kDagger || other == kWarAxe || other == kMace);
 			if (a_behead) {
@@ -165,7 +194,7 @@ namespace VATS::KillMoves
 		auto*       player = Player();
 		const auto* theirs = a_target->AsActorState();
 		const float step = CreatureOf(a_target) ? 70.0f : 40.0f;
-		const char* why = a_target->IsEssential() || a_target->IsDead()                                        ? "it cannot die" :
+		const char* why = a_target->IsEssential() || a_target->IsDead() || (a_target->GetActorBase() && a_target->GetActorBase()->IsEssential())                                        ? "it cannot die" :
 		                  player->IsOnMount() || a_target->IsOnMount()                                         ? "someone rides" :
 		                  theirs->GetKnockState() != RE::KNOCK_STATE_ENUM::kNormal                             ? "it is falling" :
 		                  theirs->GetSitSleepState() != RE::SIT_SLEEP_STATE::kNormal                           ? "it is sitting or lying" :
@@ -173,7 +202,7 @@ namespace VATS::KillMoves
 		                  IsRunning(a_target)                                                                  ? "another one is running" :
 		                  CreatureOf(a_target) && CreatureOf(a_target)->races[0] == 0x00012E82 && theirs->IsFlying() ? "it is flying" :
 		                  std::fabs(a_target->GetPositionZ() - player->GetPositionZ()) >= step                 ? "the ground is not level" :
-		                  Fitting(a_target, false).empty()                                                     ? "the game has none for this" :
+		                  Fitting(a_target, false, false).empty()                                                     ? "the game has none for this" :
 		                                                                                                         nullptr;
 		if (why) {
 			SKSE::log::info("no kill animation: {}{}{}", why, IsBehind(a_target) ? ", from behind" : "", IsKneeling(a_target) ? ", kneeling" : "");
@@ -197,7 +226,43 @@ namespace VATS::KillMoves
 		return together(Player()) || together(a_target);
 	}
 
-	bool Play(RE::Actor* a_target, bool a_behead, std::uint32_t a_pick, std::size_t& a_first)
+	bool IsDown(RE::Actor* a_target) { return IsKneeling(a_target); }
+
+	void Prepare(RE::Actor* a_target)
+	{
+		// Someone in the middle of a swing, a taunt or a look around does not join in.
+		if (!IsKneeling(a_target)) {
+			for (const auto* event : { "attackStop", "recoilStop", "staggerStop", "IdleForceDefaultState" }) {
+				a_target->NotifyAnimationGraph(event);
+			}
+		}
+	}
+
+	std::string Report(RE::Actor* a_target)
+	{
+		const auto one = [](RE::Actor* a_actor) {
+			bool synced = false;
+			a_actor->GetGraphVariableBool("bIsSynced", synced);
+			return std::format("kill move {}, together {}, attack state {}", a_actor->IsInKillMove(), synced, static_cast<int>(a_actor->AsActorState()->GetAttackState()));
+		};
+		return std::format("you: {}; enemy: {}", one(Player()), one(a_target));
+	}
+
+	void Finish(RE::Actor* a_target)
+	{
+		using Flag = RE::Actor::BOOL_FLAGS;
+		// While this is set nothing can hurt it, and when it never joined in, nothing takes it away.
+		a_target->GetActorRuntimeData().boolFlags.reset(Flag::kIsInKillMove);
+		a_target->NotifyAnimationGraph("pairedStop");
+		a_target->KillImpl(Player(), Game::Health(a_target) + 1.0f, true, true);
+	}
+
+	void Release()
+	{
+		Player()->GetActorRuntimeData().boolFlags.reset(RE::Actor::BOOL_FLAGS::kIsInKillMove);
+	}
+
+	bool Play(RE::Actor* a_target, bool a_behead, bool a_unseen, std::uint32_t a_pick, std::size_t& a_first, float& a_moment)
 	{
 		std::vector<RE::FormID> order;
 		const auto              add = [&](Moves a_moves) {
@@ -214,7 +279,10 @@ namespace VATS::KillMoves
 		if (front && !a_behead && IsShield() && a_pick % 3 == 0 && (blade || weapon == kWarAxe || weapon == kMace)) {
 			add(blade ? Moves(kShieldBlade) : Moves(kShieldHeavy));
 		}
-		add(Fitting(a_target, a_behead));
+		add(Fitting(a_target, a_behead, a_unseen));
+		if (front && a_behead) {
+			add(Fitting(a_target, false, a_unseen));  // the head still comes off, by our own hand
+		}
 		if (IsKneeling(a_target) && IsPerson(a_target) && a_behead) {
 			add(kKneel);
 		}
@@ -231,11 +299,22 @@ namespace VATS::KillMoves
 				plays = process->PlayIdle(Player(), idle, a_target);
 				++asked;
 			}
+			if (idle && !plays && IsKneeling(a_target)) {
+				// The game may refuse anyone who is down; ask as if it were not.
+				auto& state = a_target->AsActorState()->actorState1;
+				const auto before = state.lifeState;
+				state.lifeState = RE::ACTOR_LIFE_STATE::kAlive;
+				plays = process->PlayIdle(Player(), idle, a_target);
+				state.lifeState = before;
+				asked += 1000;
+			}
 			SKSE::log::info("kill animation {:08X} {} {}: {} (asked {}), {:.0f} units away, {}{}{}", order[i], idle ? idle->animEventName.c_str() : "", idle ? "found" : "missing", plays ? "starts" : "does not start",
 				asked, Player()->GetPosition().GetDistance(a_target->GetPosition()), IsKneeling(a_target) ? "kneeling" : "standing", IsBehind(a_target) ? ", from behind" : "",
 				Player()->IsSneaking() ? ", sneaking" : "");
 			if (plays) {
 				a_first = i + 1;
+				const auto moment = std::ranges::find(kMoments, order[i], &std::pair<RE::FormID, float>::first);
+				a_moment = moment == kMoments.end() ? 4.0f : moment->second;
 				return true;
 			}
 		}

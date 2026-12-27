@@ -64,6 +64,11 @@ namespace VATS::Session
 			bool            behead = false;
 			std::uint32_t   pick = 0;  // of the kill animations
 			std::size_t     move = 0;
+			bool            asked = false;   // the kill animation was started
+			bool            told = false;
+			float           next = 0.0f;     // when to try again
+			float           moment = 0.0f;   // of the killing blow, in seconds
+			float           bonus = 1.0f;    // for a sneak attack
 			bool            unseen = false;  // the enemy did not know we were there
 			bool            last = false;    // and this shot should kill it
 			float           weak = 0.0f;   // and the damage it gave the arrow for that
@@ -677,6 +682,7 @@ namespace VATS::Session
 				}
 				if (const float bonus = Game::SneakBonus(held, target); bonus > 1.0f) {
 					strike.unseen = true;
+					strike.bonus = bonus;
 					strike.last = strike.hits && Core::Info(weapon).ranged && Likely(target).kills;
 					SKSE::log::info("sneak attack, x{:.1f} damage{}", bonus, strike.last ? ", should kill" : "");
 				}
@@ -866,6 +872,42 @@ namespace VATS::Session
 			}
 		}
 
+		// A limb that should come off. The screen only says so once it really has.
+		struct Cutting
+		{
+			RE::ActorHandle target;
+			Limb            limb{};
+			std::string     until;  // what the screen says until then
+			std::string     then;
+			float           left{ 3.0f };
+		};
+		std::optional<Cutting> cutting;
+
+		void UpdateCutting(float a_delta)
+		{
+			if (!cutting) {
+				return;
+			}
+			const auto target = cutting->target.get();
+			if (target && Slicing::IsCut(target.get(), cutting->limb)) {
+				const auto change = [](std::string& a_text) {
+					if (a_text.starts_with(cutting->until)) {
+						a_text = cutting->then + a_text.substr(cutting->until.size());
+					}
+				};
+				change(status);
+				const auto last = std::ranges::find_if(plays.rbegin(), plays.rend(), [](const Play& a_play) { return !a_play.result.empty(); });
+				if (last != plays.rend()) {
+					change(last->result);
+				}
+				SKSE::log::info("it is off: {}", cutting->then);
+				cutting.reset();
+			} else if ((cutting->left -= a_delta) <= 0.0f) {
+				SKSE::log::warn("{} did not come off, and the screen does not say so", Core::Info(cutting->limb).name);
+				cutting.reset();
+			}
+		}
+
 		// What a strike that hit does: the limb, the critical meter and the words on the screen. a_damage and
 		// a_health are the enemy's real health points. Returns how much the body should lose.
 		float Land(RE::Actor* a_target, float a_damage, float a_health, bool a_dead)
@@ -902,7 +944,10 @@ namespace VATS::Session
 			}
 			strike.heavy = out.kills || out.sever || out.cuts || out.cripples || strike.plan.critical;
 			const std::string name(Game::LimbName(a_target, limb));
-			status = out.sever ? name + " Severed" : out.cuts ? name + " Cut Off" : out.kills ? "Killed" : out.cripples ? name + " Crippled" : name + " Hit";
+			status = out.kills || out.sever ? "Killed" : out.cripples ? name + " Crippled" : name + " Hit";
+			if (out.sever || out.cuts) {
+				cutting = Cutting{ a_target->GetHandle(), limb, status, name + (out.sever ? " Severed" : " Cut Off") };
+			}
 			if ((out.kills || out.sever) && std::uniform_int_distribution<int>{ 0, 99 }(dice) < Core::SecondWindChance(SkillForExtras())) {
 				auto*       values = Player()->AsActorValueOwner();
 				const auto  pool = strike.held.magic ? RE::ActorValue::kMagicka : RE::ActorValue::kStamina;
@@ -1148,7 +1193,17 @@ namespace VATS::Session
 			const auto attack = player->AsActorState()->GetAttackState();
 			switch (strike.phase) {
 			case Phase::kTurn:
-				if (strike.time >= 0.12f) {
+				if (strike.tries > 0 && strike.time < 3.5f) {
+					// The bow did not come up. Putting it away and taking it out again helps.
+					if (strike.next < 1.0f) {
+						strike.next = 1.0f;
+						player->DrawWeaponMagicHands(false);
+					} else if (strike.next < 2.0f && strike.time > 1.4f) {
+						strike.next = 2.0f;
+						player->DrawWeaponMagicHands(true);
+					}
+				} else if (strike.time >= 0.12f) {
+					strike.next = 0.0f;
 					Game::StartAttack(leftHand);
 					SetPhase(Phase::kDraw);
 				}
@@ -1209,7 +1264,7 @@ namespace VATS::Session
 			hit.limb = strike.plan.limb;
 			hit.weapon = strike.weapon;
 			hit.critical = strike.plan.critical;
-			hit.damage = Game::RawDamage(strike.held) * Game::SneakBonus(strike.held, a_target) * Game::PlayerDamageMult() * (1.0f - Game::ArmorOf(a_target).stops[Core::Index(hit.limb)] / 100.0f);
+			hit.damage = Game::RawDamage(strike.held) * strike.bonus * Game::PlayerDamageMult() * (1.0f - Game::ArmorOf(a_target).stops[Core::Index(hit.limb)] / 100.0f);
 			hit.health = Game::Health(a_target);
 			hit.maxHealth = Game::MaxHealth(a_target);
 			hit.limbLeft = LimbStore::Left(a_target)[Core::Index(hit.limb)];
@@ -1244,34 +1299,77 @@ namespace VATS::Session
 			Land(a_target, strike.healthSeen, strike.healthSeen, true);
 			if (strike.behead && !Slicing::IsCut(a_target, Limb::kHead)) {
 				Slicing::Request(a_target, Limb::kHead, false, GetSettings().cutHigh);
-				status = std::string(Game::LimbName(a_target, Limb::kHead)) + " Cut Off";
+				cutting = Cutting{ a_target->GetHandle(), Limb::kHead, "Killed", std::string(Game::LimbName(a_target, Limb::kHead)) + " Cut Off" };
 			}
+		}
+
+		bool PlayKill(RE::Actor* a_target)
+		{
+			if (!KillMoves::Play(a_target, strike.behead, strike.unseen, strike.pick, strike.move, strike.moment)) {
+				return false;
+			}
+			strike.asked = true;
+			SetPhase(Phase::kKill);
+			return true;
+		}
+
+		void SwingInstead()
+		{
+			KillMoves::Release();
+			SetPhase(Phase::kStep);
 		}
 
 		void UpdateKill(RE::Actor* a_target)
 		{
-			const bool playing = KillMoves::IsRunning(a_target);
 			Slicing::HoldFramework(1.0f);
+			if (!strike.asked) {
+				if (a_target->IsDead()) {
+					Refund("Already Down");
+				} else if (strike.game >= std::max(0.1f, strike.next) && !PlayKill(a_target)) {
+					// Someone sinking to their knees may need a moment until they are there.
+					if (KillMoves::IsDown(a_target) && strike.game < 0.8f) {
+						strike.move = 0;
+						strike.next = strike.game + 0.3f;
+					} else {
+						SwingInstead();
+					}
+				}
+				return;
+			}
+			const bool playing = KillMoves::IsRunning(a_target);
 			if (playing && !std::exchange(strike.killing, true)) {
 				SKSE::log::info("the kill animation runs");
 			}
+			if (strike.game > 0.5f && !std::exchange(strike.told, true)) {
+				SKSE::log::info("half a second in: {}", KillMoves::Report(a_target));
+			}
 			if (a_target->IsDead() && !strike.resolved) {
+				SKSE::log::info("it died {:.2f} into the animation, its blow is at {:.2f}", strike.game, strike.moment);
 				LandKill(a_target);
 			}
 			if (!strike.resolved) {
 				strike.healthSeen = Game::Health(a_target);
 			}
-			if (!playing && !strike.killing && !strike.resolved && strike.time > 1.0f) {
-				SKSE::log::warn("the kill animation did not begin");
-				const bool again = KillMoves::Play(a_target, strike.behead, strike.pick, strike.move);
-				SetPhase(again ? Phase::kKill : Phase::kStep);  // or an ordinary swing instead
-			} else if ((strike.killing && !playing) || strike.time > 14.0f || (strike.resolved && !playing && strike.time > 1.5f)) {
-				if (!strike.resolved) {
-					// It ended without the blow that counts.
-					SKSE::log::warn("the kill animation did not kill; doing it ourselves");
-					a_target->DoDamage(Game::Health(a_target) + 10.0f, Player(), true);
-					LandKill(a_target);
+			// The game plays these about half as fast again as they are written.
+			const float over = strike.moment * 1.5f + 1.5f;
+			if (!strike.resolved && !playing && !strike.killing) {
+				if (strike.time > 1.0f) {
+					SKSE::log::warn("the kill animation did not begin");
+					if (!PlayKill(a_target)) {
+						SwingInstead();
+					}
 				}
+			} else if (!strike.resolved && (strike.game > over || (!playing && strike.game > 0.5f))) {
+				if (strike.game > over + 1.5f) {
+					SKSE::log::warn("nothing kills it");
+					SwingInstead();
+				} else if (strike.game >= strike.next) {
+					strike.next = strike.game + 0.4f;
+					SKSE::log::warn("the blow has fallen and it still stands, so it dies now; {}", KillMoves::Report(a_target));
+					KillMoves::Finish(a_target);
+				}
+			} else if (strike.resolved && (!playing || strike.game > over + 1.5f)) {
+				KillMoves::Release();
 				SetPhase(Phase::kAfter);
 			}
 		}
@@ -1296,8 +1394,9 @@ namespace VATS::Session
 					}
 				} else if (!swinging || strike.game > 1.5f) {
 					Input::Walk(false);
-					if (WantsKill(a_target) && KillMoves::Play(a_target, strike.behead, strike.pick = rigged ? 0 : static_cast<std::uint32_t>(dice()), strike.move)) {
-						Slicing::HoldFramework(1.5f);
+					if (WantsKill(a_target)) {
+						strike.pick = rigged ? 0 : static_cast<std::uint32_t>(dice());
+						KillMoves::Prepare(a_target);
 						SetPhase(Phase::kKill);
 						break;
 					}
@@ -1323,7 +1422,7 @@ namespace VATS::Session
 						// Close enough and nothing between us: a big swing can pass over someone on their knees.
 						const auto  limb = strike.plan.limb;
 						const float health = Game::Health(a_target);
-						const float damage = Game::RawDamage(strike.held) * Game::PlayerDamageMult() * (1.0f - Game::ArmorOf(a_target).stops[Core::Index(limb)] / 100.0f);
+						const float damage = Game::RawDamage(strike.held) * strike.bonus * Game::PlayerDamageMult() * (1.0f - Game::ArmorOf(a_target).stops[Core::Index(limb)] / 100.0f);
 						SKSE::log::warn("the swing passed the body; giving its {:.1f} damage ourselves", damage);
 						strike.resolved = true;
 						a_target->DoDamage(Land(a_target, damage, health, false), Player(), true);
@@ -1354,6 +1453,9 @@ namespace VATS::Session
 				return std::max(kRecoverSpeed, Core::Info(strike.weapon).ranged ? 0.0f : settings.meleeSpeed);
 			}
 			if (!Core::Info(strike.weapon).ranged) {
+				if (strike.phase == Phase::kKill && strike.moment > 5.0f) {
+					return 1.0f;  // riding a dragon takes long enough
+				}
 				return settings.meleeSpeed;
 			}
 			// A shot from hiding that kills is watched all the way, slower.
@@ -1922,6 +2024,7 @@ namespace VATS::Session
 			}
 		}
 		Slicing::Update(delta);
+		UpdateCutting(delta);
 		LimbStore::Update(delta);
 		if (const auto report = Slicing::TakeReport()) {
 			SelfTest::OnReport(*report);
@@ -2030,6 +2133,14 @@ namespace VATS::Session
 		}
 		if (a_hit.physicalDamage > 0.0f && !a_hit.flags.any(RE::HitData::Flag::kSneakAttack)) {
 			Game::LearnDamage(strike.held, a_hit.physicalDamage);
+		}
+		if (strike.bonus > 1.0f && !Core::Info(strike.weapon).ranged && !a_hit.flags.any(RE::HitData::Flag::kSneakAttack)) {
+			// Walking up to it ends the sneaking, but it was struck from hiding, as the screen promised.
+			++sneaks;
+			SKSE::log::info("a sneak attack, x{:.1f}", strike.bonus);
+			a_hit.physicalDamage *= strike.bonus;
+			a_hit.resistedPhysicalDamage *= strike.bonus;
+			a_hit.totalDamage *= strike.bonus;
 		}
 		const float before = a_hit.totalDamage;
 		a_hit.totalDamage = Land(a_target, std::max(0.0f, before) * mult * correction, Game::Health(a_target), false) / mult;
