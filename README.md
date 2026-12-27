@@ -10,7 +10,7 @@ working: sword, bow, criticals, the finisher, leg and head cuts, and the twenty-
 
 - Slows time (or stops it) and shows your chance to hit each limb of an enemy
 - Queues up to five strikes, on different limbs and enemies, paid for with stamina; a beginner manages two or three
-- Plays the strikes back with your own bow, crossbow, melee weapon or aimed attack spell (Firebolt, Ice Spike, Lightning Bolt and the like; these cost their magicka)
+- Plays the strikes back with your own bow, crossbow, melee weapon or attack spell (Firebolt, Ice Spike, Lightning Bolt and the like, or a two-second spray of Flames, Frostbite or Sparks; these cost their magicka)
 - Cripples limbs: a hurt leg slows, a hurt right arm hits weaker, a hurt left arm cannot block
 - Cuts off the limb you aimed at when a blade kills, or when a critical lands on a crippled limb
 - Finisher moment: when your blade is about to kill the last enemy, time slows and you choose what comes off

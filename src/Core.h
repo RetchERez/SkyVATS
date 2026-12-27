@@ -418,6 +418,10 @@ namespace VATS::Core
 	// You strike from arm's length and can pay for only a few strikes, so a blade misses less than a bow.
 	inline constexpr float kMeleeBonus = 20.0f;
 
+	// Seconds that one strike with a held spell, such as Flames, lasts. Two make it worth about as much
+	// damage for its magicka as Firebolt, and give a beginner three strikes.
+	inline constexpr float kSprayTime = 2.0f;
+
 	// Whole percent, because that is what the screen shows and what the roll uses.
 	inline int HitChance(Limb a_limb, const Shot& a_shot, float a_max)
 	{

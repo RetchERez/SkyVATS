@@ -216,3 +216,11 @@ Fixed since, installed, NOT yet run in the game:
 - A missed spell no longer leaves its burning on the enemy. A blocked shot is fired once more.
 - New setting bRealisticCuts (off): no cuts with daggers, arrows and bolts. Blunt weapons and spells never cut.
 - No penalty for bows up close: Fallout 4 has none (accuracy rises towards 95% as you get closer); blades already have +20.
+
+## Held spells (2026-12-26, installed, NOT yet run in the game)
+
+Run 7 was stopped after 2 of 5 (a menu was opened). It showed Firebolt cast by the hands and different armor on each limb.
+- Flames, Frostbite, Sparks and other held attack spells: one strike is a spray of Core::kSprayTime = 2 s (UpdateSpray), costing the magicka of those seconds. About the damage per magicka of Firebolt; three strikes for a beginner. The health lost over the whole spray counts as one hit on the limb.
+- Every spell now has its own reach (SpellReach): Flames and Frostbite 11 m, Sparks 15 m.
+- Wall spells are sprays inside the game and are treated so. Out on purpose: summons, runes, Ice Storm, illusion, healing (no limb to aim at).
+- F10 = 10 tests.

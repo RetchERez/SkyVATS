@@ -27,13 +27,14 @@ namespace VATS::Game
 	{
 		auto* form = a_actor->GetEquippedObject(false);
 		auto* spell = form ? form->As<RE::SpellItem>() : nullptr;
-		if (!spell || spell->GetCastingType() != RE::MagicSystem::CastingType::kFireAndForget || spell->GetDelivery() != RE::MagicSystem::Delivery::kAimed) {
+		using Type = RE::MagicSystem::CastingType;
+		if (!spell || spell->GetDelivery() != RE::MagicSystem::Delivery::kAimed || (spell->GetCastingType() != Type::kFireAndForget && !IsSpray(spell))) {
 			return nullptr;
 		}
 		for (const auto* effect : spell->effects) {
 			const auto* base = effect ? effect->baseEffect : nullptr;
 			const auto* flies = base ? base->data.projectileBase : nullptr;
-			if (flies && base->IsHostile() && base->data.primaryAV == RE::ActorValue::kHealth && (flies->IsMissile() || flies->IsBeam())) {
+			if (flies && base->IsHostile() && base->data.primaryAV == RE::ActorValue::kHealth && (flies->IsMissile() || flies->IsBeam() || (IsSpray(spell) && flies->IsFlamethrower()))) {
 				return spell;
 			}
 		}
@@ -70,6 +71,20 @@ namespace VATS::Game
 		for (auto* effect : ours) {
 			effect->Dispel(true);
 		}
+	}
+
+	bool IsSpray(const RE::SpellItem* a_spell) { return a_spell && a_spell->GetCastingType() == RE::MagicSystem::CastingType::kConcentration; }
+
+	float SpellReach(RE::SpellItem* a_spell)
+	{
+		float reach = 0.0f;
+		for (const auto* effect : a_spell->effects) {
+			const auto* base = effect ? effect->baseEffect : nullptr;
+			if (base && base->data.projectileBase && base->IsHostile() && base->data.primaryAV == RE::ActorValue::kHealth) {
+				reach = std::max(reach, base->data.projectileBase->data.range);
+			}
+		}
+		return reach * 0.95f;
 	}
 
 	RE::MagicCaster::State CastState()

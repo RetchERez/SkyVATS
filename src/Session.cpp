@@ -62,6 +62,9 @@ namespace VATS::Session
 			float           closestAt{ 0.0f };
 			bool            again{ false };      // the second shot of the same strike
 			bool            beam{ false };       // lightning
+			bool            spray{ false };      // a held spell
+			bool            flowing{ false };    // and it has started
+			float           flowed{ 0.0f };      // for so long, once it has ended
 			bool            touched{ false };    // a spell reached the enemy; what it did follows
 			float           sinceTouch{ 0.0f };
 			float           healthSeen{ 0.0f };  // the enemy's, just before the spell
@@ -240,6 +243,9 @@ namespace VATS::Session
 
 		bool InRange(RE::Actor* a_target, Core::Weapon a_weapon)
 		{
+			if (auto* spell = a_weapon == Core::Weapon::kSpell ? Game::HeldSpell(Player()) : nullptr) {
+				return Range(a_target) <= std::min(kMaxRange, Game::SpellReach(spell));
+			}
 			return Core::Info(a_weapon).ranged ? Range(a_target) <= kMaxRange : Short(a_target, std::nullopt) <= kStepIn;
 		}
 
@@ -387,7 +393,7 @@ namespace VATS::Session
 				return;
 			}
 			if (weapon == Core::Weapon::kNone) {
-				Say("VATS needs a weapon or an aimed attack spell, such as Firebolt, in your right hand");
+				Say("VATS needs a weapon or an attack spell, such as Flames or Firebolt, in your right hand");
 				return;
 			}
 			if (!CouldEnter()) {
@@ -399,7 +405,7 @@ namespace VATS::Session
 			}
 			FindEnemies(weapon);
 			if (enemies.empty()) {
-				Say(Core::Info(weapon).ranged ? "No enemy in sight" : "No enemy close enough");
+				Say(Core::Info(weapon).ranged && !Game::IsSpray(Game::HeldSpell(player)) ? "No enemy in sight" : "No enemy close enough");
 				return;
 			}
 			const auto& settings = GetSettings();
@@ -447,7 +453,7 @@ namespace VATS::Session
 		{
 			const auto weapon = Game::HeldWeapon(Player());
 			if (const auto* spell = Game::HeldSpell(Player())) {
-				return spell->CalculateMagickaCost(Player());
+				return spell->CalculateMagickaCost(Player()) * (Game::IsSpray(spell) ? Core::kSprayTime : 1.0f);
 			}
 			return Core::StrikeCost(weapon, Game::WeaponSkill(Player(), weapon)) * GetSettings().staminaCost;
 		}
@@ -535,7 +541,7 @@ namespace VATS::Session
 			Input::Attack(false);
 			Input::Walk(false);
 			// The game takes the magicka itself, and only when the spell leaves the hand.
-			if (strike.weapon != Core::Weapon::kSpell || strike.arrow != 0) {
+			if (strike.weapon != Core::Weapon::kSpell || strike.arrow != 0 || strike.flowing) {
 				Player()->AsActorValueOwner()->RestoreActorValue(Pool(strike.weapon), strike.plan.cost);
 			}
 			strike.resolved = true;
@@ -562,6 +568,7 @@ namespace VATS::Session
 				strike.target = target->GetHandle();
 				++strikeNumber;
 				strike.weapon = weapon;
+				strike.spray = weapon == Core::Weapon::kSpell && Game::IsSpray(Game::HeldSpell(player));
 				const int roll = std::uniform_int_distribution<int>{ 0, 99 }(dice);
 				strike.hits = rigged.value_or(plan->critical || Core::RollHits(plan->chance, roll));
 				if (weapon != Core::Weapon::kSpell) {
@@ -770,7 +777,11 @@ namespace VATS::Session
 		void LandSpell(RE::Actor* a_target)
 		{
 			const bool  dead = a_target->IsDead();
-			const float lost = std::max(0.0f, strike.healthSeen - Game::Health(a_target));
+			float lost = std::max(0.0f, strike.healthSeen - Game::Health(a_target));
+			if (auto* spell = strike.spray && strike.hits ? Game::HeldSpell(Player()) : nullptr) {
+				// Two seconds are long enough for others to hurt it too; that is not our strike.
+				lost = std::min(lost, Game::SpellDamage(spell, a_target) * Core::kSprayTime * 2.5f);
+			}
 			if (!dead && lost < 0.5f && strike.sinceTouch < 0.5f) {
 				return;  // the damage comes a moment after the touch
 			}
@@ -810,9 +821,80 @@ namespace VATS::Session
 			}
 			strike.again = true;
 			strike.arrow = 0;
-			strike.arrowPassed = strike.attacking = false;
+			strike.arrowPassed = strike.attacking = strike.flowing = strike.touched = false;
+			strike.sinceTouch = strike.flowed = 0.0f;
 			strike.bends = strike.tries = 0;
 			SetPhase(Phase::kTurn);
+		}
+
+		// Flames and the like: the button is held for a while, and what they did is counted at the end.
+		void UpdateSpray(RE::Actor* a_target)
+		{
+			using Cast = RE::MagicCaster::State;
+			const auto cast = Game::CastState();
+			const bool flowing = cast == Cast::kStartCast || cast == Cast::kFiring || cast == Cast::kCasting;
+			auto*      spell = Game::HeldSpell(Player());
+			switch (strike.phase) {
+			case Phase::kTurn:
+				if (strike.time >= 0.12f && (cast == Cast::kNone || strike.game > 1.5f)) {
+					Input::Attack(true);
+					SetPhase(Phase::kDraw);
+				}
+				break;
+			case Phase::kDraw:
+				if (flowing) {
+					strike.healthSeen = Game::Health(a_target);
+					strike.flowing = strike.touched = true;
+					strike.flowed = 0.0f;
+					SetPhase(Phase::kFlight);
+				} else if (strike.time > 3.0f) {
+					SKSE::log::info("the held spell did not start, state {}", static_cast<int>(cast));
+					Input::Attack(false);
+					Game::CancelAttack();
+					if (++strike.tries > 2) {
+						Refund("Could not cast");
+					} else {
+						SetPhase(Phase::kTurn);
+					}
+				}
+				break;
+			case Phase::kFlight:
+				{
+					const bool dead = a_target->IsDead();
+					if (!strike.hits && !dead) {
+						// A strike that misses must do nothing, even when the edge of the flames touches.
+						if (const float lost = strike.healthSeen - Game::Health(a_target); lost > 0.0f) {
+							a_target->AsActorValueOwner()->RestoreActorValue(RE::ActorValue::kHealth, lost);
+						}
+					}
+					if (strike.flowed == 0.0f) {
+						// Magicka that runs out ends it early.
+						if (dead || !spell || strike.game >= Core::kSprayTime || (!flowing && strike.game > 0.3f)) {
+							Input::Attack(false);
+							strike.flowed = std::max(0.01f, strike.game);
+						}
+						return;
+					}
+					if (!dead && strike.game < strike.flowed + 0.15f) {
+						return;
+					}
+					const float lost = strike.healthSeen - Game::Health(a_target);
+					SKSE::log::info("sprayed for {:.1f} s, {:.1f} health lost, {:.0f} units away", strike.flowed, lost, Range(a_target));
+					if (strike.hits && !dead && lost < 0.5f) {
+						if (!spell || Range(a_target) > Game::SpellReach(spell) || Game::Visibility(Player(), a_target, strike.plan.limb) <= 0.0f) {
+							Blocked();
+							return;
+						}
+						const float damage = Game::SpellDamage(spell, a_target) * std::min(strike.flowed, Core::kSprayTime);
+						SKSE::log::warn("the spray did not register; giving its {:.1f} damage ourselves", damage);
+						a_target->DoDamage(damage, Player(), true);
+					}
+					LandSpell(a_target);
+				}
+				break;
+			default:
+				break;
+			}
 		}
 
 		void UpdateSpell(RE::Actor* a_target)
@@ -1000,7 +1082,7 @@ namespace VATS::Session
 			if (!Core::Info(strike.weapon).ranged) {
 				return settings.meleeSpeed;
 			}
-			return strike.phase == Phase::kFlight ? settings.rangedSpeed : std::max(settings.rangedSpeed, kBowDrawSpeed);
+			return strike.phase == Phase::kFlight && !strike.spray ? settings.rangedSpeed : std::max(settings.rangedSpeed, kBowDrawSpeed);
 		}
 
 		// Who moves how fast right now.
@@ -1013,7 +1095,7 @@ namespace VATS::Session
 				const bool   ranged = Core::Info(strike.weapon).ranged;
 				const float  speed = PlaybackSpeed();
 				const Moment moment = strike.phase == Phase::kAfter  ? (speed == kImpactSpeed ? Moment::kImpact : Moment::kAfter) :
-				                      strike.phase == Phase::kFlight ? Moment::kFlight :
+				                      strike.phase == Phase::kFlight && !strike.spray ? Moment::kFlight :
 				                      ranged                         ? Moment::kDraw :
 				                                                       Moment::kSwing;
 				const auto   target = strike.target.get();
@@ -1106,7 +1188,16 @@ namespace VATS::Session
 				Refund("Already Down");
 				return;
 			}
-			if (strike.phase != Phase::kFlight) {
+			if (strike.spray) {
+				auto point = Game::LimbPosition(target.get(), strike.plan.limb);
+				if (!strike.hits) {
+					auto side = point - player->GetPosition();
+					side = { side.y, -side.x, 0.0f };
+					side.Unitize();
+					point += side * (strikeNumber % 2 == 0 ? 130.0f : -130.0f);
+				}
+				Game::TurnTowards(player, point, 1.0f - std::exp(-14.0f * a_delta));
+			} else if (strike.phase != Phase::kFlight) {
 				// A blade is swung at the body; our own rules say which limb it hurts.
 				Game::TurnTowards(player, Core::Info(strike.weapon).ranged ? Game::LimbPosition(target.get(), strike.plan.limb) : SwingAt(target.get(), strike.plan.limb, strike.tries), 1.0f - std::exp(-14.0f * a_delta));
 			}
@@ -1116,7 +1207,7 @@ namespace VATS::Session
 				} else {
 					strike.healthSeen = Game::Health(target.get());
 				}
-				UpdateSpell(target.get());
+				strike.spray ? UpdateSpray(target.get()) : UpdateSpell(target.get());
 			} else if (Core::Info(strike.weapon).ranged) {
 				UpdateRanged(target.get());
 			} else {
@@ -1621,7 +1712,7 @@ namespace VATS::Session
 		if (state != State::kPlaying || GetSettings().camera != 2 || !player || !target) {
 			return std::nullopt;
 		}
-		return Cinema::Scene{ RE::NiPointer<RE::Actor>(player), target, strike.plan.limb, strike.arrow, strikeNumber, strike.phase == Phase::kFlight,
+		return Cinema::Scene{ RE::NiPointer<RE::Actor>(player), target, strike.plan.limb, strike.arrow, strikeNumber, strike.phase == Phase::kFlight && !strike.spray,
 			strike.phase == Phase::kAfter && strike.struck, Core::Info(strike.weapon).ranged };
 	}
 
@@ -1653,6 +1744,12 @@ namespace VATS::Session
 		}
 		const bool beam = a_arrow->Is(RE::FormType::ProjectileBeam);
 		if ((strike.weapon == Core::Weapon::kSpell) != !a_arrow->Is(RE::FormType::ProjectileArrow)) {
+			return;
+		}
+		if (strike.spray) {
+			if (beam && strike.hits) {
+				data.desiredTarget = target->CreateRefHandle();
+			}
 			return;
 		}
 		const auto id = a_arrow->GetFormID();

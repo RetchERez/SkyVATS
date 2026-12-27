@@ -88,10 +88,16 @@ namespace VATS::AutoTest
 			{ "Warhammer", kChief, 0x00013981, 6, 2, Limb::kRightArm },
 			{ "Bow", kChief, 0x00013985, 6, 3, Limb::kHead, Kind::kFight, false },
 			{ "Crossbow", kChief, 0x02000801, 6, 2, Limb::kHead, Kind::kFight, false },
-			{ "Firebolt", kChief, 0x00012FD0, 6, 2, Limb::kHead, Kind::kFight, false, true },
+			{ "Firebolt", kChief, 0x00012FD0, 6, 2, Limb::kHead, Kind::kFight, false },
 			{ "Ice Spike", kChief, 0x0002B96C, 6, 2, Limb::kRightLeg, Kind::kFight, false },
 			{ "Lightning Bolt", kChief, 0x0002DD29, 6, 2, Limb::kLeftArm, Kind::kFight, false, true },
 			{ "Misses with a spell", kChief, 0x00012FD0, 6, 2, Limb::kHead, Kind::kMiss, false, true },
+			{ "Flames", kChief, 0x00012FCD, 6, 2, Limb::kHead, Kind::kFight, false, true },
+			{ "Frostbite", kChief, 0x0002B96B, 6, 2, Limb::kRightLeg, Kind::kFight, false, true },
+			{ "Sparks", kChief, 0x0002DD2A, 6, 2, Limb::kLeftArm, Kind::kFight, false, true },
+			{ "Misses with Flames", kChief, 0x00012FCD, 6, 2, Limb::kTorso, Kind::kMiss, false, true },
+			{ "Fireball", kChief, 0x0001C789, 6, 2, Limb::kTorso, Kind::kFight, false, true },
+			{ "Chain Lightning", kChief, 0x00045F9D, 6, 2, Limb::kHead, Kind::kFight, false, true },
 			{ "Armor on each limb", kChief, kSword, 6, 2, Limb::kHead, Kind::kArmor, true, true },
 			{ "Misses with a sword", kChief, 0x00012EB7, 6, 2, Limb::kHead, Kind::kMiss },
 			{ "Misses with a bow", kChief, 0x00013985, 6, 2, Limb::kHead, Kind::kMiss },
@@ -216,6 +222,7 @@ namespace VATS::AutoTest
 
 		bool Crossbow() { return Now().weapon == 0x02000801; }
 		bool Spell() { return RE::TESForm::LookupByID<RE::SpellItem>(Now().weapon) != nullptr; }
+		bool Spray() { return Game::IsSpray(RE::TESForm::LookupByID<RE::SpellItem>(Now().weapon)); }
 		// Anything that is shot from a distance.
 		bool Bow() { return Now().weapon == kBow || Now().weapon == 0x00013985 || Crossbow() || Spell(); }
 
@@ -288,7 +295,7 @@ namespace VATS::AutoTest
 			}
 			// The head of a dragon is 400 in front of its middle.
 			const bool dragon = Now().enemy == kDragon;
-			actor->SetPosition(InFront(Bow() ? (dragon ? 1100.0f : 700.0f) : dragon ? 520.0f : 220.0f), true);
+			actor->SetPosition(InFront(Spray() ? 400.0f : Bow() ? (dragon ? 1100.0f : 700.0f) : dragon ? 520.0f : 220.0f), true);
 			actor->SetHeading(player->data.angle.z + 3.1415927f);
 			if (Now().still || Now().kind == Kind::kSever) {
 				actor->EnableAI(false);
@@ -563,7 +570,7 @@ namespace VATS::AutoTest
 					Go(Step::kAfter);
 				} else if (time > 0.5f && Press(Input::Action::kEnter, 1.2f) && time > 4.0f) {
 					// It wandered off or cannot reach us.
-					actor->SetPosition(InFront(Bow() ? 500.0f : Now().enemy == kDragon ? 480.0f : 170.0f), true);
+					actor->SetPosition(InFront(Spray() ? 300.0f : Bow() ? 500.0f : Now().enemy == kDragon ? 480.0f : 170.0f), true);
 				}
 				break;
 			case Step::kChoose:
