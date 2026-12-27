@@ -1,6 +1,7 @@
 #include "Session.h"
 
 #include "Game.h"
+#include "KillMoves.h"
 #include "Input.h"
 #include "LimbStore.h"
 #include "Pace.h"
@@ -63,6 +64,8 @@ namespace VATS::Session
 			bool            behead = false;
 			std::uint32_t   pick = 0;  // of the kill animations
 			std::size_t     move = 0;
+			bool            unseen = false;  // the enemy did not know we were there
+			bool            last = false;    // and this shot should kill it
 			float           weak = 0.0f;   // and the damage it gave the arrow for that
 			bool            arrowPassed{ false };
 			int             bends{ 0 };          // times the arrow was turned to another part of the body
@@ -106,6 +109,7 @@ namespace VATS::Session
 		std::recursive_mutex lock;
 		bool                 rigKill = false;
 		int                  killMoves = 0;
+		int                  sneaks = 0;  // hits the game took for sneak attacks
 		std::optional<bool>  rigged;  // set by the automatic test
 		Round                lastRound;
 		State                state = State::kIdle;
@@ -409,10 +413,10 @@ namespace VATS::Session
 				const auto done = std::ranges::count_if(plays, [](const Play& a_play) { return !a_play.result.empty(); });
 				Say(std::format("{} of {} Strikes Hit", landed, done));
 				messageTime = 3.5f;
-				lastRound = { a_reason, static_cast<int>(done), landed, killMoves };
+				lastRound = { a_reason, static_cast<int>(done), landed, killMoves, sneaks };
 			}
 			plays.clear();
-			landed = killMoves = 0;
+			landed = killMoves = sneaks = 0;
 			Game::CancelAttack(leftHand);
 			Input::Capture(false);
 			TimeControl::Release(a_reason.c_str());
@@ -639,6 +643,8 @@ namespace VATS::Session
 			SetPhase(Phase::kAfter);
 		}
 
+		Core::Outcome Likely(RE::Actor* a_target);
+
 		void NextStrike()
 		{
 			while (const auto plan = queue.Take()) {
@@ -668,6 +674,11 @@ namespace VATS::Session
 				strike.hits = held.instant || rigged.value_or(plan->critical || Core::RollHits(plan->chance, roll));
 				if (weapon != Core::Weapon::kSpell) {
 					player->AsActorValueOwner()->DamageActorValue(RE::ActorValue::kStamina, plan->cost);
+				}
+				if (const float bonus = Game::SneakBonus(held, target); bonus > 1.0f) {
+					strike.unseen = true;
+					strike.last = strike.hits && Core::Info(weapon).ranged && Likely(target).kills;
+					SKSE::log::info("sneak attack, x{:.1f} damage{}", bonus, strike.last ? ", should kill" : "");
 				}
 				SetPhase(Core::Info(weapon).ranged ? Phase::kTurn : Phase::kStep);
 				status = std::format("{} - {}%{}", NameOn(plan->target, plan->limb), plan->chance, plan->critical ? " Critical" : "");
@@ -1198,7 +1209,7 @@ namespace VATS::Session
 			hit.limb = strike.plan.limb;
 			hit.weapon = strike.weapon;
 			hit.critical = strike.plan.critical;
-			hit.damage = Game::RawDamage(strike.held) * Game::PlayerDamageMult() * (1.0f - Game::ArmorOf(a_target).stops[Core::Index(hit.limb)] / 100.0f);
+			hit.damage = Game::RawDamage(strike.held) * Game::SneakBonus(strike.held, a_target) * Game::PlayerDamageMult() * (1.0f - Game::ArmorOf(a_target).stops[Core::Index(hit.limb)] / 100.0f);
 			hit.health = Game::Health(a_target);
 			hit.maxHealth = Game::MaxHealth(a_target);
 			hit.limbLeft = LimbStore::Left(a_target)[Core::Index(hit.limb)];
@@ -1216,12 +1227,10 @@ namespace VATS::Session
 			}
 			strike.plain = true;  // asked once
 			const auto out = Likely(a_target);
-			if ((!out.kills && !(rigged && rigKill)) || !Game::CanPlayKill(a_target)) {
+			if ((!out.kills && !(rigged && rigKill)) || !KillMoves::CanPlay(a_target)) {
 				return false;
 			}
-			const auto blade = Game::InHand(Player(), false).weapon;  // the animations strike with the right hand
-			const bool sharp = blade == Core::Weapon::kDagger || blade == Core::Weapon::kSword || blade == Core::Weapon::kWarAxe || blade == Core::Weapon::kGreatsword || blade == Core::Weapon::kBattleaxe;
-			strike.behead = sharp && strike.plan.limb == Limb::kHead && (out.cuts || out.sever);
+			strike.behead = KillMoves::CanBehead(a_target) && strike.plan.limb == Limb::kHead && (out.cuts || out.sever);
 			const float roll = std::uniform_real_distribution<float>{ 0.0f, 100.0f }(dice);
 			SKSE::log::info("this strike should kill; kill animation roll {:.0f} of {:.0f}{}", roll, GetSettings().killMoveChance, strike.behead ? ", beheading" : "");
 			return rigged ? rigKill : roll < GetSettings().killMoveChance;
@@ -1241,7 +1250,7 @@ namespace VATS::Session
 
 		void UpdateKill(RE::Actor* a_target)
 		{
-			const bool playing = Game::InKill(a_target);
+			const bool playing = KillMoves::IsRunning(a_target);
 			Slicing::HoldFramework(1.0f);
 			if (playing && !std::exchange(strike.killing, true)) {
 				SKSE::log::info("the kill animation runs");
@@ -1254,9 +1263,9 @@ namespace VATS::Session
 			}
 			if (!playing && !strike.killing && !strike.resolved && strike.time > 1.0f) {
 				SKSE::log::warn("the kill animation did not begin");
-				const bool again = Game::PlayKill(a_target, strike.behead, strike.pick, strike.move);
+				const bool again = KillMoves::Play(a_target, strike.behead, strike.pick, strike.move);
 				SetPhase(again ? Phase::kKill : Phase::kStep);  // or an ordinary swing instead
-			} else if ((strike.killing && !playing) || strike.time > 9.0f || (strike.resolved && !playing && strike.time > 1.5f)) {
+			} else if ((strike.killing && !playing) || strike.time > 14.0f || (strike.resolved && !playing && strike.time > 1.5f)) {
 				if (!strike.resolved) {
 					// It ended without the blow that counts.
 					SKSE::log::warn("the kill animation did not kill; doing it ourselves");
@@ -1287,7 +1296,7 @@ namespace VATS::Session
 					}
 				} else if (!swinging || strike.game > 1.5f) {
 					Input::Walk(false);
-					if (WantsKill(a_target) && Game::PlayKill(a_target, strike.behead, strike.pick = static_cast<std::uint32_t>(dice()), strike.move)) {
+					if (WantsKill(a_target) && KillMoves::Play(a_target, strike.behead, strike.pick = rigged ? 0 : static_cast<std::uint32_t>(dice()), strike.move)) {
 						Slicing::HoldFramework(1.5f);
 						SetPhase(Phase::kKill);
 						break;
@@ -1347,7 +1356,8 @@ namespace VATS::Session
 			if (!Core::Info(strike.weapon).ranged) {
 				return settings.meleeSpeed;
 			}
-			return strike.phase == Phase::kFlight && !strike.spray ? settings.rangedSpeed : std::max(settings.rangedSpeed, kBowDrawSpeed);
+			// A shot from hiding that kills is watched all the way, slower.
+			return strike.phase == Phase::kFlight && !strike.spray ? settings.rangedSpeed * (strike.last ? 0.6f : 1.0f) : std::max(settings.rangedSpeed, kBowDrawSpeed);
 		}
 
 		// Who moves how fast right now.
@@ -1413,7 +1423,7 @@ namespace VATS::Session
 				}
 			}
 			auto* player = Player();
-			if (player->IsInKillMove()) {
+			if (player->IsInKillMove() && strike.phase != Phase::kKill && strike.phase != Phase::kAfter) {
 				Stop("a kill move started");
 				return;
 			}
@@ -1565,13 +1575,15 @@ namespace VATS::Session
 					raw[i] = Game::RawDamage(hands[i]) * mult;
 				}
 			}
-			const auto hit = [&](Limb a_limb, bool a_left, bool a_critical) {
+			const std::array sneak{ Game::SneakBonus(hands[0], a_target), Game::SneakBonus(hands[1], a_target) };
+			// Only the first strike comes as a surprise.
+			const auto hit = [&](Limb a_limb, bool a_left, bool a_critical, bool a_first) {
 				const auto& held = hands[a_left ? 1 : 0];
 				Core::Hit   out;
 				out.limb = a_limb;
 				out.weapon = held.weapon;
 				out.critical = a_critical;
-				out.damage = raw[a_left ? 1 : 0] * (held.weapon == Core::Weapon::kSpell ? 1.0f : 1.0f - armor.stops[Core::Index(a_limb)] / 100.0f);
+				out.damage = raw[a_left ? 1 : 0] * (a_first ? sneak[a_left ? 1 : 0] : 1.0f) * (held.weapon == Core::Weapon::kSpell ? 1.0f : 1.0f - armor.stops[Core::Index(a_limb)] / 100.0f);
 				out.maxHealth = Game::MaxHealth(a_target);
 				out.cutAllowed = Slicing::CanCut(a_target, a_limb);
 				out.essential = a_target->IsEssential();
@@ -1581,14 +1593,19 @@ namespace VATS::Session
 			const Core::Outlook now{ Game::Health(a_target), LimbStore::Left(a_target) };
 			for (std::size_t i = 0; i < Core::kLimbCount; ++i) {
 				auto after = now;
-				a_view.limbs[i].damage = raw[leftHand ? 1 : 0] > 0.0f && a_view.limbs[i].usable ? static_cast<int>(std::lround(Core::Expect(after, hit(static_cast<Limb>(i), leftHand, criticalArmed), settings))) : 0;
+				a_view.limbs[i].damage = raw[leftHand ? 1 : 0] > 0.0f && a_view.limbs[i].usable ? static_cast<int>(std::lround(Core::Expect(after, hit(static_cast<Limb>(i), leftHand, criticalArmed, queue.Size() == 0), settings))) : 0;
 			}
 			auto  after = now;
 			float total = 0.0f;
+			bool  first = true;
 			for (const auto& plan : queue.Strikes()) {
+				const bool surprise = std::exchange(first, false);
 				if (plan.target == a_target->GetFormID() && raw[plan.left ? 1 : 0] > 0.0f) {
-					total += Core::Expect(after, hit(plan.limb, plan.left, plan.critical), settings);
+					total += Core::Expect(after, hit(plan.limb, plan.left, plan.critical, surprise), settings);
 				}
+			}
+			if (a_view.status.empty() && sneak[leftHand ? 1 : 0] > 1.0f) {
+				a_view.status = std::format("Sneak Attack: {:.2g}x Damage", sneak[leftHand ? 1 : 0]);
 			}
 			a_view.total = static_cast<int>(std::lround(total));
 			a_view.kills = total > 0.0f && after.health <= 0.0f && !a_target->IsEssential();
@@ -2002,6 +2019,10 @@ namespace VATS::Session
 				a_hit.resistedPhysicalDamage *= share;
 				a_hit.totalDamage *= share;
 			}
+		}
+		if (a_hit.flags.any(RE::HitData::Flag::kSneakAttack)) {
+			++sneaks;
+			SKSE::log::info("the game counts this as a sneak attack, x{:.1f}", a_hit.sneakAttackBonus);
 		}
 		if (a_hit.physicalDamage > 0.0f && !a_hit.flags.any(RE::HitData::Flag::kSneakAttack)) {
 			Game::LearnDamage(strike.held, a_hit.physicalDamage);

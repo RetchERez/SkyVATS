@@ -41,6 +41,7 @@ namespace VATS::Session
 		int         done{ 0 };
 		int         landed{ 0 };
 		int         killMoves{ 0 };
+		int         sneaks{ 0 };
 	};
 
 	Status Now();

@@ -421,7 +421,7 @@
           "id": "bKillMoves:Finisher",
           "type": "toggle",
           "text": "Kill Animations",
-          "help": "A melee strike in VATS that will kill a person can become one of Skyrim's own kill animations or a beheading. Off: always a normal swing.",
+          "help": "A melee strike in VATS that will kill can become one of Skyrim's own kill animations or a beheading. Works on people and most creatures, with claws, and from behind. Off: always a normal swing.",
           "valueOptions": {
             "sourceType": "ModSettingBool"
           }

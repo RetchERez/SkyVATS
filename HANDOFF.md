@@ -276,3 +276,10 @@ All 115 learnable spells (game, DLC, installed Creation Club) were checked with 
 - The tests now cover seven weapons against a standing enemy and four cases against a kneeling one.
 - Doubled on the owner's word: 11 weapon cases, each standing and kneeling (22). A test also fails if the enemy was not in the right pose. Beheading with dagger, war axe and battleaxe is not covered.
 - Then every weapon (44 tests): beheading with all five blades, head kills with mace, warhammer and fists (the head must stay on; kneeling ones used to get a beheading animation, fixed), and ten ordinary kills that must show no animation (bow, crossbow, spells, staff, scroll, claws).
+
+## All kill animations (2026-12-26, not run yet)
+
+- `src/KillMoves.cpp` holds them all, chosen by weapon, enemy race, and whether it stands, kneels or has its back to the player: 19 kinds of creatures, werewolf, Vampire Lord, shield, behind, sneaking. The tables were made from the masters of the game by script. Bows, crossbows and magic have none in the game.
+- Fixed before it was ever seen: VATS stopped itself ("a kill move started") as soon as an animation of ours would have begun.
+- Sneak attacks: the forecast counts the game's own bonus for the first strike and the screen says "Sneak Attack: 3x Damage". A shot from hiding that should kill flies slower (0.6 of the arrow speed).
+- 86 tests are marked. Claws: only against people, as in the game. Creatures from behind, and war axe or mace from behind, have none and get an ordinary strike.

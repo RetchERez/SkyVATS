@@ -250,114 +250,54 @@ namespace VATS::Game
 		}
 	}
 
-	// Badly hurt people sink to their knees. Most killing strikes meet them like that.
-	static bool IsKneeling(RE::Actor* a_actor) { return a_actor->AsActorState()->GetLifeState() == RE::ACTOR_LIFE_STATE::kBleedout; }
-
-	// These are for two people on the same level.
-	bool CanPlayKill(RE::Actor* a_target)
+	// What the game multiplies the damage by when the enemy does not know the player is there.
+	float SneakBonus(const Held& a_held, RE::Actor* a_target)
 	{
-		auto*       player = RE::PlayerCharacter::GetSingleton();
-		const auto* person = RE::TESForm::LookupByID<RE::BGSKeyword>(0x00013794);
-		const auto* theirs = a_target->AsActorState();
-		const char* why = !person || !a_target->HasKeyword(person)                                 ? "it is not a person" :
-		                  a_target->IsEssential() || a_target->IsDead()                            ? "it cannot die" :
-		                  IsBeast(player)                                                          ? "you are a beast" :
-		                  player->IsOnMount() || a_target->IsOnMount()                             ? "someone rides" :
-		                  theirs->GetKnockState() != RE::KNOCK_STATE_ENUM::kNormal                 ? "it is falling" :
-		                  theirs->GetSitSleepState() != RE::SIT_SLEEP_STATE::kNormal               ? "it is sitting or lying" :
-		                  theirs->GetLifeState() != RE::ACTOR_LIFE_STATE::kAlive && !IsKneeling(a_target) ? "it is down" :
-		                  a_target->IsInKillMove()                                                 ? "it is in another one" :
-		                  std::fabs(a_target->GetPositionZ() - player->GetPositionZ()) >= 40.0f    ? "the ground is not level" :
-		                                                                                             nullptr;
-		if (why) {
-			SKSE::log::info("no kill animation: {}", why);
-		}
-		return !why;
-	}
-
-	bool InKill(RE::Actor* a_target)
-	{
-		const auto together = [](RE::Actor* a_actor) {
-			bool synced = false;
-			return a_actor->IsInKillMove() || (a_actor->GetGraphVariableBool("bIsSynced", synced) && synced);
-		};
-		return together(RE::PlayerCharacter::GetSingleton()) || together(a_target);
-	}
-
-	bool PlayKill(RE::Actor* a_target, bool a_behead, std::uint32_t a_pick, std::size_t& a_first)
-	{
-		// All are in Skyrim.esm or Update.esm.
-		static constexpr std::array<RE::FormID, 2> kBlade{ 0x000F469B, 0x000F469D };
-		static constexpr std::array<RE::FormID, 2> kHeavy{ 0x000F469A, 0x000F469C };
-		static constexpr std::array<RE::FormID, 2> kDual{ 0x000F469F, 0x0100082E };
-		static constexpr std::array<RE::FormID, 3> kLong{ 0x000F4687, 0x01000828, 0x01000829 };
-		static constexpr std::array<RE::FormID, 2> kGreatHeavy{ 0x01000824, 0x01000825 };
-		static constexpr std::array<RE::FormID, 4> kFists{ 0x000F4698, 0x000F9958, 0x01000821, 0x01000822 };
-		static constexpr std::array<RE::FormID, 1> kBeheadKnife{ 0x000F465E };
-		static constexpr std::array<RE::FormID, 1> kBeheadBlade{ 0x000DEEE0 };
-		static constexpr std::array<RE::FormID, 1> kBeheadAxe{ 0x000DEEE2 };
-		static constexpr std::array<RE::FormID, 1> kBeheadLong{ 0x000F4680 };
-		static constexpr std::array<RE::FormID, 1> kBeheadGreatAxe{ 0x000F4690 };
-		using enum Core::Weapon;
-		auto*      player = RE::PlayerCharacter::GetSingleton();
-		const auto weapon = InHand(player, false).weapon;  // the animations strike with the right hand
-		const auto other = InHand(player, true).weapon;
-		const bool dual = !a_behead && (weapon == kSword || weapon == kWarAxe || weapon == kMace) && (other == kSword || other == kWarAxe || other == kMace);
-		std::span<const RE::FormID> moves;
-		switch (weapon) {
-		case kDagger:
-			moves = a_behead ? std::span<const RE::FormID>(kBeheadKnife) : kBlade;
+		auto* player = RE::PlayerCharacter::GetSingleton();
+		const char* name = nullptr;
+		float       mult = 2.0f;
+		switch (a_held.weapon) {
+		case Core::Weapon::kDagger:
+			name = "fCombatSneak1HDaggerMult";
 			break;
-		case kSword:
-			moves = a_behead ? std::span<const RE::FormID>(kBeheadBlade) : dual ? std::span<const RE::FormID>(kDual) : kBlade;
+		case Core::Weapon::kSword:
+			name = "fCombatSneak1HSwordMult";
 			break;
-		case kWarAxe:
-			moves = a_behead ? std::span<const RE::FormID>(kBeheadAxe) : dual ? std::span<const RE::FormID>(kDual) : kHeavy;
+		case Core::Weapon::kWarAxe:
+			name = "fCombatSneak1HAxeMult";
 			break;
-		case kMace:
-			moves = dual ? std::span<const RE::FormID>(kDual) : kHeavy;
+		case Core::Weapon::kMace:
+			name = "fCombatSneak1HMaceMult";
 			break;
-		case kGreatsword:
-			moves = a_behead ? std::span<const RE::FormID>(kBeheadLong) : kLong;
+		case Core::Weapon::kGreatsword:
+			name = "fCombatSneak2HSwordMult";
 			break;
-		case kBattleaxe:
-			moves = a_behead ? std::span<const RE::FormID>(kBeheadGreatAxe) : kGreatHeavy;
+		case Core::Weapon::kBattleaxe:
+		case Core::Weapon::kWarhammer:
+			name = "fCombatSneak2HAxeMult";
 			break;
-		case kWarhammer:
-			moves = kGreatHeavy;
+		case Core::Weapon::kBow:
+			name = "fCombatSneakBowMult";
 			break;
-		case kFist:
-			moves = kFists;
+		case Core::Weapon::kCrossbow:
+			name = "fCombatSneakCrossbowMult";
+			break;
+		case Core::Weapon::kFist:
+			name = "fCombatSneakHandMult";
 			break;
 		default:
-			SKSE::log::info("no kill animation: none for what is in the right hand");
-			return false;
+			return 1.0f;  // the game has no such bonus for magic
 		}
-		std::vector<RE::FormID> order;
-		if (IsKneeling(a_target)) {
-			// The game has its own animations against someone on their knees.
-			if (a_behead) {
-				order.push_back(weapon == kGreatsword ? 0x000F467F : weapon == kBattleaxe ? 0x000E1727 : 0x000F465D);
-			} else if (weapon != kFist) {
-				order.push_back(0x000F469E);
-			}
+		if (!player->IsSneaking() || a_target->RequestDetectionLevel(player) > 0) {
+			return 1.0f;
 		}
-		for (std::size_t i = 0; i < moves.size(); ++i) {
-			order.push_back(moves[(a_pick + i) % moves.size()]);
+		auto*       settings = RE::GameSettingCollection::GetSingleton();
+		const auto* setting = settings ? settings->GetSetting(name) : nullptr;
+		mult = setting ? setting->GetFloat() : mult;
+		if (a_held.form) {
+			RE::BGSEntryPoint::HandleEntryPoint(RE::BGSEntryPoint::ENTRY_POINT::kModSneakAttackMult, player, a_held.form, a_target, &mult);
 		}
-		auto* process = player->GetActorRuntimeData().currentProcess;
-		// If one does not start, another may.
-		for (std::size_t i = a_first; process && i < order.size(); ++i) {
-			const auto id = order[i];
-			auto*      idle = RE::TESForm::LookupByID<RE::TESIdleForm>(id);
-			const bool plays = idle && process->PlayIdle(player, idle, a_target);
-			SKSE::log::info("kill animation {:08X} {}: {}, {:.0f} units away, {}", id, idle ? "found" : "missing", plays ? "starts" : "does not start", player->GetPosition().GetDistance(a_target->GetPosition()), IsKneeling(a_target) ? "kneeling" : "standing");
-			if (plays) {
-				a_first = i + 1;
-				return true;
-			}
-		}
-		return false;
+		return std::clamp(mult, 1.0f, 60.0f);
 	}
 
 	void EndSpell(RE::MagicItem* a_spell, RE::Actor* a_target)
