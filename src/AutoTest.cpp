@@ -111,6 +111,9 @@ namespace VATS::AutoTest
 		bool                     shot = false;
 		float                    healthBefore = 0.0f;
 		RE::ActorHandle          enemy;
+		RE::NiPoint3             spot;  // every test starts here, or the fights wander into the walls
+		RE::NiPoint3             spotAngle;
+		std::string              logCopy;
 		std::vector<std::pair<RE::ActorHandle, float>> leaving;  // and the seconds until they go
 		std::string              text;
 		std::vector<std::string> wrong;
@@ -202,6 +205,22 @@ namespace VATS::AutoTest
 
 		bool Bow() { return Now().weapon == kBow || Now().weapon == 0x00013985; }
 
+		void BackToSpot()
+		{
+			auto* player = RE::PlayerCharacter::GetSingleton();
+			player->SetPosition(spot, true);
+			player->SetHeading(spotAngle.z);
+			player->SetLooking(0.0f);
+		}
+
+		// Each start of the game empties the log, so keep one for each run.
+		void KeepLog()
+		{
+			std::error_code ignored;
+			spdlog::default_logger()->flush();
+			std::filesystem::copy_file(Notes("SkyVATS.log"), Notes(logCopy.c_str()), std::filesystem::copy_options::overwrite_existing, ignored);
+		}
+
 		void Prepare()
 		{
 			auto* player = RE::PlayerCharacter::GetSingleton();
@@ -266,6 +285,8 @@ namespace VATS::AutoTest
 			}
 			wrong.clear();
 			Remove();
+			BackToSpot();
+			KeepLog();
 			if (++at >= kTests.size()) {
 				std::string all;
 				for (const auto& name : failed) {
@@ -464,7 +485,9 @@ namespace VATS::AutoTest
 						if (!Game::HeldWeaponForm(actor.get())) {
 							Wrong("it holds no weapon to drop");
 						}
-						Game::DropWeapon(actor.get());
+						if (!Game::DropWeapon(actor.get())) {
+							Wrong("no weapon appeared on the ground");
+						}
 						Go(Step::kDropped);
 						return;
 					}
@@ -532,9 +555,9 @@ namespace VATS::AutoTest
 				break;
 			case Step::kDropped:
 				if (time > 0.7f) {
-					if (Game::HeldWeaponForm(actor.get())) {
-						Wrong("the weapon is still in its hand");
-					}
+					// It may draw another one, as it would in a fight.
+					const auto* now = Game::HeldWeaponForm(actor.get());
+					SKSE::log::info("TEST   it now holds {}", now ? now->GetName() : "nothing");
 					Photo("weapon dropped");
 					Go(Step::kAfter);
 				}
@@ -601,6 +624,10 @@ namespace VATS::AutoTest
 			return;
 		}
 		running = true;
+		spot = RE::PlayerCharacter::GetSingleton()->GetPosition();
+		spotAngle = RE::PlayerCharacter::GetSingleton()->data.angle;
+		logCopy = std::format("SkyVATS-run-{}.log", std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count());
+		Input::OnlyPress(true);
 		at = passed = 0;
 		wrong.clear();
 		failed.clear();
@@ -627,6 +654,7 @@ namespace VATS::AutoTest
 			return;
 		}
 		running = false;
+		Input::OnlyPress(false);
 		Session::Rig(std::nullopt);
 		SelfTest::Cancel();
 		Remove();

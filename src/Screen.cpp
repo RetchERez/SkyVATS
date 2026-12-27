@@ -244,7 +244,7 @@ namespace VATS::Screen
 			// Always like a body that faces us, also when the enemy has turned away: thumbs point in, toes point out.
 			if (a_limb == Limb::kHead || a_limb == Limb::kTorso) {
 				DrawSymbol(a_limb == Limb::kHead ? HeadSymbol() : TorsoSymbol(), false, a_x, a_y, a_size, a_color);
-			} else if (arm && a_body != Core::Body::kBeast) {
+			} else if (arm && a_body != Core::Body::kBeast && a_body != Core::Body::kSpider && a_body != Core::Body::kSeal) {
 				DrawSymbol(ArmSymbol(), !a_onLeft, a_x, a_y, a_size, a_color);
 			} else {
 				DrawSymbol(LegSymbol(), a_onLeft, a_x, a_y, a_size, a_color);

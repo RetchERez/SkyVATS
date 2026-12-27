@@ -1095,10 +1095,12 @@ namespace VATS::Session
 				return;
 			}
 			if (!std::ranges::any_of(Cuttable(a_target), std::identity{})) {
+				SKSE::log::info("no finisher moment: nothing can be cut off");
 				return;
 			}
 			const auto when = static_cast<Core::FinisherWhen>(settings.finisherWhen);
 			if (when == Core::FinisherWhen::kLastEnemy && Game::AnyOtherEnemy(player, a_target)) {
+				SKSE::log::info("no finisher moment: another enemy is still fighting");
 				return;
 			}
 			if (when == Core::FinisherWhen::kChance && std::uniform_real_distribution<float>{ 0.0f, 100.0f }(dice) >= settings.finisherChance) {
@@ -1215,13 +1217,17 @@ namespace VATS::Session
 		}
 		messageTime = std::max(0.0f, messageTime - delta);
 
+		if (std::ranges::contains(input.actions, Input::Action::kSelfTest)) {
+			if (state != State::kIdle) {
+				Stop("the test was stopped");
+			}
+			AutoTest::Toggle();
+		}
 		switch (state) {
 		case State::kIdle:
 			for (const auto action : input.actions) {
 				if (action == Input::Action::kEnter) {
 					Enter();
-				} else if (action == Input::Action::kSelfTest) {
-					AutoTest::Toggle();
 				}
 			}
 			break;

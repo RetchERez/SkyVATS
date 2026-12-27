@@ -68,11 +68,25 @@ namespace VATS::Input
 			       data.contextPriorityStack.back() == RE::UserEvents::INPUT_CONTEXT_ID::kGameplay && map->IsFightingControlsEnabled();
 		}
 
-		void Push(Action a_action) { pending.actions.push_back(a_action); }
+		bool onlyPress = false;
+
+		void Push(Action a_action)
+		{
+			if (!onlyPress || a_action == Action::kSelfTest) {
+				pending.actions.push_back(a_action);
+			}
+		}
 
 		void OnCapturedKey(std::int32_t a_key)
 		{
 			const auto& s = GetSettings();
+			if (s.testTools && a_key == s.keySelfTest) {
+				Push(Action::kSelfTest);
+				return;
+			}
+			if (onlyPress) {
+				return;
+			}
 			const auto  is = [a_key](std::int32_t a_keyboard, std::int32_t a_pad = Core::kNoKey) { return a_key != Core::kNoKey && (a_key == a_keyboard || a_key == a_pad); };
 			constexpr std::int32_t kW = 17, kS = 31, kEsc = 1;
 			if (is(s.keyAdd, s.padAdd) || is(s.keyEnter)) {
@@ -113,6 +127,9 @@ namespace VATS::Input
 
 		void OnCapturedMove(RE::InputEvent* a_event)
 		{
+			if (onlyPress) {
+				return;
+			}
 			if (a_event->GetEventType() == RE::INPUT_EVENT_TYPE::kMouseMove) {
 				const auto* move = static_cast<RE::MouseMoveEvent*>(a_event);
 				if (mouseIdle > kMouseForget) {
@@ -337,7 +354,9 @@ namespace VATS::Input
 		Walk(false);
 	}
 
-	void Press(Action a_action) { Push(a_action); }
+	void Press(Action a_action) { pending.actions.push_back(a_action); }
+
+	void OnlyPress(bool a_on) { onlyPress = a_on; }
 
 	bool UsingGamepad() { return gamepad; }
 
