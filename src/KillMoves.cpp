@@ -187,6 +187,14 @@ namespace VATS::KillMoves
 			}
 			return dual ? Moves(kDual) : blade ? Moves(kBlade) : heavy ? Moves(kHeavy) : weapon == kGreatsword ? Moves(kLong) : great ? Moves(kGreatHeavy) : weapon == kFist ? Moves(kFists) : Moves();
 		}
+
+		// Another mod, such as VioLens, has put its own rules on this animation.
+		bool Changed(const RE::TESIdleForm* a_idle)
+		{
+			constexpr std::array<std::string_view, 5> kGame{ "Skyrim.esm", "Update.esm", "Dawnguard.esm", "HearthFires.esm", "Dragonborn.esm" };
+			const auto*                               file = a_idle->GetFile(-1);
+			return a_idle->conditions.head && file && !std::ranges::contains(kGame, file->GetFilename());
+		}
 	}
 
 	bool CanPlay(RE::Actor* a_target)
@@ -298,6 +306,13 @@ namespace VATS::KillMoves
 			while (idle && !plays && asked < most) {
 				plays = process->PlayIdle(Player(), idle, a_target);
 				++asked;
+			}
+			if (idle && !plays && Changed(idle)) {
+				// Our own rules already chose one that fits, so the switches of the other mod are left out this once.
+				auto* const rules = std::exchange(idle->conditions.head, nullptr);
+				plays = process->PlayIdle(Player(), idle, a_target);
+				idle->conditions.head = rules;
+				asked += 100;
 			}
 			if (idle && !plays && IsKneeling(a_target)) {
 				// The game may refuse anyone who is down; ask as if it were not.

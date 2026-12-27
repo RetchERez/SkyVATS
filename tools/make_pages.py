@@ -32,7 +32,6 @@ LEGEND = [
     (TESTED, "installed during the SkyVATS test runs"),
     (BUILTIN, "SkyVATS finds it and adjusts, not yet tried in game"),
     (EXPECTED, "files checked, no clash found, not yet tried in game"),
-    (UNTESTED, "could go either way, try it on a spare save"),
     (NO, "do not use it together with SkyVATS"),
 ]
 TABLE = [
@@ -42,19 +41,19 @@ TABLE = [
         ("Blade and Blunt", N + "34549", "4.0.6", EXPECTED, "Strikes may cost extra stamina"),
         ("Wildcat", N + "1368", "7.1.0", EXPECTED, "Strikes may cost extra stamina"),
         ("TK Dodge AE", N + "15309", "3.2", EXPECTED, "Dodge before or after VATS"),
-        ("Attack - MCO|DXP", N + "175044", "1.6.0.6", UNTESTED, "Replaces the attacks VATS uses"),
+        ("Attack - MCO|DXP", N + "175044", "1.6.0.6", EXPECTED, "Check that its own mods fit 1.7.104"),
         ("Valhalla Combat", N + "64741", "1.3.3", NO, "Plays its own executions, old file"),
     ]),
     ("Kill animations", [
         ("Next-Gen Decapitations", N + "135254", "1.4.4", TESTED, "Recommended"),
-        ("VioLens", N + "668", "2.30", UNTESTED, "Changes rules of 27 kill animations"),
+        ("VioLens", N + "668", "2.30", BUILTIN, "VATS picks its own kill animations"),
         ("Kaputt", N + "78063", "1.3.1", NO, "Takes over the killing blow"),
     ]),
     ("Animation and camera", [
         ("Open Animation Replacer", N + "92109", "3.2.1", EXPECTED, ""),
         ("Animation Queue Fix", N + "82395", "1.0.2", EXPECTED, ""),
-        ("Paired Animation Improvements", N + "99621", "1.0.3", UNTESTED, "Touches the same kill animations"),
-        ("Improved Camera SE", N + "93962", "", UNTESTED, "Both use the camera"),
+        ("Paired Animation Improvements", N + "99621", "1.0.3", EXPECTED, ""),
+        ("Improved Camera SE", N + "93962", "", NO, "No Skyrim 1.7.104 version found"),
         ("SmoothCam", N + "41252", "1.7", NO, "Fights over the strike camera"),
     ]),
     ("Perks and magic", [
@@ -71,7 +70,7 @@ TABLE = [
     ]),
     ("Limb damage", [
         ("Dismembering Framework", N + "126203", "1.2.3", TESTED, "Needed for cutting"),
-        ("Precision Locational Damage", N + "111351", "", UNTESTED, "Use one limb damage system only"),
+        ("Precision Locational Damage", N + "111351", "", NO, "No Skyrim 1.7.104 version found"),
     ]),
 ]
 CONTROLS = [

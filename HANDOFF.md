@@ -313,3 +313,9 @@ All 115 learnable spells (game, DLC, installed Creation Club) were checked with 
 - Owner: do not force compatibility. Patch only when confident, otherwise list the mod as not compatible. Not compatible: Valhalla Combat 1.3.3, Kaputt 1.3.1, SmoothCam. No FOMOD: one version, detected at run time.
 - Not patched on purpose: Wildcat and Blade and Blunt can charge stamina for the same swing.
 - `README.md`, `docs/release/NEXUS_DESCRIPTION.bbcode` and `NEXUS_COMPATIBILITY_TABLE.bbcode` are written by `tools/make_pages.py`; change facts there. The Nexus table is fixed-width text with hard spaces. Update the statuses after real tests; a GIF and about 8 screenshots of the final screen are still missing.
+
+### No more "untested" rows (2026-12-27)
+
+- VioLens: when a kill animation carries rules of another mod and refuses, `KillMoves::Play` asks once more without those rules (`Changed`). Not yet run in the game.
+- Paired Animation Improvements: its source only repairs the events inside paired animations, no clash found. MCO: sends the same start, hit and stop events our strikes wait for; it needs Animation Motion Revolution, which needs its own 1.7.104 build.
+- Improved Camera SE (public source up to 2025-08) refuses anything above 1.6, and Precision Locational Damage's public source is from 2024-05. Both listed as not compatible until a 1.7.104 version turns up; their Nexus files were not looked at.

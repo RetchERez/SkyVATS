@@ -131,7 +131,6 @@ A short press on D-pad down still opens Favorites. Every button can be changed i
 | 🟢 Tested | Installed during the SkyVATS test runs |
 | 🔵 Built in | SkyVATS finds it and adjusts, not yet tried in game |
 | ⚪ Should work | Files checked, no clash found, not yet tried in game |
-| 🟡 Untested | Could go either way, try it on a spare save |
 | 🔴 Not compatible | Do not use it together with SkyVATS |
 
 ### Combat
@@ -143,7 +142,7 @@ A short press on D-pad down still opens Favorites. Every button can be changed i
 | [Blade and Blunt](https://www.nexusmods.com/skyrimspecialedition/mods/34549) | 4.0.6 | ⚪ Should work | Strikes may cost extra stamina |
 | [Wildcat](https://www.nexusmods.com/skyrimspecialedition/mods/1368) | 7.1.0 | ⚪ Should work | Strikes may cost extra stamina |
 | [TK Dodge AE](https://www.nexusmods.com/skyrimspecialedition/mods/15309) | 3.2 | ⚪ Should work | Dodge before or after VATS |
-| [Attack - MCO\|DXP](https://www.nexusmods.com/skyrimspecialedition/mods/175044) | 1.6.0.6 | 🟡 Untested | Replaces the attacks VATS uses |
+| [Attack - MCO\|DXP](https://www.nexusmods.com/skyrimspecialedition/mods/175044) | 1.6.0.6 | ⚪ Should work | Check that its own mods fit 1.7.104 |
 | [Valhalla Combat](https://www.nexusmods.com/skyrimspecialedition/mods/64741) | 1.3.3 | 🔴 Not compatible | Plays its own executions, old file |
 
 ### Kill animations
@@ -151,7 +150,7 @@ A short press on D-pad down still opens Favorites. Every button can be changed i
 | Mod | Version checked | Status | Good to know |
 | --- | --- | --- | --- |
 | [Next-Gen Decapitations](https://www.nexusmods.com/skyrimspecialedition/mods/135254) | 1.4.4 | 🟢 Tested | Recommended |
-| [VioLens](https://www.nexusmods.com/skyrimspecialedition/mods/668) | 2.30 | 🟡 Untested | Changes rules of 27 kill animations |
+| [VioLens](https://www.nexusmods.com/skyrimspecialedition/mods/668) | 2.30 | 🔵 Built in | VATS picks its own kill animations |
 | [Kaputt](https://www.nexusmods.com/skyrimspecialedition/mods/78063) | 1.3.1 | 🔴 Not compatible | Takes over the killing blow |
 
 ### Animation and camera
@@ -160,8 +159,8 @@ A short press on D-pad down still opens Favorites. Every button can be changed i
 | --- | --- | --- | --- |
 | [Open Animation Replacer](https://www.nexusmods.com/skyrimspecialedition/mods/92109) | 3.2.1 | ⚪ Should work |  |
 | [Animation Queue Fix](https://www.nexusmods.com/skyrimspecialedition/mods/82395) | 1.0.2 | ⚪ Should work |  |
-| [Paired Animation Improvements](https://www.nexusmods.com/skyrimspecialedition/mods/99621) | 1.0.3 | 🟡 Untested | Touches the same kill animations |
-| [Improved Camera SE](https://www.nexusmods.com/skyrimspecialedition/mods/93962) | - | 🟡 Untested | Both use the camera |
+| [Paired Animation Improvements](https://www.nexusmods.com/skyrimspecialedition/mods/99621) | 1.0.3 | ⚪ Should work |  |
+| [Improved Camera SE](https://www.nexusmods.com/skyrimspecialedition/mods/93962) | - | 🔴 Not compatible | No Skyrim 1.7.104 version found |
 | [SmoothCam](https://www.nexusmods.com/skyrimspecialedition/mods/41252) | 1.7 | 🔴 Not compatible | Fights over the strike camera |
 
 ### Perks and magic
@@ -187,7 +186,7 @@ A short press on D-pad down still opens Favorites. Every button can be changed i
 | Mod | Version checked | Status | Good to know |
 | --- | --- | --- | --- |
 | [Dismembering Framework](https://www.nexusmods.com/skyrimspecialedition/mods/126203) | 1.2.3 | 🟢 Tested | Needed for cutting |
-| [Precision Locational Damage](https://www.nexusmods.com/skyrimspecialedition/mods/111351) | - | 🟡 Untested | Use one limb damage system only |
+| [Precision Locational Damage](https://www.nexusmods.com/skyrimspecialedition/mods/111351) | - | 🔴 Not compatible | No Skyrim 1.7.104 version found |
 
 Mods that only add armor, weapons, followers, quests, textures or weather should be fine.
 
