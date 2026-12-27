@@ -143,6 +143,9 @@ A short press on D-pad down still opens Favorites. Every button can be changed i
 | [Wildcat](https://www.nexusmods.com/skyrimspecialedition/mods/1368) | 7.1.0 | ⚪ Should work | Strikes may cost extra stamina |
 | [TK Dodge AE](https://www.nexusmods.com/skyrimspecialedition/mods/15309) | 3.2 | ⚪ Should work | Dodge before or after VATS |
 | [Attack - MCO\|DXP](https://www.nexusmods.com/skyrimspecialedition/mods/175044) | 1.6.0.6 | ⚪ Should work | Check that its own mods fit 1.7.104 |
+| [Chocolate Poise - Reforged](https://www.nexusmods.com/skyrimspecialedition/mods/181084) | 5.31 | ⚪ Should work | A stagger can break off a strike |
+| [POISE](https://www.nexusmods.com/skyrimspecialedition/mods/72653) | 1.0.2 | 🔴 Not compatible | Made for old Skyrim versions |
+| [SCAR](https://www.nexusmods.com/skyrimspecialedition/mods/72014) | 1.06b | 🔴 Not compatible | This file is older than Skyrim 1.7 |
 | [Valhalla Combat](https://www.nexusmods.com/skyrimspecialedition/mods/64741) | 1.3.3 | 🔴 Not compatible | Plays its own executions, old file |
 
 ### Kill animations
@@ -160,8 +163,8 @@ A short press on D-pad down still opens Favorites. Every button can be changed i
 | [Open Animation Replacer](https://www.nexusmods.com/skyrimspecialedition/mods/92109) | 3.2.1 | ⚪ Should work |  |
 | [Animation Queue Fix](https://www.nexusmods.com/skyrimspecialedition/mods/82395) | 1.0.2 | ⚪ Should work |  |
 | [Paired Animation Improvements](https://www.nexusmods.com/skyrimspecialedition/mods/99621) | 1.0.3 | ⚪ Should work |  |
-| [Improved Camera SE](https://www.nexusmods.com/skyrimspecialedition/mods/93962) | - | 🔴 Not compatible | No Skyrim 1.7.104 version found |
-| [SmoothCam](https://www.nexusmods.com/skyrimspecialedition/mods/41252) | 1.7 | 🔴 Not compatible | Fights over the strike camera |
+| [Improved Camera SE](https://www.nexusmods.com/skyrimspecialedition/mods/93962) | 1.1.2 | 🔵 Built in | Needs 1.7.104 update, no strike cam |
+| [SmoothCam](https://www.nexusmods.com/skyrimspecialedition/mods/41252) | 1.8.1 | 🔵 Built in | Hands over the camera during strikes |
 
 ### Perks and magic
 
@@ -179,6 +182,7 @@ A short press on D-pad down still opens Favorites. Every button can be changed i
 | [SkyUI](https://www.nexusmods.com/skyrimspecialedition/mods/12604) | - | 🟢 Tested | Needed for the settings menu |
 | [moreHUD SE](https://www.nexusmods.com/skyrimspecialedition/mods/12688) | 5.4.9 | 🟢 Tested |  |
 | [QuickLoot IE](https://www.nexusmods.com/skyrimspecialedition/mods/120075) | 4.1.3 | 🟢 Tested |  |
+| [Skyrim Souls RE](https://www.nexusmods.com/skyrimspecialedition/mods/27859) | 3.2.0 | 🔵 Built in | Opening a menu ends VATS |
 | [TrueHUD](https://www.nexusmods.com/skyrimspecialedition/mods/62775) | 1.1.10 | ⚪ Should work | Its bars may show behind the boxes |
 
 ### Limb damage
@@ -186,7 +190,9 @@ A short press on D-pad down still opens Favorites. Every button can be changed i
 | Mod | Version checked | Status | Good to know |
 | --- | --- | --- | --- |
 | [Dismembering Framework](https://www.nexusmods.com/skyrimspecialedition/mods/126203) | 1.2.3 | 🟢 Tested | Needed for cutting |
-| [Precision Locational Damage](https://www.nexusmods.com/skyrimspecialedition/mods/111351) | - | 🔴 Not compatible | No Skyrim 1.7.104 version found |
+| [Precision Locational Damage](https://www.nexusmods.com/skyrimspecialedition/mods/111351) | 3.2.1 | 🔵 Built in | Our limb damage switches off |
+| [Archery Locational Damage](https://www.nexusmods.com/skyrimspecialedition/mods/63863) | 2.1.7 | 🔵 Built in | Our limb damage switches off |
+| [Locational Damage](https://www.nexusmods.com/skyrimspecialedition/mods/46932) | 1.0.0 | 🔴 Not compatible | Made for old Skyrim versions |
 
 Mods that only add armor, weapons, followers, quests, textures or weather should be fine.
 
@@ -199,10 +205,10 @@ Mods that only add armor, weapons, followers, quests, textures or weather should
 - **Animations:** none are added or replaced, strikes use whatever attack animations you have installed, kill animations are the game's own
 - **Hits:** the game itself makes each hit, SkyVATS takes it at one place in the hit code and adds the limb, limb damage and criticals
 - **Kill animations:** SkyVATS knows 141 of the game's paired animations and starts a fitting one when a melee strike will kill
-- **Camera:** SkyVATS moves the third person camera only while strikes play, mods that move the same camera at that moment clash
+- **Camera:** SkyVATS moves the third person camera only while strikes play, [SmoothCam](https://www.nexusmods.com/skyrimspecialedition/mods/41252) is asked to stand aside, other mods that move the same camera at that moment clash
 - **Time:** it sets the game's global speed while VATS is open and gives it back after, if another mod changes the speed meanwhile SkyVATS lets go
 - **Buttons:** while VATS is open the buttons go to VATS, so hotkeys of other mods wait until you leave
-- **Checks at start:** the log lists the combat mods that were found, and settings that would double up are switched off
+- **Checks at start:** the log lists the combat mods that were found, and settings that would double up or clash are switched off
 
 ### Why these work
 
@@ -217,12 +223,18 @@ Mods that only add armor, weapons, followers, quests, textures or weather should
 | [Wildcat](https://www.nexusmods.com/skyrimspecialedition/mods/1368) | It has no code of its own and changes none of the kill animations SkyVATS uses, but it charges stamina for attacks, and that can come on top of the VATS cost |
 | [Blade and Blunt](https://www.nexusmods.com/skyrimspecialedition/mods/34549) | Its code is made for the 1.7 address files, it changes only the general conditions for kill animations, which SkyVATS does not use, and its stamina costs can come on top, it also needs [Actor Value Generator](https://www.nexusmods.com/skyrimspecialedition/mods/84743) |
 | [TK Dodge AE](https://www.nexusmods.com/skyrimspecialedition/mods/15309) | Its code is made for the 1.7 address files, and a dodge and a VATS strike never run at the same time |
-| [Attack - MCO\|DXP](https://www.nexusmods.com/skyrimspecialedition/mods/175044) | Its attacks send the same start, hit and stop events that SkyVATS waits for, it needs [Nemesis](https://www.nexusmods.com/skyrimspecialedition/mods/60033) and [Animation Motion Revolution](https://www.nexusmods.com/skyrimspecialedition/mods/50258), whose original file is older than 1.7.104, so look for an updated build |
+| [Attack - MCO\|DXP](https://www.nexusmods.com/skyrimspecialedition/mods/175044) | Its attacks send the same start, hit and stop events that SkyVATS waits for, it needs [Nemesis](https://www.nexusmods.com/skyrimspecialedition/mods/60033) and [Animation Motion Revolution](https://www.nexusmods.com/skyrimspecialedition/mods/50258), whose original file is older than 1.7.104, an unofficial 1.7.104 update exists |
+| [SmoothCam](https://www.nexusmods.com/skyrimspecialedition/mods/41252) | SkyVATS uses its public interface to borrow the camera while strikes play and gives it back after |
+| [Improved Camera SE](https://www.nexusmods.com/skyrimspecialedition/mods/93962) | It turns every switch to third person into its own first person view, so SkyVATS leaves its strike camera off when it finds this mod, use the unofficial 1.7.104 update because the original file is from 2024 |
+| [Precision Locational Damage](https://www.nexusmods.com/skyrimspecialedition/mods/111351) | It multiplies melee damage by body part, so SkyVATS switches off its own limb damage when it finds this mod, its effects follow the place the blade touched and not always the limb you picked |
+| [Archery Locational Damage](https://www.nexusmods.com/skyrimspecialedition/mods/63863) | It does the same for arrows, and SkyVATS switches off its own limb damage here too, for melee as well |
+| [Skyrim Souls RE](https://www.nexusmods.com/skyrimspecialedition/mods/27859) | It keeps the game running in menus, VATS cannot open on top of a menu and ends when one opens |
+| [Chocolate Poise - Reforged](https://www.nexusmods.com/skyrimspecialedition/mods/181084) | It builds up staggers from hits and leaves the kill animations alone, but being staggered can break off your own strike |
 | [Open Animation Replacer](https://www.nexusmods.com/skyrimspecialedition/mods/92109) | It swaps animation files, the events stay the same |
 | [Paired Animation Improvements](https://www.nexusmods.com/skyrimspecialedition/mods/99621) | It repairs events inside paired animations and does not start or stop any |
 | [Animation Queue Fix](https://www.nexusmods.com/skyrimspecialedition/mods/82395) | It only changes how animation files are loaded |
 | [Ordinator](https://www.nexusmods.com/skyrimspecialedition/mods/1137) | It has no code of its own, perks count because the game calculates the damage, and none of the kill animations are touched |
-| [Adamant](https://www.nexusmods.com/skyrimspecialedition/mods/30191) | It has no code of its own and only changes perks and skill damage, it needs [Scrambled Bugs](https://www.nexusmods.com/skyrimspecialedition/mods/43532), [powerofthree's Tweaks](https://www.nexusmods.com/skyrimspecialedition/mods/51073), [Spell Perk Item Distributor](https://www.nexusmods.com/skyrimspecialedition/mods/36869) and [Keyword Item Distributor](https://www.nexusmods.com/skyrimspecialedition/mods/55728) |
+| [Adamant](https://www.nexusmods.com/skyrimspecialedition/mods/30191) | It has no code of its own and only changes perks and skill damage, it needs [powerofthree's Tweaks](https://www.nexusmods.com/skyrimspecialedition/mods/51073), [Spell Perk Item Distributor](https://www.nexusmods.com/skyrimspecialedition/mods/36869) and [Keyword Item Distributor](https://www.nexusmods.com/skyrimspecialedition/mods/55728), which have files for 1.7, and [Scrambled Bugs](https://www.nexusmods.com/skyrimspecialedition/mods/43532), whose checked file is from March 2023 and may not load on 1.7.104 |
 | [Mysticism](https://www.nexusmods.com/skyrimspecialedition/mods/27839) and [Apocalypse](https://www.nexusmods.com/skyrimspecialedition/mods/1090) | Spells are recognized by how they are cast and not by name, so every spell that flies or sprays at an enemy works |
 | [SkyUI](https://www.nexusmods.com/skyrimspecialedition/mods/12604), [moreHUD SE](https://www.nexusmods.com/skyrimspecialedition/mods/12688) and [QuickLoot IE](https://www.nexusmods.com/skyrimspecialedition/mods/120075) | They are screen mods, and VATS draws its own boxes |
 
@@ -232,9 +244,9 @@ Mods that only add armor, weapons, followers, quests, textures or weather should
 | --- | --- |
 | [Valhalla Combat](https://www.nexusmods.com/skyrimspecialedition/mods/64741) | The checked file 1.3.3 was built in December 2022, long before Skyrim 1.7, and it starts its own executions and stamina rules on the same hits |
 | [Kaputt](https://www.nexusmods.com/skyrimspecialedition/mods/78063) | The checked file 1.3.1 was built before the 1.7 address files, and it takes over the killing blow and switches off the game's own kill animations, which SkyVATS needs |
-| [SmoothCam](https://www.nexusmods.com/skyrimspecialedition/mods/41252) | No file for 1.7.104 was found, and it moves the third person camera every frame, the same camera SkyVATS moves during strikes |
-| [Improved Camera SE](https://www.nexusmods.com/skyrimspecialedition/mods/93962) | Its public source code stops itself on anything newer than Skyrim 1.6, its files on Nexus were not checked |
-| [Precision Locational Damage](https://www.nexusmods.com/skyrimspecialedition/mods/111351) | No version for 1.7.104 was found, and it multiplies damage by body part before SkyVATS does the same, so limbs would count twice, its files on Nexus were not checked |
+| [POISE](https://www.nexusmods.com/skyrimspecialedition/mods/72653) | The checked file 1.0.2 was built in August 2022 and does not carry the version information newer Skyrim versions ask for, its separate NG version was not checked |
+| [SCAR](https://www.nexusmods.com/skyrimspecialedition/mods/72014) | The checked file 1.06b was built in October 2022, before the 1.7 address files, newer unofficial builds were not checked |
+| [Locational Damage](https://www.nexusmods.com/skyrimspecialedition/mods/46932) | The checked file 1.0.0 was built in March 2021 and does not carry the version information newer Skyrim versions ask for |
 
 ### Not in the list?
 
@@ -243,7 +255,7 @@ Most mods are fine. These kinds are likely to clash:
 - Another mod that slows time on its own during combat, both would set the same game speed
 - Another mod that changes damage by body part, use one or the other
 - Another mod that plays its own executions or finishers on the killing blow
-- A camera mod that takes over the third person camera during attacks
+- Any other camera mod that takes over the third person camera during attacks
 
 ## Settings
 

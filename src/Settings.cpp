@@ -32,6 +32,10 @@ namespace VATS
 			loaded.damageMultipliers = loaded.normalHits = false;
 			SKSE::log::info("another mod already does limb damage, so our multipliers and our limb damage outside VATS stay off");
 		}
+		if (loaded.camera != 0 && Others::KeepOwnView()) {
+			loaded.camera = 0;
+			SKSE::log::info("Improved Camera is running, so the strike camera stays off");
+		}
 		settings = loaded;
 		SKSE::log::info("settings: enter {} / {}, slow speed {:.2f}{}, slicing {}, finisher {}", Core::KeyName(settings.keyEnter),
 			Core::KeyName(settings.padEnter), settings.slowSpeed, settings.stopTime ? " (stop)" : "", settings.slicing, settings.finisher);

@@ -2028,6 +2028,7 @@ namespace VATS::Session
 				Stop("a menu opened");
 			}
 			Others::LetGo(false);
+			Others::TakeCamera(false);
 			ClearPicture();
 			return;
 		}
@@ -2036,6 +2037,7 @@ namespace VATS::Session
 		}
 
 		Others::LetGo(state != State::kIdle);
+		Others::TakeCamera(state == State::kPlaying && GetSettings().camera == 2);
 		if (state == State::kIdle) {
 			ReturnView();
 		}

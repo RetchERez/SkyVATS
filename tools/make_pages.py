@@ -43,6 +43,9 @@ TABLE = [
         ("Wildcat", N + "1368", "7.1.0", EXPECTED, "Strikes may cost extra stamina"),
         ("TK Dodge AE", N + "15309", "3.2", EXPECTED, "Dodge before or after VATS"),
         ("Attack - MCO|DXP", N + "175044", "1.6.0.6", EXPECTED, "Check that its own mods fit 1.7.104"),
+        ("Chocolate Poise - Reforged", N + "181084", "5.31", EXPECTED, "A stagger can break off a strike"),
+        ("POISE", N + "72653", "1.0.2", NO, "Made for old Skyrim versions"),
+        ("SCAR", N + "72014", "1.06b", NO, "This file is older than Skyrim 1.7"),
         ("Valhalla Combat", N + "64741", "1.3.3", NO, "Plays its own executions, old file"),
     ]),
     ("Kill animations", [
@@ -54,8 +57,8 @@ TABLE = [
         ("Open Animation Replacer", N + "92109", "3.2.1", EXPECTED, ""),
         ("Animation Queue Fix", N + "82395", "1.0.2", EXPECTED, ""),
         ("Paired Animation Improvements", N + "99621", "1.0.3", EXPECTED, ""),
-        ("Improved Camera SE", N + "93962", "", NO, "No Skyrim 1.7.104 version found"),
-        ("SmoothCam", N + "41252", "1.7", NO, "Fights over the strike camera"),
+        ("Improved Camera SE", N + "93962", "1.1.2", BUILTIN, "Needs 1.7.104 update, no strike cam"),
+        ("SmoothCam", N + "41252", "1.8.1", BUILTIN, "Hands over the camera during strikes"),
     ]),
     ("Perks and magic", [
         ("Mysticism", N + "27839", "2.5.0", TESTED, ""),
@@ -67,11 +70,14 @@ TABLE = [
         ("SkyUI", N + "12604", "", TESTED, "Needed for the settings menu"),
         ("moreHUD SE", N + "12688", "5.4.9", TESTED, ""),
         ("QuickLoot IE", N + "120075", "4.1.3", TESTED, ""),
+        ("Skyrim Souls RE", N + "27859", "3.2.0", BUILTIN, "Opening a menu ends VATS"),
         ("TrueHUD", N + "62775", "1.1.10", EXPECTED, "Its bars may show behind the boxes"),
     ]),
     ("Limb damage", [
         ("Dismembering Framework", N + "126203", "1.2.3", TESTED, "Needed for cutting"),
-        ("Precision Locational Damage", N + "111351", "", NO, "No Skyrim 1.7.104 version found"),
+        ("Precision Locational Damage", N + "111351", "3.2.1", BUILTIN, "Our limb damage switches off"),
+        ("Archery Locational Damage", N + "63863", "2.1.7", BUILTIN, "Our limb damage switches off"),
+        ("Locational Damage", N + "46932", "1.0.0", NO, "Made for old Skyrim versions"),
     ]),
 ]
 CONTROLS = [
@@ -160,10 +166,10 @@ TECH = [
     ("Animations", "none are added or replaced, strikes use whatever attack animations you have installed, kill animations are the game's own"),
     ("Hits", "the game itself makes each hit, SkyVATS takes it at one place in the hit code and adds the limb, limb damage and criticals"),
     ("Kill animations", "SkyVATS knows 141 of the game's paired animations and starts a fitting one when a melee strike will kill"),
-    ("Camera", "SkyVATS moves the third person camera only while strikes play, mods that move the same camera at that moment clash"),
+    ("Camera", "SkyVATS moves the third person camera only while strikes play, SmoothCam is asked to stand aside, other mods that move the same camera at that moment clash"),
     ("Time", "it sets the game's global speed while VATS is open and gives it back after, if another mod changes the speed meanwhile SkyVATS lets go"),
     ("Buttons", "while VATS is open the buttons go to VATS, so hotkeys of other mods wait until you leave"),
-    ("Checks at start", "the log lists the combat mods that were found, and settings that would double up are switched off"),
+    ("Checks at start", "the log lists the combat mods that were found, and settings that would double up or clash are switched off"),
 ]
 WHY = [
     ("Why these work", GREEN, [
@@ -176,28 +182,34 @@ WHY = [
         ("Wildcat", "it has no code of its own and changes none of the kill animations SkyVATS uses, but it charges stamina for attacks, and that can come on top of the VATS cost"),
         ("Blade and Blunt", "its code is made for the 1.7 address files, it changes only the general conditions for kill animations, which SkyVATS does not use, and its stamina costs can come on top, it also needs Actor Value Generator"),
         ("TK Dodge AE", "its code is made for the 1.7 address files, and a dodge and a VATS strike never run at the same time"),
-        ("Attack - MCO|DXP", "its attacks send the same start, hit and stop events that SkyVATS waits for, it needs Nemesis and Animation Motion Revolution, whose original file is older than 1.7.104, so look for an updated build"),
+        ("Attack - MCO|DXP", "its attacks send the same start, hit and stop events that SkyVATS waits for, it needs Nemesis and Animation Motion Revolution, whose original file is older than 1.7.104, an unofficial 1.7.104 update exists"),
+        ("SmoothCam", "SkyVATS uses its public interface to borrow the camera while strikes play and gives it back after"),
+        ("Improved Camera SE", "it turns every switch to third person into its own first person view, so SkyVATS leaves its strike camera off when it finds this mod, use the unofficial 1.7.104 update because the original file is from 2024"),
+        ("Precision Locational Damage", "it multiplies melee damage by body part, so SkyVATS switches off its own limb damage when it finds this mod, its effects follow the place the blade touched and not always the limb you picked"),
+        ("Archery Locational Damage", "it does the same for arrows, and SkyVATS switches off its own limb damage here too, for melee as well"),
+        ("Skyrim Souls RE", "it keeps the game running in menus, VATS cannot open on top of a menu and ends when one opens"),
+        ("Chocolate Poise - Reforged", "it builds up staggers from hits and leaves the kill animations alone, but being staggered can break off your own strike"),
         ("Open Animation Replacer", "it swaps animation files, the events stay the same"),
         ("Paired Animation Improvements", "it repairs events inside paired animations and does not start or stop any"),
         ("Animation Queue Fix", "it only changes how animation files are loaded"),
         ("Ordinator", "it has no code of its own, perks count because the game calculates the damage, and none of the kill animations are touched"),
-        ("Adamant", "it has no code of its own and only changes perks and skill damage, it needs Scrambled Bugs, powerofthree's Tweaks, Spell Perk Item Distributor and Keyword Item Distributor"),
+        ("Adamant", "it has no code of its own and only changes perks and skill damage, it needs powerofthree's Tweaks, Spell Perk Item Distributor and Keyword Item Distributor, which have files for 1.7, and Scrambled Bugs, whose checked file is from March 2023 and may not load on 1.7.104"),
         ("Mysticism and Apocalypse", "spells are recognized by how they are cast and not by name, so every spell that flies or sprays at an enemy works"),
         ("SkyUI, moreHUD SE and QuickLoot IE", "they are screen mods, and VATS draws its own boxes"),
     ]),
     ("Why these do not work", RED, [
         ("Valhalla Combat", "the checked file 1.3.3 was built in December 2022, long before Skyrim 1.7, and it starts its own executions and stamina rules on the same hits"),
         ("Kaputt", "the checked file 1.3.1 was built before the 1.7 address files, and it takes over the killing blow and switches off the game's own kill animations, which SkyVATS needs"),
-        ("SmoothCam", "no file for 1.7.104 was found, and it moves the third person camera every frame, the same camera SkyVATS moves during strikes"),
-        ("Improved Camera SE", "its public source code stops itself on anything newer than Skyrim 1.6, its files on Nexus were not checked"),
-        ("Precision Locational Damage", "no version for 1.7.104 was found, and it multiplies damage by body part before SkyVATS does the same, so limbs would count twice, its files on Nexus were not checked"),
+        ("POISE", "the checked file 1.0.2 was built in August 2022 and does not carry the version information newer Skyrim versions ask for, its separate NG version was not checked"),
+        ("SCAR", "the checked file 1.06b was built in October 2022, before the 1.7 address files, newer unofficial builds were not checked"),
+        ("Locational Damage", "the checked file 1.0.0 was built in March 2021 and does not carry the version information newer Skyrim versions ask for"),
     ]),
 ]
 AVOID = [
     "Another mod that slows time on its own during combat, both would set the same game speed",
     "Another mod that changes damage by body part, use one or the other",
     "Another mod that plays its own executions or finishers on the killing blow",
-    "A camera mod that takes over the third person camera during attacks",
+    "Any other camera mod that takes over the third person camera during attacks",
 ]
 
 # Every other mod that is mentioned in a text becomes a link.

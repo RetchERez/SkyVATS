@@ -4,6 +4,7 @@
 
 #include <Psapi.h>
 
+#include "SmoothCamAPI.h"
 #include "TrueDirectionalMovementAPI.h"
 
 #undef PlaySound
@@ -14,6 +15,10 @@ namespace VATS::Others
 	{
 		TDM_API::IVTDM1* movement = nullptr;
 		TDM_API::IVTDM5* targetLock = nullptr;  // only newer versions can let go of the target too
+		SmoothCamAPI::IVSmoothCam1* smoothCam = nullptr;
+		bool             haveCamera = false;  // SmoothCam gave it to us
+		bool             cameraRefused = false;
+		bool             ownView = false;
 		bool             limbDamage = false;
 		bool             asked = false;
 		bool             freeMovement = false;  // what we were given, and must give back
@@ -47,6 +52,17 @@ namespace VATS::Others
 			return out;
 		}
 
+		void OnSmoothCam(SKSE::MessagingInterface::Message* a_message)
+		{
+			if (!a_message || a_message->type != 0 || a_message->dataLen != sizeof(SmoothCamAPI::PluginResponse) || !a_message->data) {
+				return;
+			}
+			const auto* answer = static_cast<const SmoothCamAPI::PluginResponse*>(a_message->data);
+			if (answer->type == 1 && answer->data) {
+				smoothCam = static_cast<SmoothCamAPI::IVSmoothCam1*>(static_cast<const SmoothCamAPI::InterfaceContainer*>(answer->data)->instance);
+			}
+		}
+
 		bool Given(TDM_API::APIResult a_result)
 		{
 			return a_result == TDM_API::APIResult::OK || a_result == TDM_API::APIResult::AlreadyGiven;
@@ -64,6 +80,10 @@ namespace VATS::Others
 			std::pair{ "animationqueuefix.dll", "Animation Queue Fix" },
 			std::pair{ "smoothcam.dll", "SmoothCam" },
 			std::pair{ "improvedcamerase.dll", "Improved Camera" },
+			std::pair{ "skyrimsoulsre.dll", "Skyrim Souls RE" },
+			std::pair{ "chocolatepoisereforged.dll", "Chocolate Poise" },
+			std::pair{ "loki_poise.dll", "POISE" },
+			std::pair{ "scar.dll", "SCAR" },
 			std::pair{ "valhallacombat.dll", "Valhalla Combat" },
 			std::pair{ "kaputt.dll", "Kaputt" },
 		};
@@ -90,9 +110,48 @@ namespace VATS::Others
 			movement = targetLock ? targetLock : static_cast<TDM_API::IVTDM1*>(TDM_API::RequestPluginAPI(TDM_API::InterfaceVersion::V1));
 			SKSE::log::info("True Directional Movement: {}", targetLock ? "connected" : movement ? "connected, but too old to let go of a locked target" : "does not answer");
 		}
+		if (const auto* messages = SKSE::GetMessagingInterface(); messages && plugins.contains("smoothcam.dll")) {
+			// SmoothCam answers while we ask, so the interface is there right after.
+			SmoothCamAPI::InterfaceRequest request;
+			SmoothCamAPI::PluginCommand    command;
+			command.request = &request;
+			if (messages->RegisterListener(SmoothCamAPI::kPluginName, OnSmoothCam)) {
+				messages->Dispatch(0, &command, sizeof(command), SmoothCamAPI::kPluginName);
+			}
+			SKSE::log::info("SmoothCam: {}", smoothCam ? "connected" : "does not answer");
+		}
+		// It turns every switch to third person into its own first person view, and cannot be asked to stop.
+		ownView = plugins.contains("improvedcamerase.dll");
 	}
 
 	bool LimbDamageMod() { return limbDamage; }
+
+	bool KeepOwnView() { return ownView; }
+
+	void TakeCamera(bool a_please)
+	{
+		if (!smoothCam || (!a_please && !haveCamera)) {
+			cameraRefused = cameraRefused && a_please;
+			return;
+		}
+		const auto me = SKSE::GetPluginHandle();
+		if (!a_please) {
+			smoothCam->ReleaseCameraControl(me);
+			haveCamera = cameraRefused = false;
+			SKSE::log::info("SmoothCam has the camera again");
+			return;
+		}
+		if (haveCamera) {
+			return;
+		}
+		const auto answer = smoothCam->RequestCameraControl(me);
+		haveCamera = answer == SmoothCamAPI::APIResult::OK || answer == SmoothCamAPI::APIResult::AlreadyGiven;
+		if (haveCamera) {
+			SKSE::log::info("SmoothCam lets go of the camera");
+		} else if (!std::exchange(cameraRefused, true)) {
+			SKSE::log::info("SmoothCam keeps the camera, answer {}", static_cast<int>(answer));
+		}
+	}
 
 	void LetGo(bool a_please)
 	{

@@ -159,6 +159,16 @@ namespace
 		}
 	};
 
+	// Mods can keep the game running in these, and VATS would hold on to the buttons they need.
+	bool NormallyPauses(const RE::BSFixedString& a_menu)
+	{
+		constexpr std::array<std::string_view, 16> kMenus{ RE::InventoryMenu::MENU_NAME, RE::MagicMenu::MENU_NAME, RE::ContainerMenu::MENU_NAME,
+			RE::BarterMenu::MENU_NAME, RE::GiftMenu::MENU_NAME, RE::BookMenu::MENU_NAME, RE::MessageBoxMenu::MENU_NAME, RE::LevelUpMenu::MENU_NAME,
+			RE::FavoritesMenu::MENU_NAME, RE::LockpickingMenu::MENU_NAME, RE::MapMenu::MENU_NAME, RE::JournalMenu::MENU_NAME,
+			RE::TweenMenu::MENU_NAME, RE::StatsMenu::MENU_NAME, RE::SleepWaitMenu::MENU_NAME, RE::TrainingMenu::MENU_NAME };
+		return std::ranges::contains(kMenus, std::string_view(a_menu.c_str()));
+	}
+
 	// The settings menu is part of the pause menu, so read the settings again when that closes.
 	class MenuSink : public RE::BSTEventSink<RE::MenuOpenCloseEvent>
 	{
@@ -176,7 +186,7 @@ namespace
 			}
 			auto*      ui = RE::UI::GetSingleton();
 			const auto menu = a_event->opening && ui ? ui->GetMenu(a_event->menuName) : nullptr;
-			if ((menu && menu->PausesGame()) || (a_event->opening && a_event->menuName == RE::DialogueMenu::MENU_NAME) ||
+			if ((menu && (menu->PausesGame() || NormallyPauses(a_event->menuName))) || (a_event->opening && a_event->menuName == RE::DialogueMenu::MENU_NAME) ||
 				(!a_event->opening && a_event->menuName == RE::HUDMenu::MENU_NAME)) {
 				VATS::Session::Interrupt("a menu opened");
 			}

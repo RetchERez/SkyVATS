@@ -348,3 +348,12 @@ All 115 learnable spells (game, DLC, installed Creation Club) were checked with 
 - Spriggan refused again: it does not cast (0), its attack state stays 1 whatever we send. Decided: no kill animations for spriggans, an ordinary strike at once. The wait after a refusal is 0.4 s now. 141 animations.
 - One test is marked, "Ordinary kill, spriggan"; not needed before the owner plays. Installed as pkg41, this last build has not run in the game.
 - Next: owner plays normally and judges the look, then page GIF and about 8 screenshots, then offer other mods one at a time.
+
+## Seventeen more downloads checked (2026-12-27), pkg42
+
+- New: `src/SmoothCamAPI.h` (V1 part of the public interface). `Others::TakeCamera` asks SmoothCam for the camera while strikes play with the cinematic camera, and returns it after. SmoothCam 1.8.1 has a 1.7.99+ file.
+- Improved Camera hooks ForceThirdPerson and turns it into a fake first person view, no interface to stop it: `Others::KeepOwnView` sets camera to 0 when improvedcamerase.dll is loaded.
+- "locational" in a plugin name already switched our limb damage off: covers Precision Locational Damage 3.2.1 and Archery Locational Damage 2.1.7.
+- Menus that normally pause now end VATS even when Skyrim Souls keeps the game running (`NormallyPauses` in main.cpp).
+- Too old files: POISE 1.0.2 (2022), SCAR 1.06b (2022), Locational Damage 1.0.0 (2021), Scrambled Bugs (2023). Not checked: POISE NG, unofficial SCAR 2.0 patch.
+- None of this has run in the game. pkg42 passed core tests and the load test, installed. None of the 17 mods is installed.
