@@ -556,7 +556,7 @@ namespace VATS::Game
 		if (!node) {
 			return -1.0f;
 		}
-		const float length = hand ? 15.0f : std::clamp(static_cast<float>(weapon->boundData.boundMax.y), 25.0f, 130.0f);
+		const float length = a_held.weapon == Core::Weapon::kClaws ? 30.0f : hand ? 15.0f : std::clamp(static_cast<float>(weapon->boundData.boundMax.y), 25.0f, 130.0f);
 		Blade       now{ node->world.translate, node->world.translate + node->world.rotate * RE::NiPoint3{ 0.0f, length, 0.0f } * node->world.scale, true };
 		if (!a_last.known) {
 			a_last = now;

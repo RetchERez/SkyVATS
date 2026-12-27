@@ -384,3 +384,13 @@ All 115 learnable spells (game, DLC, installed Creation Club) were checked with 
   Failed: kneeling beheading with a battleaxe (stood 160 away, the blade came within 52: now steps up to 95 for anyone kneeling); sneak greatsword (the bandit had noticed the player, 109: test puts it farther away and repeats); mace with the 75% perk (blocked four times: the test cripples its left arm).
   Passed but not good: Vampire Lord claws counted at 58 and 75 units (reach for claws now 0.55 instead of 0.8, and the test takes the worst strike of a round, not the last).
   8 tests are marked for the repeat. NOT yet run.
+- Repeat of 8 tests (2026-12-27 14:07): 5 passed (mace with the 75% perk 10.8 of 10.8, fists, all three kneeling ones, blade 1 to 10 from the bone). Sneak greatsword: noticed (109) four times. Claws: counted at 50 to 74 units, mostly blocked with a shield; only one paw was measured.
+  Now both paws are measured (claws 30 long), the claw tests cripple the left arm so that nothing is blocked, and the sneak test waits until the bandit no longer notices the player. 3 tests are marked. NOT yet run.
+
+## Installer (2026-12-27)
+
+- Owner: "make the FOMOD the best FOMOD ever for this". `tools/fomod.py` makes it, `tools/package.py` puts it in the release zip (Core, Settings, fomod); pictures in `installer/images`, real screenshots except the two color samples. The test zip has no installer.
+- Full (our defaults) or Lite (no extra head damage, armor per limb, blunt rule, limb damage outside VATS, Finisher Moment). Lite is the advice when a known combat overhaul is active; Finisher Moment off when VioLens is. Then time, cutting, color. Two extra pages only show when needed mods are missing.
+- Mod managers only see .esp/.esm (MO2: use_any_file is off by default). DLL-only limb damage mods are handled at game start by `Others`.
+- 72 complete settings files, because MCM Helper takes its defaults from settings.ini too. `fomod.check` reads the finished installer and tries 360 ways through it; also valid against ModConfig5.0.xsd. NOT yet tried in Mod Organizer or Vortex.
+- Still to do in the Nexus text: installation, Lite, the blunt rule, unhurt limbs, red bars.

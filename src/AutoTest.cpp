@@ -91,7 +91,7 @@ namespace VATS::AutoTest
 			{ "Warhammer against armor", kChief, 0x00013981, 6, 1, Limb::kTorso, Kind::kPierce, false, false },
 			{ "Mace against armor", kChief, 0x00013982, 6, 1, Limb::kTorso, Kind::kPierce, false, false },
 			{ "Mace, perk that ignores 25%", kChief, 0x00013982, 6, 1, Limb::kTorso, Kind::kPierce, false, false, false, Pose::kFacing, "", 0x0005F592 },
-			{ "Mace, perk that ignores 75%", kChief, 0x00013982, 6, 1, Limb::kTorso, Kind::kPierce, false, true, false, Pose::kFacing, "", 0x000C1E93 },
+			{ "Mace, perk that ignores 75%", kChief, 0x00013982, 6, 1, Limb::kTorso, Kind::kPierce, false, false, false, Pose::kFacing, "", 0x000C1E93 },
 			{ "Wolf", 0x00023ABE, kSword, 6, 2, Limb::kHead, Kind::kFight, false, false },
 			{ "Skeever", 0x00023AB7, kSword },
 			{ "Mudcrab", 0x000E4010, kSword, 5, 2, Limb::kRightArm },
@@ -141,7 +141,7 @@ namespace VATS::AutoTest
 			{ "Lightning Storm", kChief, 0x0007E8E5, 6, 1, Limb::kTorso, Kind::kFight, false },
 			{ "Vampire's Bane", 0x0005593B, 0x020038B6, 6, 2, Limb::kHead, Kind::kFight, false },
 			{ "Left-hand sword", kChief, kSword, 6, 2, Limb::kRightArm, Kind::kFight, false, false, true },
-			{ "Fists", kChief, 0, 6, 3, Limb::kHead, Kind::kFight, false, true },
+			{ "Fists", kChief, 0, 6, 3, Limb::kHead, Kind::kFight, false, false },
 			{ "Left-hand Firebolt", kChief, 0x00012FD0, 6, 2, Limb::kHead, Kind::kFight, false, false, true },
 			{ "Staff of Firebolts", kChief, 0x0004C6CA, 6, 2, Limb::kHead, Kind::kFight, false },
 			{ "Staff of Flames", kChief, 0x0004DEE0, 6, 2, Limb::kLeftArm, Kind::kFight, false },
@@ -174,9 +174,9 @@ namespace VATS::AutoTest
 			{ "Kneeling, dagger", kChief, 0x0001397E, 6, 1, Limb::kTorso, Kind::kKneel, false, false },
 			{ "Kneeling, war axe", kChief, 0x00013790, 6, 1, Limb::kTorso, Kind::kKneel, false, false },
 			{ "Kneeling, mace", kChief, 0x00013982, 6, 1, Limb::kTorso, Kind::kKneel, false, false },
-			{ "Kneeling, greatsword", kChief, 0x0001359D, 6, 1, Limb::kTorso, Kind::kKneel, false, true },
+			{ "Kneeling, greatsword", kChief, 0x0001359D, 6, 1, Limb::kTorso, Kind::kKneel, false, false },
 			{ "Kneeling, battleaxe", kChief, 0x00013980, 6, 1, Limb::kTorso, Kind::kKneel, false, false },
-			{ "Kneeling, warhammer", kChief, 0x00013981, 6, 1, Limb::kTorso, Kind::kKneel, false, true },
+			{ "Kneeling, warhammer", kChief, 0x00013981, 6, 1, Limb::kTorso, Kind::kKneel, false, false },
 			{ "Kneeling, fists", kChief, 0, 6, 1, Limb::kTorso, Kind::kKneel, false, false },
 			{ "Kneeling, two weapons", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKneel, false, false, true },
 			{ "Kneeling, beheading, sword", kChief, 0x00012EB7, 6, 1, Limb::kHead, Kind::kKneel, false, false },
@@ -190,7 +190,7 @@ namespace VATS::AutoTest
 			{ "Standing, head, fists", kChief, 0, 6, 1, Limb::kHead, Kind::kKillMove, false, false },
 			{ "Kneeling, head, dagger", kChief, 0x0001397E, 6, 1, Limb::kHead, Kind::kKneel, false, false },
 			{ "Kneeling, beheading, war axe", kChief, 0x00013790, 6, 1, Limb::kHead, Kind::kKneel, false, false },
-			{ "Kneeling, beheading, battleaxe", kChief, 0x00013980, 6, 1, Limb::kHead, Kind::kKneel, false, true },
+			{ "Kneeling, beheading, battleaxe", kChief, 0x00013980, 6, 1, Limb::kHead, Kind::kKneel, false, false },
 			{ "Kneeling, head, mace", kChief, 0x00013982, 6, 1, Limb::kHead, Kind::kKneel, false, false },
 			{ "Kneeling, head, warhammer", kChief, 0x00013981, 6, 1, Limb::kHead, Kind::kKneel, false, false },
 			{ "Kneeling, head, fists", kChief, 0, 6, 1, Limb::kHead, Kind::kKneel, false, false },
@@ -1012,6 +1012,18 @@ namespace VATS::AutoTest
 					player->DrawWeaponMagicHands(true);
 				}
 				if (actor && actor->Is3DLoaded() && placeAt == 0.0f && time > (Beast() ? 5.0f : Now().weapon == 0 ? 2.4f : 1.6f) && player->AsActorState()->IsWeaponDrawn()) {
+					if (Now().pose == Pose::kSneak && time < 12.0f) {
+						// Wait until it has lost sight of the player.
+						const auto seen = actor->RequestDetectionLevel(player);
+						if (seen > 0) {
+							if (since > 1.0f) {
+								since = 0.0f;
+								SKSE::log::info("TEST   {}: waiting, it notices you {}, in combat {} / {}", Now().name, seen, actor->IsInCombat(), player->IsInCombat());
+								RE::ProcessLists::GetSingleton()->StopCombatAndAlarmOnActor(actor.get(), false);
+							}
+							return;
+						}
+					}
 					CheckEnemy(actor.get());
 					Session::Rig(Now().kind != Kind::kMiss);
 					Session::RigKill(KillTest() || Now().kind == Kind::kNoKill || Now().kind == Kind::kImmortal);
@@ -1032,8 +1044,8 @@ namespace VATS::AutoTest
 						actor->AsActorValueOwner()->DamageActorValue(RE::ActorValue::kHealth, 1.0f);
 						LimbStore::SetLeft(actor.get(), Now().first, 0.9f);
 					}
-					if (Now().kind == Kind::kPierce) {
-						// With a crippled left arm it cannot block, so that its armor can be measured. It fights on.
+					if (Now().kind == Kind::kPierce || (Beast() && Now().kind == Kind::kFight)) {
+						// With a crippled left arm it cannot block, so that its armor or the reach of claws can be measured. It fights on.
 						actor->AsActorValueOwner()->DamageActorValue(RE::ActorValue::kHealth, 0.3f * Game::Health(actor.get()));
 						LimbStore::SetLeft(actor.get(), Limb::kLeftArm, 0.0f);
 					}

@@ -2,6 +2,8 @@
 The release zip has the test tool off and no debug file; the test zip is what the owner plays."""
 import json, pathlib, re, subprocess, zipfile
 
+import fomod
+
 root = pathlib.Path(__file__).resolve().parent.parent
 built = root / "build/windows/x64/releasedbg"
 out = root / "build/release"
@@ -49,12 +51,15 @@ player = re.sub(r"^(bTestTools|iKeySelfTest) = .*\n", "", ini, flags=re.M).repla
 clean = json.dumps(menus, ensure_ascii=False, indent=2) + "\n"
 assert not any(word in clean + player for word in (*tools, "[Test]", "Testing"))
 assert set(re.findall(r'"id": "(\w+):', clean)) == set(re.findall(r"^(\w+)\s*=", player, re.M)), "menu and settings differ"
-write(f"SkyVATS-{version}.zip", files | {menu + "settings.ini": player.encode("utf-8"), menu + "config.json": clean.encode("utf-8")})
+game = files | {menu + "settings.ini": player.encode("utf-8"), menu + "config.json": clean.encode("utf-8")}
+content = fomod.build(game, version, root / "installer/images")
+fomod.check(content, game)
+write(f"SkyVATS-{version}.zip", content)
 
 # GPL-3.0: whoever gets the mod must be able to get its source too.
 source = {}
 for name in subprocess.run(["git", "ls-files"], cwd=root, capture_output=True, text=True, check=True).stdout.splitlines():
-    if name.split("/")[0] in ("src", "tests", "tools", "dist") or name in ("LICENSE", "EXCEPTIONS", "README.md", "xmake.lua", ".gitmodules"):
+    if name.split("/")[0] in ("src", "tests", "tools", "dist", "installer") or name in ("LICENSE", "EXCEPTIONS", "README.md", "xmake.lua", ".gitmodules"):
         source[f"SkyVATS-{version}-source/{name}"] = (root / name).read_bytes()
 private = [n for n, d in source.items() if re.search(rb"(?i)c:[\\/]+users[\\/]+\w|@[g]mail", d)]
 assert not private, private

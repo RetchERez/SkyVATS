@@ -96,6 +96,7 @@ namespace VATS::Session
 			bool            struck{ false };     // the blow landed
 			bool            heavy{ false };      // it killed, cut or crippled, or was a critical
 			float           staggered{ 0.0f };  // seconds spent off balance
+			Game::Blade     otherPaw;            // the same for a beast's other hand
 			Game::Blade     blade;               // where it was in the last picture
 			float           nearest{ 1e9f };     // the closest it came to the enemy's body in this swing
 			float           touchedAt{ -1.0f };  // when it did
@@ -1501,7 +1502,13 @@ namespace VATS::Session
 		// Follows the blade through the swing: did it reach the enemy?
 		void FollowBlade(RE::Actor* a_target)
 		{
-			const float away = Game::BladeDistance(strike.held, leftHand, a_target, strike.blade);
+			float away = Game::BladeDistance(strike.held, leftHand, a_target, strike.blade);
+			if (strike.held.weapon == Core::Weapon::kClaws) {
+				// The game picks the paw, whichever hand was asked for.
+				if (const float other = Game::BladeDistance(strike.held, !leftHand, a_target, strike.otherPaw); other >= 0.0f) {
+					away = away < 0.0f ? other : std::min(away, other);
+				}
+			}
 			if (away < 0.0f) {
 				return;
 			}

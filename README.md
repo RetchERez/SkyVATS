@@ -95,7 +95,7 @@ Use a mod manager such as [Mod Organizer 2](https://www.nexusmods.com/skyrimspec
 2. Install [Address Library](https://www.nexusmods.com/skyrimspecialedition/mods/32444)
 3. Install [Dismembering Framework](https://www.nexusmods.com/skyrimspecialedition/mods/126203), then its [Official Humanoid Asset Pack](https://www.nexusmods.com/skyrimspecialedition/mods/126327)
 4. Install [SkyUI](https://www.nexusmods.com/skyrimspecialedition/mods/12604), then [MCM Helper](https://www.nexusmods.com/skyrimspecialedition/mods/53000)
-5. Install SkyVATS and turn on SkyVATS.esp
+5. Install SkyVATS, pick your options in the installer and turn on SkyVATS.esp
 6. Start the game through [SKSE](https://www.nexusmods.com/skyrimspecialedition/mods/30379), load a save and draw your weapon
 7. Look at an enemy and press V, or hold D-pad down
 
@@ -107,7 +107,25 @@ DF - Official Humanoid Pack.esp
 SkyVATS.esp
 ```
 
-There is no installer with options, because there is only one version. SkyVATS checks which combat mods are running each time the game starts.
+The installer looks at the mods you have turned on and picks the best options for you, so you can just press Next.
+
+| Page | Options |
+| --- | --- |
+| **Edition** | Full, or Lite when Wildcat, Smilodon, Blade and Blunt, Vigor, Ultimate Combat, Deadly Combat or Requiem is turned on |
+| **Normal Fights** | Finisher Moment, or off when VioLens is turned on |
+| **Time** | Slow Motion or Full Stop |
+| **Cutting** | Every Blade and Arrow, Realistic or No Cutting |
+| **Color** | Silver, Fallout 4 Green, Amber or Ice Blue |
+
+Lite keeps VATS but leaves damage to your other mods. These are off in Lite:
+
+- Extra damage to the head
+- Armor for each limb
+- Blunt weapons ignoring armor
+- Limb damage outside VATS
+- The Finisher Moment
+
+An installer can only see mods that have an .esp or .esm file. Limb damage mods without one are found by SkyVATS each time the game starts. Everything can be changed later in the SkyVATS menu, and a setting you changed there stays when you install again.
 
 ## Controls
 
