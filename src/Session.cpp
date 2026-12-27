@@ -404,7 +404,8 @@ namespace VATS::Session
 				Say("Draw your weapon first");
 				return;
 			}
-			if (weapon == Core::Weapon::kNone) {
+			// A rune in one hand and nothing in the other: the player means the rune, not a punch.
+			if (weapon == Core::Weapon::kNone || (weapon == Core::Weapon::kFist && left.ground)) {
 				Say(right.ground || left.ground ? "Spells for the ground, for yourself or for friends are cast as usual, without VATS" : "VATS needs a weapon, or a spell you can aim at an enemy");
 				return;
 			}
