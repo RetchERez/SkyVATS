@@ -558,6 +558,9 @@ namespace VATS::Game
 		}
 		const float length = a_held.weapon == Core::Weapon::kClaws ? 30.0f : hand ? 15.0f : std::clamp(static_cast<float>(weapon->boundData.boundMax.y), 25.0f, 130.0f);
 		Blade       now{ node->world.translate, node->world.translate + node->world.rotate * RE::NiPoint3{ 0.0f, length, 0.0f } * node->world.scale, true };
+		if (const auto* finger = a_held.weapon == Core::Weapon::kClaws ? body->GetObjectByName(a_left ? "NPC L Finger22 [LF22]" : "NPC R Finger22 [RF22]") : nullptr) {
+			now.tip = finger->world.translate;  // where the claws really are
+		}
 		if (!a_last.known) {
 			a_last = now;
 		}

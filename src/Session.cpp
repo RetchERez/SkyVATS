@@ -99,6 +99,7 @@ namespace VATS::Session
 			Game::Blade     otherPaw;            // the same for a beast's other hand
 			Game::Blade     blade;               // where it was in the last picture
 			float           nearest{ 1e9f };     // the closest it came to the enemy's body in this swing
+			float           countedAt{ -1.0f };  // when the game counted a blow with claws, which it does before the paw arrives
 			float           touchedAt{ -1.0f };  // when it did
 			bool            given{ false };      // we counted the blow because the game did not
 		};
@@ -1715,6 +1716,18 @@ namespace VATS::Session
 
 			const auto target = strike.target.get();
 			if (strike.phase == Phase::kAfter) {
+				if (strike.countedAt >= 0.0f && target) {
+					const float before = strike.nearest;
+					FollowBlade(target.get());
+					const float since = strike.game - strike.countedAt;
+					if (strike.nearest < before) {
+						SKSE::log::info("the paw is {:.0f} from the nearest bone, {:.2f} s after the game counted it", strike.nearest, since);
+					}
+					if (since > 0.3f) {
+						strike.countedAt = -1.0f;
+						bladeAway = std::max(bladeAway, strike.nearest);
+					}
+				}
 				const bool ready = player->AsActorState()->GetAttackState() == RE::ATTACK_STATE_ENUM::kNone;
 				if ((strike.time >= LookTime() && ready) || strike.game > 2.5f) {
 					NextStrike();
@@ -2319,7 +2332,11 @@ namespace VATS::Session
 		blocked |= a_hit.flags.any(RE::HitData::Flag::kBlocked);
 		if (!Core::Info(strike.weapon).ranged) {
 			FollowBlade(a_target);
-			bladeAway = std::max(bladeAway, strike.nearest < 1e9f ? strike.nearest : -1.0f);
+			if (strike.weapon == Core::Weapon::kClaws) {
+				strike.countedAt = strike.game;
+			} else {
+				bladeAway = std::max(bladeAway, strike.nearest < 1e9f ? strike.nearest : -1.0f);
+			}
 			SKSE::log::info("the game counts a hit; the blade is {:.0f} from the nearest bone{}", strike.nearest, a_hit.flags.any(RE::HitData::Flag::kBlocked) ? ", blocked" : "");
 		}
 		const float before = a_hit.totalDamage;

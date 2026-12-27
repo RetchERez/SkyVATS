@@ -255,7 +255,7 @@ namespace VATS::AutoTest
 			{ "Sneak ordinary kill, crossbow", kChief, 0x02000801, 6, 1, Limb::kTorso, Kind::kNoKill, false, false, false, Pose::kSneak },
 			{ "Sneak ordinary kill, Firebolt", kChief, 0x00012FD0, 6, 1, Limb::kTorso, Kind::kNoKill, false, false, false, Pose::kSneak },
 			{ "Sneak attack damage, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kSneakHit, false, false, false, Pose::kSneak },
-			{ "Sneak attack damage, greatsword", kChief, 0x0001359D, 6, 1, Limb::kTorso, Kind::kSneakHit, false, true, false, Pose::kSneak },
+			{ "Sneak attack damage, greatsword", kChief, 0x0001359D, 6, 1, Limb::kTorso, Kind::kSneakHit, false, false, false, Pose::kSneak },
 			{ "Sneak attack damage, bow", kChief, 0x00013985, 6, 1, Limb::kTorso, Kind::kSneakHit, false, false, false, Pose::kSneak },
 			{ "Sneak attack damage, crossbow", kChief, 0x02000801, 6, 1, Limb::kTorso, Kind::kSneakHit, false, false, false, Pose::kSneak },
 			{ "Left hand only", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kDies, false, false, true, Pose::kLeftOnly },
@@ -567,7 +567,7 @@ namespace VATS::AutoTest
 			}
 			// The head of a dragon is 400 in front of its middle.
 			const bool dragon = Now().enemy == kDragon;
-			const float away = Spray() ? 400.0f : Bow() ? (dragon ? 1100.0f : 700.0f) : dragon ? 520.0f : Now().pose == Pose::kSneak ? 420.0f : 260.0f;
+			const float away = Spray() ? 400.0f : Bow() ? (dragon ? 1100.0f : 700.0f) : dragon ? 520.0f : Now().pose == Pose::kSneak ? 320.0f : 260.0f;
 			actor->SetPosition(InFront(away), true);
 			actor->SetHeading(player->data.angle.z + (Unaware() ? 0.0f : 3.1415927f));
 			placeAt = away;
