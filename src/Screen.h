@@ -39,6 +39,7 @@ namespace VATS::Screen
 		bool                     kills{ false };
 		float                    critical{ 0.0f };
 		int                      armor{ -1 };       // the enemy's rating; below 0 is not shown
+		std::string              resists;           // to the spell in hand
 		int                      armorStops{ 0 };   // percent of your damage it takes away
 		bool                     limbArmor{ false };  // the limbs differ, so each shows its own
 		bool                     criticalArmed{ false };

@@ -435,6 +435,8 @@ namespace VATS::Screen
 			const float center = barTop + 3.5f;
 			DrawShield(middle + 164.0f, center - size * 0.5f, size, ink.base);
 			SetText(kArmor, Styled(std::format("{}", a_view.armor), ink.base, 14.0f), middle + 168.0f + size, center - 2.0f - 8.0f * scale, 270.0f * scale, 26.0f * scale);
+		} else if (!a_view.resists.empty()) {
+			SetText(kArmor, Styled(a_view.resists, ink.base, 14.0f), middle + 160.0f, barTop + 1.5f - 8.0f * scale, 270.0f * scale, 26.0f * scale);
 		} else {
 			SetText(kArmor, "", 0.0f, 0.0f, 10.0f, 10.0f);
 		}

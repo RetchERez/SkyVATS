@@ -2,6 +2,7 @@
 
 // Game-independent logic. Nothing in here touches Skyrim, so tests/ can run it anywhere.
 
+#include <format>
 #include <algorithm>
 #include <array>
 #include <charconv>
@@ -502,6 +503,19 @@ namespace VATS::Core
 			limb = natural + limb * scale;
 		}
 		return out;
+	}
+
+	// The share of a spell that gets through, with resistances in percent. Below 0 is a weakness.
+	inline float SpellShare(float a_element, float a_magic)
+	{
+		return (1.0f - std::min(a_element, 100.0f) / 100.0f) * (1.0f - std::min(a_magic, 100.0f) / 100.0f);
+	}
+
+	// Only said when there is something to say.
+	inline std::string ResistText(std::string_view a_what, float a_share)
+	{
+		const int percent = static_cast<int>(std::lround((1.0f - a_share) * 100.0f));
+		return percent >= 100 ? std::format("Immune to {}", a_what) : percent > 0 ? std::format("Resists {} {}%", a_what, percent) : percent < 0 ? std::format("Weak to {} {}%", a_what, -percent) : std::string{};
 	}
 
 	// What the screen shows: the value of the piece itself, as in the inventory. The shield belongs to the

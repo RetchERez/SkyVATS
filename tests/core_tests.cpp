@@ -237,6 +237,9 @@ static void Choosing()
 		CHECK(bare[0] == 0.0f && std::fabs(bare[Index(Limb::kTorso)] - 120.0f) < 0.1f);
 		const auto skin = LimbArmor(25.0f, 25.0f, {});
 		CHECK(skin[0] == 25.0f && skin[5] == 25.0f && LimbArmor(0.0f, 0.0f, { 15, 0, 0, 0, 0 })[0] == 0.0f);
+		CHECK(ResistText("Fire", SpellShare(50.0f, 0.0f)) == "Resists Fire 50%" && ResistText("Fire", SpellShare(-50.0f, 0.0f)) == "Weak to Fire 50%");
+		CHECK(ResistText("Frost", SpellShare(100.0f, 0.0f)) == "Immune to Frost" && ResistText("Frost", SpellShare(120.0f, 20.0f)) == "Immune to Frost");
+		CHECK(ResistText("Shock", SpellShare(50.0f, 50.0f)) == "Resists Shock 75%" && ResistText("Shock", SpellShare(0.0f, 0.0f)).empty());
 		const auto shown = ShownArmor(120.0f, 0.0f, { 0, 25, 7, 10, 20 });
 		CHECK(shown[Index(Limb::kHead)] == 0.0f && shown[Index(Limb::kTorso)] == 25.0f && shown[Index(Limb::kRightArm)] == 7.0f && shown[Index(Limb::kLeftArm)] == 27.0f && shown[Index(Limb::kLeftLeg)] == 10.0f);
 		CHECK(ShownArmor(60.0f, 40.0f, { 0, 25, 7, 10, 0 })[Index(Limb::kRightArm)] == 47.0f && ShownArmor(25.0f, 0.0f, {})[0] == 25.0f);

@@ -30,6 +30,7 @@ namespace VATS::Game
 	Core::Weapon         Kind(const RE::TESObjectWEAP* a_weapon);
 	std::optional<Core::Limb> StruckLimb(RE::Actor* a_actor, const RE::NiPoint3& a_point, float& a_distance);  // null when nothing is near
 	RE::TESObjectWEAP*   HeldWeaponForm(RE::Actor* a_actor, bool a_left = false);
+	std::string          ResistanceTo(RE::MagicItem* a_spell, RE::Actor* a_target);  // "Weak to Fire 50%", or nothing
 	float                SpellDamage(RE::MagicItem* a_spell, RE::Actor* a_target);  // after resistance and difficulty
 	void                 EndSpell(RE::MagicItem* a_spell, RE::Actor* a_target);     // stops what it still does, such as burning
 	bool                 IsSpray(const RE::MagicItem* a_spell);  // held down, such as Flames

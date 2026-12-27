@@ -185,15 +185,42 @@ namespace VATS::Game
 		return false;
 	}
 
+	// Fire, frost and shock meet their own resistance and then the one against all magic.
+	static float ShareOf(const RE::EffectSetting* a_base, RE::Actor* a_target)
+	{
+		using Value = RE::ActorValue;
+		const auto  by = a_base->data.resistVariable;
+		auto*       values = a_target->AsActorValueOwner();
+		const bool  element = by == Value::kResistFire || by == Value::kResistFrost || by == Value::kResistShock;
+		return Core::SpellShare(by == Value::kNone ? 0.0f : values->GetActorValue(by), element ? values->GetActorValue(Value::kResistMagic) : 0.0f);
+	}
+
+	std::string ResistanceTo(RE::MagicItem* a_spell, RE::Actor* a_target)
+	{
+		using Value = RE::ActorValue;
+		const RE::EffectSetting* main = nullptr;
+		float                    most = 0.0f;
+		for (const auto* effect : a_spell ? std::span(a_spell->effects.data(), a_spell->effects.size()) : std::span<RE::Effect*>{}) {
+			const auto* base = effect ? effect->baseEffect : nullptr;
+			if (Hurts(base) && Applies(effect, a_target) && std::fabs(effect->GetMagnitude()) > most) {
+				most = std::fabs(effect->GetMagnitude());
+				main = base;
+			}
+		}
+		if (!main) {
+			return {};
+		}
+		const auto by = main->data.resistVariable;
+		return Core::ResistText(by == Value::kResistFire ? "Fire" : by == Value::kResistFrost ? "Frost" : by == Value::kResistShock ? "Shock" : by == Value::kPoisonResist ? "Poison" : "Magic", ShareOf(main, a_target));
+	}
+
 	float SpellDamage(RE::MagicItem* a_spell, RE::Actor* a_target)
 	{
 		float damage = 0.0f;
 		for (const auto* effect : a_spell->effects) {
 			const auto* base = effect ? effect->baseEffect : nullptr;
 			if (Hurts(base) && Applies(effect, a_target)) {
-				const auto  by = base->data.resistVariable;
-				const float resisted = by == RE::ActorValue::kNone ? 0.0f : std::clamp(a_target->AsActorValueOwner()->GetActorValue(by), 0.0f, 100.0f);
-				damage += std::fabs(effect->GetMagnitude()) * (1.0f - resisted / 100.0f);
+				damage += std::fabs(effect->GetMagnitude()) * ShareOf(base, a_target);
 			}
 		}
 		return damage * PlayerDamageMult();
