@@ -370,3 +370,10 @@ All 115 learnable spells (game, DLC, installed Creation Club) were checked with 
 - 11 tests marked: arm cut, finisher, sword kill, battleaxe beheading, draugr, spriggan, wolf, sabre cat, dragon, and two new menu tests (`Kind::kMenu`: inventory and pause menu open during VATS, VATS must end and work again).
 - Test build installed in MO2, its DLL is the same file as in `release/SkyVATS_v1.0.0/SkyVATS-1.0.0.zip` (rebuilt, the older hash c173b306 is replaced). After a pass: install the player zip again.
 - Not covered: SmoothCam, Improved Camera, Skyrim Souls and the limb damage mods (not installed), and how it feels.
+
+## Two rule changes after the owner's film test (2026-12-27)
+
+- Owner's decision: a killing blow only takes off an arm or leg that was already hurt (heads always), also in the finisher moment. Menu switch `bKeepUnhurt`, on.
+- Owner's decision: maces and warhammers ignore 25% of the armor in VATS (`fBluntPierce`, slider, 0 = off). `BluntCorrection` measures what the game let through, so perks and mods that ignore armor work first and ours only on what is left.
+- 11 tests marked for F10 (`Kind::kStays`, `kGoes`, `kPierce`, two with Skyrim's Bone Breaker perks). NOT yet run in game.
+- After a pass: new `release/SkyVATS_v1.0.0/SkyVATS-1.0.0.zip` and source zip, update NEXUS_DESCRIPTION.bbcode (cut line, blunt line, settings lines), install the player zip. Then merge main into `showcase`, rebuild, film, cut the ~50 s trailer.

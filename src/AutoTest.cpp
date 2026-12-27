@@ -45,6 +45,9 @@ namespace VATS::AutoTest
 			kArmor,     // its helmet is taken off: the head must be the weak spot
 			kResist,    // the screen must name the resistance, and the spell must do the damage that follows from it
 			kMenu,      // a menu opens while choosing: VATS must end, and must work again afterwards
+			kStays,     // kills with a strike at an unhurt arm or leg, which must stay on
+			kGoes,      // the same with one that was hurt before: it must come off
+			kPierce,    // one strike against armor, which maces and warhammers partly ignore; "move" is a perk to have
 			kCuts       // the 20 cuts of SelfTest
 		};
 
@@ -76,10 +79,10 @@ namespace VATS::AutoTest
 
 		constexpr auto kAll = std::to_array<Test>({
 			{ "Enemy drops its weapon", kChief, kSword, 6, 0, Limb::kRightArm, Kind::kDrop },
-			{ "Critical takes an arm", 0x0003DE8A, kSword, 6, 1, Limb::kRightArm, Kind::kSever, false, false },
+			{ "Critical takes an arm", 0x0003DE8A, kSword, 6, 1, Limb::kRightArm, Kind::kSever, false, true },
 			{ "Critical takes a leg", 0x0003DE8A, kSword, 6, 1, Limb::kLeftLeg, Kind::kSever, false, false },
-			{ "Critical takes a head", 0x0003DE8A, kSword, 6, 1, Limb::kHead, Kind::kSever, false, true },
-			{ "Finisher moment", 0x0003DE8A, kSword, 6, 0, Limb::kLeftArm, Kind::kFinisher, false, false },
+			{ "Critical takes a head", 0x0003DE8A, kSword, 6, 1, Limb::kHead, Kind::kSever, false, false },
+			{ "Finisher moment", 0x0003DE8A, kSword, 6, 0, Limb::kLeftArm, Kind::kFinisher, false, true },
 			{ "Wolf", 0x00023ABE, kSword },
 			{ "Skeever", 0x00023AB7, kSword },
 			{ "Mudcrab", 0x000E4010, kSword, 5, 2, Limb::kRightArm },
@@ -157,7 +160,7 @@ namespace VATS::AutoTest
 			{ "Standing, fists", kChief, 0, 6, 1, Limb::kTorso, Kind::kKillMove, false, false },
 			{ "Standing, two weapons", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKillMove, false, false, true },
 			{ "Standing, beheading, sword", kChief, 0x00012EB7, 6, 1, Limb::kHead, Kind::kKillMove, false, true },
-			{ "Standing, beheading, greatsword", kChief, 0x0001359D, 6, 1, Limb::kHead, Kind::kKillMove, false, true },
+			{ "Standing, beheading, greatsword", kChief, 0x0001359D, 6, 1, Limb::kHead, Kind::kKillMove, false, false },
 			{ "Kneeling, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKneel, false, false },
 			{ "Kneeling, dagger", kChief, 0x0001397E, 6, 1, Limb::kTorso, Kind::kKneel, false, false },
 			{ "Kneeling, war axe", kChief, 0x00013790, 6, 1, Limb::kTorso, Kind::kKneel, false, false },
@@ -170,9 +173,9 @@ namespace VATS::AutoTest
 			{ "Kneeling, beheading, sword", kChief, 0x00012EB7, 6, 1, Limb::kHead, Kind::kKneel, false, false },
 			{ "Kneeling, beheading, greatsword", kChief, 0x0001359D, 6, 1, Limb::kHead, Kind::kKneel, false, false },
 			{ "Standing, head, dagger", kChief, 0x0001397E, 6, 1, Limb::kHead, Kind::kKillMove, false, false },
-			{ "Standing, beheading, war axe", kChief, 0x00013790, 6, 1, Limb::kHead, Kind::kKillMove, false, true },
+			{ "Standing, beheading, war axe", kChief, 0x00013790, 6, 1, Limb::kHead, Kind::kKillMove, false, false },
 			{ "Standing, beheading, battleaxe", kChief, 0x00013980, 6, 1, Limb::kHead, Kind::kKillMove, false, false },
-			{ "Standing, beheading, two weapons", kChief, 0x00012EB7, 6, 1, Limb::kHead, Kind::kKillMove, false, true, true },
+			{ "Standing, beheading, two weapons", kChief, 0x00012EB7, 6, 1, Limb::kHead, Kind::kKillMove, false, false, true },
 			{ "Standing, head, mace", kChief, 0x00013982, 6, 1, Limb::kHead, Kind::kKillMove, false, false },
 			{ "Standing, head, warhammer", kChief, 0x00013981, 6, 1, Limb::kHead, Kind::kKillMove, false, false },
 			{ "Standing, head, fists", kChief, 0, 6, 1, Limb::kHead, Kind::kKillMove, false, false },
@@ -202,7 +205,7 @@ namespace VATS::AutoTest
 			{ "Kill animation K, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing, "", 0x0005570B },
 			{ "Kill animation L, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing, "", 0x0005570C },
 			{ "Kill animation M, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing, "", 0x0005570D },
-			{ "Standing, beheading, battleaxe, right name", kChief, 0x00013980, 6, 1, Limb::kHead, Kind::kKillMove, false, true, false, Pose::kFacing, "", 0x000E519C },
+			{ "Standing, beheading, battleaxe, right name", kChief, 0x00013980, 6, 1, Limb::kHead, Kind::kKillMove, false, false, false, Pose::kFacing, "", 0x000E519C },
 			{ "Draugr, third animation", 0x0005593B, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing, "", 0x000BDA9F },
 			{ "Ordinary kill, spriggan", 0x00023AB9, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kNoKill, false, false, false, Pose::kFacing, "", 0x00000000 },
 			{ "Kill animation, wolf", 0x00023ABE, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
@@ -255,6 +258,14 @@ namespace VATS::AutoTest
 			{ "Pause menu opens during VATS", kChief, kSword, 6, 1, Limb::kTorso, Kind::kMenu, false, false, false, Pose::kFacing, "Journal Menu" },
 			{ "Misses with a sword", kChief, 0x00012EB7, 6, 2, Limb::kHead, Kind::kMiss },
 			{ "Misses with a bow", kChief, 0x00013985, 6, 2, Limb::kHead, Kind::kMiss },
+			{ "Sword kills, unhurt arm stays on", kChief, 0x00012EB7, 6, 1, Limb::kRightArm, Kind::kStays, false, true },
+			{ "Battleaxe kills, unhurt leg stays on", kChief, 0x00013980, 6, 1, Limb::kRightLeg, Kind::kStays, false, true },
+			{ "Sword kills, hurt arm comes off", kChief, 0x00012EB7, 6, 1, Limb::kRightArm, Kind::kGoes, false, true },
+			{ "Sword against armor", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kPierce, true, true },
+			{ "Warhammer against armor", kChief, 0x00013981, 6, 1, Limb::kTorso, Kind::kPierce, true, true },
+			{ "Mace against armor", kChief, 0x00013982, 6, 1, Limb::kTorso, Kind::kPierce, true, true },
+			{ "Mace, perk that ignores 25%", kChief, 0x00013982, 6, 1, Limb::kTorso, Kind::kPierce, true, true, false, Pose::kFacing, "", 0x0005F592 },
+			{ "Mace, perk that ignores 75%", kChief, 0x00013982, 6, 1, Limb::kTorso, Kind::kPierce, true, true, false, Pose::kFacing, "", 0x000C1E93 },
 		});
 
 		enum class Step
@@ -759,6 +770,36 @@ namespace VATS::AutoTest
 			}
 		}
 
+		// Compares the health it lost with what its armor should let through.
+		void CheckArmor(RE::Actor* a_actor, float a_lost)
+		{
+			auto*       player = RE::PlayerCharacter::GetSingleton();
+			const float stops = Game::ArmorOf(a_actor).stops[Core::Index(Limb::kTorso)];
+			const float plain = Game::RawDamage(Game::InHand(player, false)) * Game::PlayerDamageMult();
+			const auto  through = [&](float a_ignored) { return plain * (1.0f - stops * (1.0f - a_ignored) / 100.0f); };
+			const float ignored = Blunt() ? 0.25f : 0.0f;
+			SKSE::log::info("TEST   {}: armor stops {:.0f}%; {:.1f} damage without armor, {:.1f} with all of it, {:.1f} with a quarter ignored; it lost {:.1f}", Now().name, stops, plain,
+				through(0.0f), through(0.25f), a_lost);
+			if (stops < 5.0f) {
+				Wrong("the enemy has too little armor for this test");
+			} else if (Now().move) {
+				// Ours works on what the perk leaves of the armor.
+				const float perk = Now().move == 0x000C1E93 ? 0.75f : 0.25f;
+				const float most = through(1.0f - (1.0f - perk) * 0.75f);
+				SKSE::log::info("TEST   {}: {:.1f} with the perk alone, {:.1f} with both", Now().name, through(perk), most);
+				if (a_lost < (through(0.25f) + most) / 2.0f || a_lost > most * 1.03f + 0.4f) {
+					Wrong(std::format("it lost {:.1f} instead of {:.1f} with the perk", a_lost, most));
+				}
+			} else if (std::abs(a_lost - through(ignored)) > std::max(0.4f, through(ignored) * 0.03f)) {
+				Wrong(std::format("it lost {:.1f} instead of {:.1f}", a_lost, through(ignored)));
+			}
+			for (const RE::FormID id : { 0x0005F592, 0x000C1E93 }) {
+				if (auto* perk = RE::TESForm::LookupByID<RE::BGSPerk>(id); perk && player->HasPerk(perk)) {
+					player->RemovePerk(perk);
+				}
+			}
+		}
+
 		void CheckRound(RE::Actor* a_actor)
 		{
 			const auto  round = Session::LastRound();
@@ -823,6 +864,17 @@ namespace VATS::AutoTest
 			if (round.reason != "strikes done") {
 				Wrong("ended early: " + round.reason);
 			}
+			if (Now().kind == Kind::kStays || Now().kind == Kind::kGoes) {
+				const bool cut = Slicing::IsCut(a_actor, Now().first);
+				if (!a_actor->IsDead()) {
+					Wrong("the enemy did not die");
+				} else if (cut != (Now().kind == Kind::kGoes)) {
+					Wrong(cut ? "an unhurt limb came off" : "the hurt limb did not come off");
+				}
+			}
+			if (Now().kind == Kind::kPierce) {
+				CheckArmor(a_actor, healthBefore - after);
+			}
 			if (Now().kind == Kind::kSever && (!Slicing::IsCut(a_actor, Now().first) || !a_actor->IsDead())) {
 				Wrong("the limb did not come off");
 			}
@@ -831,7 +883,7 @@ namespace VATS::AutoTest
 		// A limb must come off with the blow, not before and not after.
 		void CheckCut(RE::Actor* a_actor)
 		{
-			const bool wanted = Now().kind == Kind::kSever || Now().kind == Kind::kFinisher || (KillTest() && Now().first == Limb::kHead && !Blunt());
+			const bool wanted = Now().kind == Kind::kSever || Now().kind == Kind::kGoes || Now().kind == Kind::kFinisher || (KillTest() && Now().first == Limb::kHead && !Blunt());
 			const auto cut = Session::LastCut();
 			if (!wanted) {
 				return;
@@ -930,10 +982,20 @@ namespace VATS::AutoTest
 					if (Now().kind == Kind::kImmortal) {
 						actor->GetActorRuntimeData().boolFlags.set(RE::Actor::BOOL_FLAGS::kEssential);
 					}
-					if (Now().kind == Kind::kKillMove || Now().kind == Kind::kNoKill || Now().kind == Kind::kFirst || Now().kind == Kind::kImmortal) {
+					if (Now().kind == Kind::kKillMove || Now().kind == Kind::kNoKill || Now().kind == Kind::kFirst || Now().kind == Kind::kImmortal || Now().kind == Kind::kStays) {
 						// So weak that any strike kills, yet unhurt, so that it stays on its feet.
 						actor->AsActorValueOwner()->SetActorValue(RE::ActorValue::kHealth, 2.0f);
 						SKSE::log::info("TEST   {}: health is now {:.0f} of {:.0f}", Now().name, Game::Health(actor.get()), Game::MaxHealth(actor.get()));
+					}
+					if (Now().kind == Kind::kGoes) {
+						// Unhurt enemies heal their limbs at once.
+						actor->AsActorValueOwner()->SetActorValue(RE::ActorValue::kHealth, 3.0f);
+						actor->AsActorValueOwner()->DamageActorValue(RE::ActorValue::kHealth, 0.5f);
+						LimbStore::SetLeft(actor.get(), Now().first, 0.9f);
+					}
+					if (auto* perk = Now().kind == Kind::kPierce && Now().move ? RE::TESForm::LookupByID<RE::BGSPerk>(Now().move) : nullptr) {
+						player->AddPerk(perk, 1);
+						SKSE::log::info("TEST   {}: the player has the perk {}: {}", Now().name, perk->GetName(), player->HasPerk(perk));
 					}
 					if (Now().kind == Kind::kKneel) {
 						actor->AsActorValueOwner()->DamageActorValue(RE::ActorValue::kHealth, std::max(0.0f, Game::Health(actor.get()) - 2.0f));
@@ -975,7 +1037,7 @@ namespace VATS::AutoTest
 				}
 				break;
 			case Step::kEnter:
-				KillMoves::Only(Now().move);
+				KillMoves::Only(Now().kind == Kind::kPierce ? 0 : Now().move);
 				Game::TurnTowards(player, Game::LimbPosition(actor.get(), Limb::kTorso), 0.3f);
 				if (Now().kind == Kind::kFriend && (Session::Now().doing != Session::Doing::kNothing || time > 3.5f)) {
 					if (time <= 3.5f) {

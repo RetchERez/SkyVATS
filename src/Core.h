@@ -142,11 +142,13 @@ namespace VATS::Core
 		bool  damageMultipliers{ true };
 		bool  showDamage{ true };   // what each strike should take off
 		bool  onlyEnemies{ true };  // nobody who has done nothing to the player
+		float bluntPierce{ 25.0f };  // percent of armor that maces and warhammers ignore; 0 = none
 		bool  limbArmor{ true };   // each limb is protected by the piece worn there
 		bool  normalHits{ true };  // hits outside VATS wear limbs down too
 
 		bool slicing{ true };
 		bool severStrikes{ true };
+		bool keepUnhurt{ true };     // a killing blow does not take off an arm or leg that was unhurt until then
 		bool realisticCuts{ false };  // only swords and axes take limbs off
 		bool cutHigh{ true };
 
@@ -201,6 +203,7 @@ namespace VATS::Core
 		FloatSetting{ "fRangedSpeed", &Settings::rangedSpeed, 0.10f, 1.0f },
 		FloatSetting{ "fMeleeSpeed", &Settings::meleeSpeed, 0.10f, 1.0f },
 		FloatSetting{ "fMaxChance", &Settings::maxChance, 50.0f, 100.0f },
+		FloatSetting{ "fBluntPierce", &Settings::bluntPierce, 0.0f, 100.0f },
 		FloatSetting{ "fStaminaCost", &Settings::staminaCost, 0.0f, 3.0f },
 		FloatSetting{ "fCriticalFill", &Settings::criticalFill, 0.0f, 500.0f },
 		FloatSetting{ "fDamageTaken", &Settings::damageTaken, 0.0f, 1.0f },
@@ -217,7 +220,7 @@ namespace VATS::Core
 		FloatSetting{ "fSoundVolume", &Settings::soundVolume, 0.0f, 1.0f },
 	};
 
-	inline constexpr std::array<std::pair<std::string_view, bool Settings::*>, 15> kBoolSettings{ {
+	inline constexpr std::array<std::pair<std::string_view, bool Settings::*>, 16> kBoolSettings{ {
 		{ "bLimbArmor", &Settings::limbArmor },
 		{ "bOnlyEnemies", &Settings::onlyEnemies },
 		{ "bShowDamage", &Settings::showDamage },
@@ -226,6 +229,7 @@ namespace VATS::Core
 		{ "bDamageMultipliers", &Settings::damageMultipliers },
 		{ "bSlicing", &Settings::slicing },
 		{ "bSeverStrikes", &Settings::severStrikes },
+		{ "bKeepUnhurt", &Settings::keepUnhurt },
 		{ "bRealisticCuts", &Settings::realisticCuts },
 		{ "bCutHigh", &Settings::cutHigh },
 		{ "bFinisher", &Settings::finisher },
@@ -544,6 +548,25 @@ namespace VATS::Core
 		return (100.0f - std::clamp(a_stopsHere, 0.0f, 95.0f)) / (100.0f - std::clamp(a_stopsOverall, 0.0f, 95.0f));
 	}
 
+	constexpr bool IsBlunt(Weapon a_weapon) { return a_weapon == Weapon::kMace || a_weapon == Weapon::kWarhammer; }
+
+	// Percent of the damage that armor stops, once maces and warhammers ignore their part of it.
+	constexpr float StopsAgainst(float a_stops, Weapon a_weapon, float a_pierce)
+	{
+		return IsBlunt(a_weapon) ? a_stops * (1.0f - a_pierce / 100.0f) : a_stops;
+	}
+
+	// The same correction for maces and warhammers. a_share is the part of the damage the game let through.
+	// More than its armor allows means that a perk or another mod ignores armor already. Ours then works
+	// on what is left, so that every rank of a perk still helps and it never gets past no armor at all.
+	inline float BluntCorrection(float a_stopsHere, float a_stopsOverall, float a_share, float a_pierce)
+	{
+		const float overall = std::clamp(a_stopsOverall, 0.0f, 95.0f);
+		const float already = overall > 0.0f ? std::clamp(1.0f - (1.0f - a_share) * 100.0f / overall, 0.0f, 1.0f) : 0.0f;
+		const float ignored = 1.0f - (1.0f - already) * (1.0f - std::clamp(a_pierce / 100.0f, 0.0f, 1.0f));
+		return (100.0f - std::clamp(a_stopsHere, 0.0f, 95.0f) * (1.0f - ignored)) / (100.0f - overall * (1.0f - already));
+	}
+
 	// ---- Growing with skill ----
 
 	// A beginner tires quickly: two or three strikes at first, a long queue for a master.
@@ -796,6 +819,12 @@ namespace VATS::Core
 		bool  cuts{ false };
 	};
 
+	// Whether a killing blow may take this limb off. A head may always go.
+	constexpr bool MayGo(Limb a_limb, float a_left, const Settings& a_settings)
+	{
+		return a_limb == Limb::kHead || a_left < 1.0f || !a_settings.keepUnhurt;
+	}
+
 	inline Outcome Resolve(const Hit& a_hit, const Settings& a_settings)
 	{
 		const auto& limb = Info(a_hit.limb);
@@ -826,7 +855,8 @@ namespace VATS::Core
 		}
 
 		out.kills = !a_hit.essential && out.bodyDamage >= a_hit.health;
-		out.cuts = out.kills && mayCut && (cuts.onKill || (a_hit.critical && cuts.onCritical));
+		const bool wasHurt = limbHealth <= 0.0f || MayGo(a_hit.limb, a_hit.limbLeft, a_settings);
+		out.cuts = out.kills && mayCut && wasHurt && (cuts.onKill || (a_hit.critical && cuts.onCritical));
 		return out;
 	}
 

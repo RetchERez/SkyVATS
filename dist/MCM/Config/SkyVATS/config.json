@@ -192,6 +192,19 @@
           }
         },
         {
+          "id": "fBluntPierce:Balance",
+          "type": "slider",
+          "text": "Blunt Weapons Ignore Armor",
+          "help": "In VATS, maces and warhammers ignore this much of the armor. Perks that do the same work on what is left. 0 turns it off.",
+          "valueOptions": {
+            "min": 0,
+            "max": 100,
+            "step": 5,
+            "formatString": "{0}%",
+            "sourceType": "ModSettingFloat"
+          }
+        },
+        {
           "id": "bNormalHits:Balance",
           "type": "toggle",
           "text": "Limb Damage Outside VATS",
@@ -338,6 +351,15 @@
           "type": "toggle",
           "text": "Sever Strikes",
           "help": "A critical on a crippled limb takes it off and kills. Bosses take heavy damage instead.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        },
+        {
+          "id": "bKeepUnhurt:Slicing",
+          "type": "toggle",
+          "text": "Unhurt Limbs Stay On",
+          "help": "On: a killing blow only takes off an arm or leg that was already hurt. Off: it takes off whatever it hits. A head can always come off.",
           "valueOptions": {
             "sourceType": "ModSettingBool"
           }

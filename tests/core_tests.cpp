@@ -115,6 +115,25 @@ static void Hits()
 	const auto three = Resolve(hit, settings);
 	CHECK(three.sever && three.kills && three.cuts && three.bodyDamage > 61.0f);
 
+	// A killing blow leaves an unhurt arm or leg on, whatever the weapon; a head may always go.
+	for (const auto limb : { Limb::kRightArm, Limb::kLeftArm, Limb::kRightLeg, Limb::kLeftLeg, Limb::kHead }) {
+		Hit last{ limb, Weapon::kSword, false, 200.0f, 50.0f, 100.0f, 1.0f, true, false, false };
+		for (const bool critical : { false, true }) {
+			last.critical = critical;
+			last.limbLeft = 1.0f;
+			CHECK(Resolve(last, settings).kills && Resolve(last, settings).cuts == (limb == Limb::kHead));
+			last.limbLeft = 0.99f;
+			CHECK(Resolve(last, settings).kills && Resolve(last, settings).cuts);
+		}
+	}
+
+	{
+		Settings any;
+		CHECK(any.keepUnhurt && ApplySetting(any, "bKeepUnhurt", "0") && !any.keepUnhurt);
+		CHECK(Resolve({ Limb::kRightLeg, Weapon::kSword, false, 200.0f, 50.0f, 100.0f, 1.0f, true, false, false }, any).cuts);
+		CHECK(any.bluntPierce == 25.0f && ApplySetting(any, "fBluntPierce", "40") && any.bluntPierce == 40.0f);
+	}
+
 	// Bosses take 1.5 times as much and live. A killing blow still takes the limb.
 	auto boss = hit;
 	boss.boss = true;
@@ -140,7 +159,7 @@ static void Hits()
 
 	// Which weapons take a limb with a killing blow.
 	const auto cuts = [&](Weapon a_weapon, bool a_critical) {
-		return Resolve({ Limb::kLeftLeg, a_weapon, a_critical, 200.0f, 50.0f, 100.0f, 1.0f, true, false, false }, settings).cuts;
+		return Resolve({ Limb::kLeftLeg, a_weapon, a_critical, 200.0f, 50.0f, 100.0f, 0.9f, true, false, false }, settings).cuts;
 	};
 	for (const auto weapon : { Weapon::kSword, Weapon::kGreatsword, Weapon::kWarAxe, Weapon::kBattleaxe }) {
 		CHECK(cuts(weapon, false) && cuts(weapon, true));
@@ -246,6 +265,25 @@ static void Choosing()
 		const auto guard = LimbArmor(80.0f, 0.0f, { 15, 25, 10, 10, 20 });
 		CHECK(guard[Index(Limb::kLeftArm)] > guard[Index(Limb::kRightArm)] && guard[Index(Limb::kTorso)] > guard[Index(Limb::kHead)]);
 		CHECK(std::fabs(ArmorCorrection(0.0f, 20.0f) - 1.25f) < 0.001f && ArmorCorrection(20.0f, 20.0f) == 1.0f && ArmorCorrection(40.0f, 20.0f) < 1.0f);
+		// Maces and warhammers ignore a quarter of the armor, everything else nothing.
+		CHECK(Near(StopsAgainst(40.0f, Weapon::kMace, 25.0f), 30.0f) && Near(StopsAgainst(40.0f, Weapon::kWarhammer, 25.0f), 30.0f));
+		CHECK(StopsAgainst(40.0f, Weapon::kSword, 25.0f) == 40.0f && StopsAgainst(40.0f, Weapon::kSpell, 25.0f) == 40.0f && StopsAgainst(40.0f, Weapon::kMace, 0.0f) == 40.0f);
+		CHECK(Near(0.6f * BluntCorrection(40.0f, 40.0f, 0.6f, 25.0f), 0.7f));    // no perk
+		CHECK(Near(0.7f * BluntCorrection(40.0f, 40.0f, 0.7f, 25.0f), 0.775f));  // with Skyrim's own perks: 25%
+		CHECK(Near(0.8f * BluntCorrection(40.0f, 40.0f, 0.8f, 25.0f), 0.85f));   // 50%
+		CHECK(Near(0.9f * BluntCorrection(40.0f, 40.0f, 0.9f, 25.0f), 0.925f));  // 75%
+		CHECK(Near(BluntCorrection(40.0f, 40.0f, 1.0f, 25.0f), 1.0f));           // one that ignores it all
+		CHECK(Near(BluntCorrection(40.0f, 40.0f, 0.6f, 0.0f), 1.0f) && Near(BluntCorrection(0.0f, 0.0f, 1.0f, 25.0f), 1.0f));
+		CHECK(Near(0.3f * BluntCorrection(40.0f, 40.0f, 0.3f, 25.0f), 0.35f));   // blocked: still only half gets through
+		for (const float here : { 0.0f, 30.0f, 80.0f }) {
+			for (const float overall : { 0.0f, 30.0f, 80.0f }) {
+				for (const float pierce : { 0.0f, 25.0f, 100.0f }) {
+					for (float share = 1.0f - overall / 100.0f; share <= 1.001f; share += 0.05f) {
+						CHECK(share * BluntCorrection(here, overall, share, pierce) <= 1.001f);  // never more than without armor
+					}
+				}
+			}
+		}
 	}
 	{
 		Settings real;

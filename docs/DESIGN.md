@@ -136,7 +136,7 @@ With 100 stamina you get four bow shots or two greatsword swings.
 
 ## Crippling and slicing
 
-You can take a limb in two ways: aim the killing blow at it, or cripple it first and then land a critical on it.
+You can take a limb in two ways: aim the killing blow at it once it is hurt, or cripple it first and then land a critical on it.
 
 ![Slicing rules](slicing-rules.png)
 
@@ -204,7 +204,7 @@ Crippling lasts until the enemy is back to full health or has been out of combat
 
 ## Weapons
 
-Blades and axes cut, blunt weapons cripple faster, and arrows only cut on a critical.
+Blades and axes cut, blunt weapons cripple faster and ignore 25% of the armor (perks work on what is left), and arrows only cut on a critical.
 
 | Weapon | Can slice a limb off | Special |
 | --- | --- | --- |

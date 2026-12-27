@@ -18,7 +18,8 @@ Slow time, pick a limb, queue your strikes and watch them play out. SkyVATS brin
 - **Almost any weapon:** melee weapons, bows, crossbows, staffs, scrolls, fists and beast claws, in either hand
 - **Aimable spells:** every spell you can aim at an enemy, also from other mods, paid with magicka as always
 - **Cripple limbs:** a bad leg slows, a bad right arm hits weaker, a bad left arm cannot block
-- **Cut limbs off:** aim the killing blow at a limb, or land a critical on a crippled one
+- **Cut limbs off:** aim the killing blow at a head or a hurt limb, or land a critical on a crippled one
+- **Blunt weapons count:** maces and warhammers ignore 25% of the armor in VATS and cripple faster, and perks that ignore armor work on what is left
 - **Kill animations:** a killing melee strike can become one of Skyrim's own kill animations
 - **Finisher moment:** time slows as your blade is about to kill the last enemy, and you choose what comes off
 - **Critical meter:** fills as you hit, criticals never miss
@@ -263,9 +264,9 @@ Pause menu > Mod Configuration > SkyVATS
 
 | Page | What you can change |
 | --- | --- |
-| Fighting | speed, hit chance, stamina cost, damage, limb health, who can be picked |
+| Fighting | speed, hit chance, stamina cost, damage, limb health, how much armor blunt weapons ignore, who can be picked |
 | Screen | color, text size, camera, expected damage, sound (off by default) |
-| Limbs and Kills | cutting, realistic cutting, finisher moment, kill animations and how often they play |
+| Limbs and Kills | cutting, whether unhurt limbs stay on, realistic cutting, finisher moment, kill animations and how often they play |
 | Controls | every key and gamepad button |
 
 ## Known limits

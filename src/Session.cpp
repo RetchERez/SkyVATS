@@ -183,6 +183,7 @@ namespace VATS::Session
 			Limb            limb{ Limb::kHead };
 			float           time{ 0.0f };
 			bool            waiting{ false };
+			Core::PerLimb<bool> usable{};  // what may come off, as it was before the blow
 		} finisher;
 
 		// Things found out during a hit, done on the next frame instead of in the middle of it.
@@ -254,6 +255,12 @@ namespace VATS::Session
 				}
 			}
 			return gap;
+		}
+
+		// Percent of the damage that the armor at a limb stops against this weapon.
+		float Felt(const auto& a_armor, Limb a_limb, Core::Weapon a_weapon)
+		{
+			return Core::StopsAgainst(a_armor.stops[Core::Index(a_limb)], a_weapon, GetSettings().bluntPierce);
 		}
 
 		// Where to walk and swing. The body for most; for a big enemy the chosen limb, and after a swing
@@ -1322,7 +1329,7 @@ namespace VATS::Session
 			hit.limb = strike.plan.limb;
 			hit.weapon = strike.weapon;
 			hit.critical = strike.plan.critical;
-			hit.damage = Game::RawDamage(strike.held) * strike.bonus * Game::PlayerDamageMult() * (1.0f - Game::ArmorOf(a_target).stops[Core::Index(hit.limb)] / 100.0f);
+			hit.damage = Game::RawDamage(strike.held) * strike.bonus * Game::PlayerDamageMult() * (1.0f - Felt(Game::ArmorOf(a_target), hit.limb, strike.weapon) / 100.0f);
 			hit.health = Game::Health(a_target);
 			hit.maxHealth = Game::MaxHealth(a_target);
 			hit.limbLeft = LimbStore::Left(a_target)[Core::Index(hit.limb)];
@@ -1526,7 +1533,7 @@ namespace VATS::Session
 						// Close enough and nothing between us: a big swing can pass over someone on their knees.
 						const auto  limb = strike.plan.limb;
 						const float health = Game::Health(a_target);
-						const float damage = Game::RawDamage(strike.held) * strike.bonus * Game::PlayerDamageMult() * (1.0f - Game::ArmorOf(a_target).stops[Core::Index(limb)] / 100.0f);
+						const float damage = Game::RawDamage(strike.held) * strike.bonus * Game::PlayerDamageMult() * (1.0f - Felt(Game::ArmorOf(a_target), limb, strike.weapon) / 100.0f);
 						SKSE::log::warn("the swing passed the body; giving its {:.1f} damage ourselves", damage);
 						strike.resolved = true;
 						a_target->DoDamage(Land(a_target, damage, health, false), Player(), true);
@@ -1740,7 +1747,7 @@ namespace VATS::Session
 				return;
 			}
 			Slicing::HoldFramework(1.0f);
-			Choose(a_input, Cuttable(target.get()));
+			Choose(a_input, finisher.usable);
 			bool cut = finisher.time >= settings.finisherTime;
 			for (const auto action : a_input.actions) {
 				if (action == Input::Action::kCancel) {
@@ -1795,7 +1802,7 @@ namespace VATS::Session
 				out.limb = a_limb;
 				out.weapon = held.weapon;
 				out.critical = a_critical;
-				out.damage = raw[a_left ? 1 : 0] * (a_first ? sneak[a_left ? 1 : 0] : 1.0f) * (held.weapon == Core::Weapon::kSpell ? 1.0f : 1.0f - armor.stops[Core::Index(a_limb)] / 100.0f);
+				out.damage = raw[a_left ? 1 : 0] * (a_first ? sneak[a_left ? 1 : 0] : 1.0f) * (held.weapon == Core::Weapon::kSpell ? 1.0f : 1.0f - Felt(armor, a_limb, held.weapon) / 100.0f);
 				out.maxHealth = Game::MaxHealth(a_target);
 				out.cutAllowed = Slicing::CanCut(a_target, a_limb);
 				out.essential = a_target->IsEssential();
@@ -1888,7 +1895,7 @@ namespace VATS::Session
 				const bool magic = weapon == Core::Weapon::kSpell;  // armor does nothing against it
 				view.armor = magic ? -1 : static_cast<int>(std::lround(armor.shown[Core::Index(selected)]));
 				view.resists = magic ? Game::ResistanceTo(held.magic, target.get()) : std::string{};
-				view.armorStops = static_cast<int>(std::lround(armor.stops[Core::Index(selected)]));
+				view.armorStops = static_cast<int>(std::lround(Felt(armor, selected, weapon)));
 				view.limbArmor = !magic && settings.limbArmor && std::ranges::any_of(armor.rating, [](float a_rating) { return a_rating >= 1.0f; });
 				for (std::size_t i = 0; i < Core::kLimbCount; ++i) {
 					view.limbs[i].armor = static_cast<int>(std::lround(armor.shown[i]));
@@ -1916,7 +1923,7 @@ namespace VATS::Session
 				}
 				Screen::View view;
 				PlaceLimbs(view, target.get());
-				const auto usable = Cuttable(target.get());
+				const auto usable = finisher.usable;
 				for (std::size_t i = 0; i < Core::kLimbCount; ++i) {
 					view.limbs[i].shown &= usable[i];
 					view.limbs[i].usable = usable[i];
@@ -1954,13 +1961,13 @@ namespace VATS::Session
 			picture = std::move(next);
 		}
 
-		Limb NearestLimb(RE::Actor* a_target, const RE::NiPoint3& a_point)
+		Limb NearestLimb(RE::Actor* a_target, const RE::NiPoint3& a_point, const Core::PerLimb<bool>& a_usable)
 		{
 			Limb  best = Limb::kHead;
 			float bestDistance = 1e9f;
 			for (std::size_t i = 0; i < Core::kLimbCount; ++i) {
 				const auto limb = static_cast<Limb>(i);
-				if (Slicing::CanCut(a_target, limb)) {
+				if (a_usable[i]) {
 					const float distance = Game::LimbPosition(a_target, limb).GetDistance(a_point);
 					if (distance < bestDistance) {
 						bestDistance = distance;
@@ -2025,7 +2032,12 @@ namespace VATS::Session
 					inHand, player->IsInKillMove(), a_target->IsInKillMove(), RE::BSTimer::QGlobalTimeMultiplierTarget());
 				return;
 			}
-			if (!std::ranges::any_of(Cuttable(a_target), std::identity{})) {
+			auto        usable = Cuttable(a_target);
+			const auto& left = LimbStore::Left(a_target);
+			for (std::size_t i = 0; i < usable.size(); ++i) {
+				usable[i] = usable[i] && Core::MayGo(static_cast<Limb>(i), left[i], settings);
+			}
+			if (!std::ranges::any_of(usable, std::identity{})) {
 				SKSE::log::info("no finisher moment: nothing can be cut off");
 				return;
 			}
@@ -2039,7 +2051,7 @@ namespace VATS::Session
 			}
 			SKSE::log::info("finisher moment on {:08X}, flags {:08X}", a_target->GetFormID(), static_cast<std::uint32_t>(a_hit.flags.underlying()));
 			Slicing::HoldFramework(settings.finisherTime + 2.0f);
-			finisher = { a_target->GetHandle(), NearestLimb(a_target, a_hit.hitPosition), 0.0f, true };
+			finisher = { a_target->GetHandle(), NearestLimb(a_target, a_hit.hitPosition, usable), 0.0f, true, usable };
 			state = State::kFinisher;
 		}
 	}
@@ -2232,7 +2244,6 @@ namespace VATS::Session
 		const auto  limb = strike.plan.limb;
 		const float mult = Game::PlayerDamageMult();
 		const auto  armor = Game::ArmorOf(a_target);
-		const float correction = Core::ArmorCorrection(armor.stops[Core::Index(limb)], Game::ArmorStops(a_target));
 		if (strike.weapon == Core::Weapon::kBow && strike.power < 1.0f && strike.held.form && a_hit.physicalDamage > 0.0f) {
 			// Only if the hit still has the damage of the weak shot.
 			if (a_hit.physicalDamage < strike.weak * 1.05f) {
@@ -2259,6 +2270,15 @@ namespace VATS::Session
 			a_hit.totalDamage *= strike.bonus;
 		}
 		const float before = a_hit.totalDamage;
+		float       correction = Core::ArmorCorrection(armor.stops[Core::Index(limb)], Game::ArmorStops(a_target));
+		if (Core::IsBlunt(strike.weapon) && a_hit.physicalDamage > 0.0f) {
+			float share = before / a_hit.physicalDamage;
+			if (share > 1.0f && a_hit.flags.any(RE::HitData::Flag::kSneakAttack) && a_hit.sneakAttackBonus > 1.0f) {
+				share /= a_hit.sneakAttackBonus;
+			}
+			correction = Core::BluntCorrection(armor.stops[Core::Index(limb)], Game::ArmorStops(a_target), share, GetSettings().bluntPierce);
+			SKSE::log::info("a blunt weapon: the game let {:.0f}% through, {:.0f}% of armor is ignored at least", share * 100.0f, GetSettings().bluntPierce);
+		}
 		a_hit.totalDamage = Land(a_target, std::max(0.0f, before) * mult * correction, Game::Health(a_target), false) / mult;
 		a_hit.hitPosition = Game::LimbPosition(a_target, limb);
 		SKSE::log::info("armor of {}: rating {:.0f}, should stop {:.0f}%; the game says physical {:.1f}, stopped {:.1f}, total {:.1f}", a_target->GetName(), Game::ArmorRating(a_target),
