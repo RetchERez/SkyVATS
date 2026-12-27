@@ -275,3 +275,4 @@ All 115 learnable spells (game, DLC, installed Creation Club) were checked with 
 - Greatsword and warhammer swings passed over kneeling enemies and the strike was cancelled. After two such swings from close by the damage is now given directly.
 - The tests now cover seven weapons against a standing enemy and four cases against a kneeling one.
 - Doubled on the owner's word: 11 weapon cases, each standing and kneeling (22). A test also fails if the enemy was not in the right pose. Beheading with dagger, war axe and battleaxe is not covered.
+- Then every weapon (44 tests): beheading with all five blades, head kills with mace, warhammer and fists (the head must stay on; kneeling ones used to get a beheading animation, fixed), and ten ordinary kills that must show no animation (bow, crossbow, spells, staff, scroll, claws).

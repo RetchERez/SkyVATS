@@ -1219,7 +1219,9 @@ namespace VATS::Session
 			if ((!out.kills && !(rigged && rigKill)) || !Game::CanPlayKill(a_target)) {
 				return false;
 			}
-			strike.behead = strike.plan.limb == Limb::kHead && (out.cuts || out.sever);
+			const auto blade = Game::InHand(Player(), false).weapon;  // the animations strike with the right hand
+			const bool sharp = blade == Core::Weapon::kDagger || blade == Core::Weapon::kSword || blade == Core::Weapon::kWarAxe || blade == Core::Weapon::kGreatsword || blade == Core::Weapon::kBattleaxe;
+			strike.behead = sharp && strike.plan.limb == Limb::kHead && (out.cuts || out.sever);
 			const float roll = std::uniform_real_distribution<float>{ 0.0f, 100.0f }(dice);
 			SKSE::log::info("this strike should kill; kill animation roll {:.0f} of {:.0f}{}", roll, GetSettings().killMoveChance, strike.behead ? ", beheading" : "");
 			return rigged ? rigKill : roll < GetSettings().killMoveChance;

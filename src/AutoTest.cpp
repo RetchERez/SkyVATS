@@ -32,6 +32,7 @@ namespace VATS::AutoTest
 			kEffect,    // a spell that does no damage must take hold
 			kNothing,   // a spell that this enemy is immune to: the strike must end properly
 			kKillMove,  // the last strike must play one of the game's kill animations
+			kNoKill,    // kills, and the game has no animation for it, so an ordinary strike must do it
 			kKneel,     // the same with an enemy hurt so badly that it kneels
 			kFriend,    // someone who is no enemy: VATS must not open
 			kBeast,     // as a werewolf or Vampire Lord; the weapon is the race
@@ -144,6 +145,28 @@ namespace VATS::AutoTest
 			{ "Kneeling, two weapons", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKneel, false, true, true },
 			{ "Kneeling, beheading, sword", kChief, 0x00012EB7, 6, 1, Limb::kHead, Kind::kKneel, false, true },
 			{ "Kneeling, beheading, greatsword", kChief, 0x0001359D, 6, 1, Limb::kHead, Kind::kKneel, false, true },
+			{ "Standing, beheading, dagger", kChief, 0x0001397E, 6, 1, Limb::kHead, Kind::kKillMove, false, true },
+			{ "Standing, beheading, war axe", kChief, 0x00013790, 6, 1, Limb::kHead, Kind::kKillMove, false, true },
+			{ "Standing, beheading, battleaxe", kChief, 0x00013980, 6, 1, Limb::kHead, Kind::kKillMove, false, true },
+			{ "Standing, head, mace", kChief, 0x00013982, 6, 1, Limb::kHead, Kind::kKillMove, false, true },
+			{ "Standing, head, warhammer", kChief, 0x00013981, 6, 1, Limb::kHead, Kind::kKillMove, false, true },
+			{ "Standing, head, fists", kChief, 0, 6, 1, Limb::kHead, Kind::kKillMove, false, true },
+			{ "Kneeling, beheading, dagger", kChief, 0x0001397E, 6, 1, Limb::kHead, Kind::kKneel, false, true },
+			{ "Kneeling, beheading, war axe", kChief, 0x00013790, 6, 1, Limb::kHead, Kind::kKneel, false, true },
+			{ "Kneeling, beheading, battleaxe", kChief, 0x00013980, 6, 1, Limb::kHead, Kind::kKneel, false, true },
+			{ "Kneeling, head, mace", kChief, 0x00013982, 6, 1, Limb::kHead, Kind::kKneel, false, true },
+			{ "Kneeling, head, warhammer", kChief, 0x00013981, 6, 1, Limb::kHead, Kind::kKneel, false, true },
+			{ "Kneeling, head, fists", kChief, 0, 6, 1, Limb::kHead, Kind::kKneel, false, true },
+			{ "Ordinary kill, bow", kChief, 0x00013985, 6, 1, Limb::kTorso, Kind::kNoKill, false, true },
+			{ "Ordinary kill, crossbow", kChief, 0x02000801, 6, 1, Limb::kTorso, Kind::kNoKill, false, true },
+			{ "Ordinary kill, Firebolt", kChief, 0x00012FD0, 6, 1, Limb::kTorso, Kind::kNoKill, false, true },
+			{ "Ordinary kill, Ice Spike", kChief, 0x0002B96C, 6, 1, Limb::kTorso, Kind::kNoKill, false, true },
+			{ "Ordinary kill, Lightning Bolt", kChief, 0x0002DD29, 6, 1, Limb::kTorso, Kind::kNoKill, false, true },
+			{ "Ordinary kill, Flames", kChief, 0x00012FCD, 6, 1, Limb::kTorso, Kind::kNoKill, false, true },
+			{ "Ordinary kill, staff", kChief, 0x0004C6CA, 6, 1, Limb::kTorso, Kind::kNoKill, false, true },
+			{ "Ordinary kill, scroll", kChief, 0x00096598, 6, 1, Limb::kTorso, Kind::kNoKill, false, true },
+			{ "Ordinary kill, werewolf claws", kChief, 0x000CDD84, 6, 1, Limb::kTorso, Kind::kNoKill, false, true },
+			{ "Ordinary kill, Vampire Lord claws", kChief, 0x0200283A, 6, 1, Limb::kTorso, Kind::kNoKill, false, true },
 			{ "Werewolf claws", kChief, 0x000CDD84, 6, 3, Limb::kHead, Kind::kBeast, false },
 			{ "Vampire Lord claws", kChief, 0x0200283A, 6, 3, Limb::kRightArm, Kind::kBeast, false },
 			{ "Misses with a sword", kChief, 0x00012EB7, 6, 2, Limb::kHead, Kind::kMiss },
@@ -285,6 +308,8 @@ namespace VATS::AutoTest
 			return form ? form->As<RE::SpellItem>() : nullptr;
 		}
 		bool Spell() { return Magic() != nullptr; }
+		bool Beast() { return Now().weapon == 0x000CDD84 || Now().weapon == 0x0200283A; }
+		bool Blunt() { return Now().weapon == 0x00013982 || Now().weapon == 0x00013981 || Now().weapon == 0; }
 		bool KillTest() { return Now().kind == Kind::kKillMove || Now().kind == Kind::kKneel; }
 		bool Spray() { return Game::IsSpray(Magic()); }
 		// Anything that is shot from a distance.
@@ -326,7 +351,7 @@ namespace VATS::AutoTest
 					RE::ActorEquipManager::GetSingleton()->UnequipObject(player, weapon, nullptr, 1, RE::TESForm::LookupByID<RE::BGSEquipSlot>(left ? 0x13F43 : 0x13F42), false, true, false, true);
 				}
 			}
-			if (Now().kind == Kind::kBeast) {
+			if (Beast()) {
 				if (auto* race = RE::TESForm::LookupByID<RE::TESRace>(Now().weapon)) {
 					ownRace = player->GetRace();
 					player->SwitchRace(race, true);
@@ -337,7 +362,7 @@ namespace VATS::AutoTest
 		void Prepare()
 		{
 			auto* player = RE::PlayerCharacter::GetSingleton();
-			const bool beast = Now().kind == Kind::kBeast;
+			const bool beast = Beast();
 			ChangeBack();
 			auto* values = player->AsActorValueOwner();
 			auto* equip = RE::ActorEquipManager::GetSingleton();
@@ -546,7 +571,7 @@ namespace VATS::AutoTest
 				if (now.queued != static_cast<std::size_t>(Now().strikes)) {
 					Wrong(std::format("{} strikes queued instead of {}", now.queued, Now().strikes));
 				}
-				if (Now().kind == Kind::kBeast && Game::InHand(RE::PlayerCharacter::GetSingleton(), false).weapon != Core::Weapon::kClaws) {
+				if (Beast() && Game::InHand(RE::PlayerCharacter::GetSingleton(), false).weapon != Core::Weapon::kClaws) {
 					Wrong("it is not a beast, so these are not claws");
 				}
 				Photo("choosing");
@@ -598,8 +623,11 @@ namespace VATS::AutoTest
 			if (KillTest() && (round.killMoves != 1 || !a_actor->IsDead())) {
 				Wrong("no kill animation was played");
 			}
-			if (KillTest() && Now().first == Limb::kHead && !Slicing::IsCut(a_actor, Limb::kHead)) {
-				Wrong("the head did not come off");
+			if (KillTest() && Now().first == Limb::kHead && Slicing::IsCut(a_actor, Limb::kHead) == Blunt()) {
+				Wrong(Blunt() ? "a blunt weapon took the head off" : "the head did not come off");
+			}
+			if (Now().kind == Kind::kNoKill && (round.killMoves != 0 || !a_actor->IsDead())) {
+				Wrong(round.killMoves != 0 ? "a kill animation was played" : "the enemy did not die");
 			}
 			if (round.landed == 0) {
 				Wrong("no strike landed");
@@ -626,7 +654,7 @@ namespace VATS::AutoTest
 			if (!Core::Near(RE::BSTimer::QGlobalTimeMultiplierTarget(), 1.0f)) {
 				Wrong("time is still slow");
 			}
-			if (camera && !camera->IsInFirstPerson() && Now().kind != Kind::kBeast) {
+			if (camera && !camera->IsInFirstPerson() && !Beast()) {
 				Wrong("the view did not return to first person");
 			}
 			if (const float down = RE::PlayerCharacter::GetSingleton()->data.angle.x * 57.29578f; std::abs(down) > 35.0f) {
@@ -683,11 +711,11 @@ namespace VATS::AutoTest
 					since = 0.0f;
 					player->DrawWeaponMagicHands(true);
 				}
-				if (actor && actor->Is3DLoaded() && time > (Now().kind == Kind::kBeast ? 5.0f : Now().weapon == 0 ? 2.4f : 1.6f) && player->AsActorState()->IsWeaponDrawn()) {
+				if (actor && actor->Is3DLoaded() && time > (Beast() ? 5.0f : Now().weapon == 0 ? 2.4f : 1.6f) && player->AsActorState()->IsWeaponDrawn()) {
 					CheckEnemy(actor.get());
 					Session::Rig(Now().kind != Kind::kMiss);
-					Session::RigKill(KillTest());
-					if (Now().kind == Kind::kKillMove) {
+					Session::RigKill(KillTest() || Now().kind == Kind::kNoKill);
+					if (Now().kind == Kind::kKillMove || Now().kind == Kind::kNoKill) {
 						// So weak that any strike kills, yet unhurt, so that it stays on its feet.
 						actor->AsActorValueOwner()->SetActorValue(RE::ActorValue::kHealth, 2.0f);
 						SKSE::log::info("TEST   {}: health is now {:.0f} of {:.0f}", Now().name, Game::Health(actor.get()), Game::MaxHealth(actor.get()));
