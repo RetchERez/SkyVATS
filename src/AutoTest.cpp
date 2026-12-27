@@ -281,6 +281,7 @@ namespace VATS::AutoTest
 		float                    since = 0.0f;  // the last key press
 		bool                     cutShot = false;
 		float                    sinceCut = -1.0f;
+		float                    placeAt = 0.0f;  // how far off the enemy must still be put
 		int                      added = 0;
 		bool                     repeated = false;  // this test already had its second chance
 		bool                     stripped = false;  // the hands have been emptied
@@ -543,11 +544,10 @@ namespace VATS::AutoTest
 			}
 			// The head of a dragon is 400 in front of its middle.
 			const bool dragon = Now().enemy == kDragon;
-			actor->SetPosition(InFront(Spray() ? 400.0f : Bow() ? (dragon ? 1100.0f : 700.0f) : dragon ? 520.0f : 220.0f), true);
+			const float away = Spray() ? 400.0f : Bow() ? (dragon ? 1100.0f : 700.0f) : dragon ? 520.0f : 260.0f;
+			actor->SetPosition(InFront(away), true);
 			actor->SetHeading(player->data.angle.z + (Unaware() ? 0.0f : 3.1415927f));
-			if (Now().still || Unaware() || Now().kind == Kind::kSever) {
-				actor->EnableAI(false);
-			}
+			placeAt = away;
 			if (std::string_view(Now().line) == "Resists Fire 75%") {
 				// Half against fire, and half of the rest against all magic.
 				actor->AsActorValueOwner()->SetActorValue(RE::ActorValue::kResistFire, 50.0f);
@@ -907,6 +907,15 @@ namespace VATS::AutoTest
 				Go(Step::kArrive);
 				break;
 			case Step::kArrive:
+				if (placeAt > 0.0f && time > 0.5f && actor && actor->Is3DLoaded()) {
+					// It was made where we stand. Before it has a body, moving it can leave the solid part of it here.
+					actor->SetPosition(InFront(placeAt), true);
+					actor->SetHeading(player->data.angle.z + (Unaware() ? 0.0f : 3.1415927f));
+					if (Now().still || Unaware() || Now().kind == Kind::kSever) {
+						actor->EnableAI(false);
+					}
+					placeAt = 0.0f;
+				}
 				if (!stripped && time > 1.2f) {
 					Strip();
 				}
@@ -914,7 +923,7 @@ namespace VATS::AutoTest
 					since = 0.0f;
 					player->DrawWeaponMagicHands(true);
 				}
-				if (actor && actor->Is3DLoaded() && time > (Beast() ? 5.0f : Now().weapon == 0 ? 2.4f : 1.6f) && player->AsActorState()->IsWeaponDrawn()) {
+				if (actor && actor->Is3DLoaded() && placeAt == 0.0f && time > (Beast() ? 5.0f : Now().weapon == 0 ? 2.4f : 1.6f) && player->AsActorState()->IsWeaponDrawn()) {
 					CheckEnemy(actor.get());
 					Session::Rig(Now().kind != Kind::kMiss);
 					Session::RigKill(KillTest() || Now().kind == Kind::kNoKill || Now().kind == Kind::kImmortal);
@@ -985,7 +994,7 @@ namespace VATS::AutoTest
 					Go(Step::kAfter);
 				} else if (time > 0.5f && Press(Input::Action::kEnter, 1.2f) && time > 4.0f) {
 					// It wandered off or cannot reach us.
-					actor->SetPosition(InFront(Spray() ? 300.0f : Bow() ? 500.0f : Now().enemy == kDragon ? 480.0f : 170.0f), true);
+					actor->SetPosition(InFront(Spray() ? 300.0f : Bow() ? 500.0f : Now().enemy == kDragon ? 480.0f : 230.0f), true);
 				}
 				break;
 			case Step::kChoose:

@@ -1497,8 +1497,7 @@ namespace VATS::Session
 					if (strike.game > 2.5f) {
 						Refund("The way is blocked");
 					}
-				} else if (!swinging || strike.game > 1.5f) {
-					Input::Walk(false);
+				} else if (Input::Walk(false); !swinging || strike.game > 1.5f) {  // close enough: stand still, also while the last swing ends
 					if (WantsKill(a_target)) {
 						strike.pick = rigged ? 0 : static_cast<std::uint32_t>(dice());
 						KillMoves::Prepare(a_target);
