@@ -138,6 +138,7 @@ namespace VATS::Core
 
 		bool slicing{ true };
 		bool severStrikes{ true };
+		bool realisticCuts{ false };  // only swords and axes take limbs off
 		bool cutHigh{ true };
 
 		bool         finisher{ true };
@@ -200,13 +201,14 @@ namespace VATS::Core
 		FloatSetting{ "fSoundVolume", &Settings::soundVolume, 0.0f, 1.0f },
 	};
 
-	inline constexpr std::array<std::pair<std::string_view, bool Settings::*>, 11> kBoolSettings{ {
+	inline constexpr std::array<std::pair<std::string_view, bool Settings::*>, 12> kBoolSettings{ {
 		{ "bLimbArmor", &Settings::limbArmor },
 		{ "bNormalHits", &Settings::normalHits },
 		{ "bStopTime", &Settings::stopTime },
 		{ "bDamageMultipliers", &Settings::damageMultipliers },
 		{ "bSlicing", &Settings::slicing },
 		{ "bSeverStrikes", &Settings::severStrikes },
+		{ "bRealisticCuts", &Settings::realisticCuts },
 		{ "bCutHigh", &Settings::cutHigh },
 		{ "bFinisher", &Settings::finisher },
 		{ "bTestTools", &Settings::testTools },
@@ -707,6 +709,22 @@ namespace VATS::Core
 		bool   boss{ false };
 	};
 
+	struct CutRule
+	{
+		bool onKill{ false };
+		bool onCritical{ false };
+	};
+
+	// Blunt weapons and spells never cut. The realistic setting also takes it from daggers, arrows and bolts.
+	constexpr CutRule CutsWith(Weapon a_weapon, const Settings& a_settings)
+	{
+		const auto& info = Info(a_weapon);
+		if (a_settings.realisticCuts && (a_weapon == Weapon::kDagger || info.ranged)) {
+			return {};
+		}
+		return { info.cutsOnKill, info.cutsOnCritical };
+	}
+
 	struct Outcome
 	{
 		float bodyDamage{ 0.0f };
@@ -724,6 +742,8 @@ namespace VATS::Core
 		const float damage = a_hit.damage * (a_hit.critical ? 2.0f : 1.0f);
 		const bool  mayCut = a_hit.cutAllowed && a_settings.slicing && CanBeCut(a_hit.limb) && !a_hit.essential;
 
+		const auto  cuts = CutsWith(a_hit.weapon, a_settings);
+
 		Outcome out;
 		out.bodyDamage = damage * (a_settings.damageMultipliers ? limb.damageToBody : 1.0f);
 		out.limbLeft = a_hit.limbLeft;
@@ -735,7 +755,7 @@ namespace VATS::Core
 		}
 
 		const bool alreadyCrippled = limbHealth > 0.0f && a_hit.limbLeft <= 0.0f;
-		if (a_hit.critical && alreadyCrippled && mayCut && a_settings.severStrikes && weapon.cutsOnCritical) {
+		if (a_hit.critical && alreadyCrippled && mayCut && a_settings.severStrikes && cuts.onCritical) {
 			if (a_hit.boss) {
 				out.bodyDamage *= 1.5f;  // bosses only take heavy damage
 			} else {
@@ -745,7 +765,7 @@ namespace VATS::Core
 		}
 
 		out.kills = !a_hit.essential && out.bodyDamage >= a_hit.health;
-		out.cuts = out.kills && mayCut && (weapon.cutsOnKill || (a_hit.critical && weapon.cutsOnCritical));
+		out.cuts = out.kills && mayCut && (cuts.onKill || (a_hit.critical && cuts.onCritical));
 		return out;
 	}
 

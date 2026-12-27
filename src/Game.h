@@ -13,6 +13,8 @@ namespace VATS::Game
 	std::optional<Core::Limb> StruckLimb(RE::Actor* a_actor, const RE::NiPoint3& a_point, float& a_distance);  // null when nothing is near
 	RE::TESObjectWEAP*   HeldWeaponForm(RE::Actor* a_actor);
 	RE::SpellItem*       HeldSpell(RE::Actor* a_actor);  // an attack spell that flies at its target, in the right hand
+	float                SpellDamage(RE::SpellItem* a_spell, RE::Actor* a_target);  // after resistance and difficulty
+	void                 EndSpell(RE::SpellItem* a_spell, RE::Actor* a_target);     // stops what it still does, such as burning
 	RE::MagicCaster::State CastState();
 	bool                 CastNow(RE::SpellItem* a_spell, RE::Actor* a_target);  // without the hands, when the game refuses
 	bool DropWeapon(RE::Actor* a_actor);  // lets go of what is in the right hand

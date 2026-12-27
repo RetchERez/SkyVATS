@@ -60,6 +60,8 @@ namespace VATS::Session
 			int             bends{ 0 };          // times the arrow was turned to another part of the body
 			float           closest{ 1e9f };     // while stepping in: the best so far, and when that was
 			float           closestAt{ 0.0f };
+			bool            again{ false };      // the second shot of the same strike
+			bool            beam{ false };       // lightning
 			bool            touched{ false };    // a spell reached the enemy; what it did follows
 			float           sinceTouch{ 0.0f };
 			float           healthSeen{ 0.0f };  // the enemy's, just before the spell
@@ -530,6 +532,7 @@ namespace VATS::Session
 			}
 			status = a_reason;
 			Game::CancelAttack();
+			Input::Attack(false);
 			Input::Walk(false);
 			// The game takes the magicka itself, and only when the spell leaves the hand.
 			if (strike.weapon != Core::Weapon::kSpell || strike.arrow != 0) {
@@ -775,6 +778,9 @@ namespace VATS::Session
 			if (!strike.hits) {
 				if (!dead) {
 					a_target->AsActorValueOwner()->RestoreActorValue(RE::ActorValue::kHealth, lost);
+					if (auto* spell = Game::HeldSpell(Player())) {
+						Game::EndSpell(spell, a_target);
+					}
 				}
 				status = dead ? "Killed" : "Miss";
 			} else if (!dead && lost < 0.5f) {
@@ -791,6 +797,24 @@ namespace VATS::Session
 			SetPhase(Phase::kAfter);
 		}
 
+		// Somebody stepped in front, or a summoned creature did: one more try before the strike is given up.
+		void Blocked()
+		{
+			if (strike.again) {
+				Refund("Something was in the way");
+				return;
+			}
+			SKSE::log::info("something was in the way; shooting once more");
+			if (strike.weapon == Core::Weapon::kSpell) {
+				Player()->AsActorValueOwner()->RestoreActorValue(RE::ActorValue::kMagicka, strike.plan.cost);
+			}
+			strike.again = true;
+			strike.arrow = 0;
+			strike.arrowPassed = strike.attacking = false;
+			strike.bends = strike.tries = 0;
+			SetPhase(Phase::kTurn);
+		}
+
 		void UpdateSpell(RE::Actor* a_target)
 		{
 			using Cast = RE::MagicCaster::State;
@@ -799,7 +823,7 @@ namespace VATS::Session
 			switch (strike.phase) {
 			case Phase::kTurn:
 				if (strike.time >= 0.12f && (cast == Cast::kNone || strike.game > 1.5f)) {
-					Game::StartAttack();
+					Input::Attack(true);
 					SetPhase(Phase::kDraw);
 				}
 				break;
@@ -808,10 +832,11 @@ namespace VATS::Session
 					if (!std::exchange(strike.attacking, true)) {
 						strike.time = strike.game = 0.0f;
 					} else if (strike.game >= 0.1f) {
-						Game::ReleaseArrow();
+						Input::Attack(false);
 						SetPhase(Phase::kRelease);
 					}
 				} else if ((cast == Cast::kNone && strike.time > 1.5f) || strike.time > 10.0f) {
+					Input::Attack(false);
 					Game::CancelAttack();
 					if (++strike.tries < 2) {
 						SetPhase(Phase::kTurn);
@@ -833,12 +858,19 @@ namespace VATS::Session
 			case Phase::kFlight:
 				if (strike.touched) {
 					LandSpell(a_target);
+				} else if (strike.beam && strike.hits && strike.game > 0.3f && spell) {
+					// Lightning is drawn in an instant and the game does not always find the enemy with it.
+					strike.healthSeen = Game::Health(a_target);
+					strike.touched = true;
+					const float damage = Game::SpellDamage(spell, a_target);
+					SKSE::log::warn("the lightning did not register; giving its {:.1f} damage ourselves", damage);
+					a_target->DoDamage(damage, Player(), true);
 				} else if (!strike.hits && (strike.arrowPassed || strike.game > 1.5f)) {
 					strike.resolved = true;
 					status = "Miss";
 					SetPhase(Phase::kAfter);
 				} else if (strike.game > 2.0f || (strike.arrowPassed && strike.game > 0.4f)) {
-					Refund("Something was in the way");
+					Blocked();
 				}
 				break;
 			default:
@@ -897,7 +929,7 @@ namespace VATS::Session
 					status = "Miss";
 					SetPhase(Phase::kAfter);
 				} else if (strike.hits && (strike.game > 2.0f || (strike.arrowPassed && strike.game > 0.4f))) {
-					Refund("Something was in the way");
+					Blocked();
 				}
 				break;
 			default:
@@ -1201,7 +1233,7 @@ namespace VATS::Session
 					limb.chance = criticalArmed && chances[i] > 0 ? 100 : ChanceNow(which);
 					limb.usable = chances[i] > 0;
 					limb.queued = queue.Count(target->GetFormID(), which);
-					limb.severs = criticalArmed && limb.crippled && settings.severStrikes && settings.slicing && Core::Info(weapon).cutsOnCritical &&
+					limb.severs = criticalArmed && limb.crippled && settings.severStrikes && settings.slicing && Core::CutsWith(weapon, settings).onCritical &&
 					              Slicing::CanCut(target.get(), which) && !Game::IsBoss(target.get());
 				}
 				view.title = enemies.size() < 2 ? std::string(target->GetDisplayFullName()) : std::format("{} ({} of {})", target->GetDisplayFullName(), current + 1, enemies.size());
@@ -1217,7 +1249,7 @@ namespace VATS::Session
 				const bool magic = weapon == Core::Weapon::kSpell;  // armor does nothing against it
 				view.armor = magic ? -1 : static_cast<int>(std::lround(armor.rating[Core::Index(selected)]));
 				view.armorStops = static_cast<int>(std::lround(armor.stops[Core::Index(selected)]));
-				view.limbArmor = !magic && std::ranges::any_of(armor.rating, [&](float a_rating) { return std::fabs(a_rating - armor.rating[0]) >= 1.0f; });
+				view.limbArmor = !magic && settings.limbArmor && std::ranges::any_of(armor.rating, [](float a_rating) { return a_rating >= 1.0f; });
 				for (std::size_t i = 0; i < Core::kLimbCount; ++i) {
 					view.limbs[i].armor = static_cast<int>(std::lround(armor.rating[i]));
 				}
@@ -1631,11 +1663,18 @@ namespace VATS::Session
 				return;
 			}
 			strike.arrow = id;
+			strike.beam = beam;
 			strike.arrowSpeed = data.linearVelocity.Length();
 			fired.push_back({ id, strike.target });
 			SetPhase(Phase::kFlight);
 			SKSE::log::info("arrow {:08X} on its way, speed {:.0f}", id, strike.arrowSpeed);
 		} else if (beam || id != strike.arrow || strike.arrowPassed || strike.resolved) {
+			return;
+		}
+
+		if (beam && strike.hits) {
+			// Turning lightning after it left the hand does not help; the game can lead it to its target.
+			data.desiredTarget = target->CreateRefHandle();
 			return;
 		}
 

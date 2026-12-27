@@ -206,3 +206,13 @@ Changed since, installed, NOT yet run in the game:
 - The QuickLoot window is hidden during VATS and the finisher.
 - F10 runs only tests marked `again` in AutoTest.cpp; with none marked it runs all.
 Next: the owner's F10 run; then kill animations on some final blows.
+
+## After run 6 (2026-12-26, 6 of 10 passed: mammoth, dragon with a sword, bow, crossbow, Firebolt, Ice Spike)
+
+Fixed since, installed, NOT yet run in the game:
+- Limb armor was the same everywhere on people: their base DamageResist already contains worn armor. Every limb box now shows its number.
+- The game refuses ActionRightAttack for spells, so all casts came from CastNow (the fallback). Now Input::Attack holds the real attack button. "the hands did not cast" in the log means it still falls back.
+- Lightning: led by desiredTarget; if it still does not register, its damage is given by us (logged as a warning).
+- A missed spell no longer leaves its burning on the enemy. A blocked shot is fired once more.
+- New setting bRealisticCuts (off): no cuts with daggers, arrows and bolts. Blunt weapons and spells never cut.
+- No penalty for bows up close: Fallout 4 has none (accuracy rises towards 95% as you get closer); blades already have +20.

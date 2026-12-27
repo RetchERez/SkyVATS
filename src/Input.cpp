@@ -20,6 +20,9 @@ namespace VATS::Input
 		bool  captured = false;
 		bool  gamepad = false;
 		bool  walking = false;
+		bool  attack = false;      // what VATS wants
+		bool  attackDown = false;  // what the game has been told
+		std::chrono::steady_clock::time_point attackSince;
 		Frame pending;
 
 		struct Stick
@@ -206,6 +209,7 @@ namespace VATS::Input
 					event->next = next;
 				}
 				if constexpr (!lead) {
+					HoldAttack(a_this, a_source);
 					// The game has just worked out the movement for this frame.
 					if (walking && Capturing()) {
 						a_this->data.moveInputVec = { 0.0f, 1.0f };
@@ -293,6 +297,27 @@ namespace VATS::Input
 
 			static void Replay(Source* a_source);
 
+			static void HoldAttack(Self* a_this, Source* a_source)
+			{
+				const bool want = attack && Capturing();
+				const auto* names = RE::UserEvents::GetSingleton();
+				if ((!want && !attackDown) || !names) {
+					return;
+				}
+				const auto now = std::chrono::steady_clock::now();
+				if (!attackDown) {
+					attackSince = now;
+				}
+				// A release must not look like a new press, so its time is never zero.
+				const float held = attackDown ? std::max(0.01f, std::chrono::duration<float>(now - attackSince).count()) : 0.0f;
+				attackDown = want;
+				if (auto* button = RE::ButtonEvent::Create(RE::INPUT_DEVICE::kMouse, names->rightAttack, 0, want ? 1.0f : 0.0f, held)) {
+					RE::InputEvent* event = button;
+					func(a_this, std::addressof(event), a_source);
+					Free(button);
+				}
+			}
+
 			static void Install()
 			{
 				REL::Relocation<std::uintptr_t> vtable{ Self::VTABLE[0] };
@@ -352,6 +377,7 @@ namespace VATS::Input
 			pending = {};
 		}
 		Walk(false);
+		Attack(false);
 	}
 
 	void Press(Action a_action) { pending.actions.push_back(a_action); }
@@ -361,4 +387,6 @@ namespace VATS::Input
 	bool UsingGamepad() { return gamepad; }
 
 	void Walk(bool a_forward) { walking = a_forward; }
+
+	void Attack(bool a_hold) { attack = a_hold; }
 }

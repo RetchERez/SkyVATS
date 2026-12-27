@@ -293,6 +293,15 @@
           }
         },
         {
+          "id": "bRealisticCuts:Slicing",
+          "type": "toggle",
+          "text": "Realistic Cutting",
+          "help": "On: only swords and axes take limbs off. Daggers, arrows and bolts do not. Maces, warhammers and spells never do.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        },
+        {
           "id": "bCutHigh:Slicing",
           "type": "toggle",
           "text": "Cut at Shoulder and Hip",

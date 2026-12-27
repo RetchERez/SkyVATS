@@ -234,6 +234,12 @@ static void Choosing()
 		CHECK(guard[Index(Limb::kLeftArm)] > guard[Index(Limb::kRightArm)] && guard[Index(Limb::kTorso)] > guard[Index(Limb::kHead)]);
 		CHECK(std::fabs(ArmorCorrection(0.0f, 20.0f) - 1.25f) < 0.001f && ArmorCorrection(20.0f, 20.0f) == 1.0f && ArmorCorrection(40.0f, 20.0f) < 1.0f);
 	}
+	{
+		Settings real;
+		CHECK(CutsWith(Weapon::kBow, real).onCritical && !CutsWith(Weapon::kMace, real).onKill && !CutsWith(Weapon::kWarhammer, real).onCritical && !CutsWith(Weapon::kSpell, real).onCritical);
+		CHECK(ApplySetting(real, "bRealisticCuts", "1") && !CutsWith(Weapon::kBow, real).onCritical && !CutsWith(Weapon::kCrossbow, real).onCritical && !CutsWith(Weapon::kDagger, real).onCritical);
+		CHECK(CutsWith(Weapon::kSword, real).onKill && CutsWith(Weapon::kBattleaxe, real).onCritical);
+	}
 	// Colours: silver unless the file says otherwise, and never too dark to see.
 	{
 		Settings look;

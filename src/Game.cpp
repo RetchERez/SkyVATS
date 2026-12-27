@@ -40,6 +40,38 @@ namespace VATS::Game
 		return nullptr;
 	}
 
+	float SpellDamage(RE::SpellItem* a_spell, RE::Actor* a_target)
+	{
+		float damage = 0.0f;
+		for (const auto* effect : a_spell->effects) {
+			const auto* base = effect ? effect->baseEffect : nullptr;
+			if (base && base->IsHostile() && base->data.primaryAV == RE::ActorValue::kHealth) {
+				const auto  by = base->data.resistVariable;
+				const float resisted = by == RE::ActorValue::kNone ? 0.0f : std::clamp(a_target->AsActorValueOwner()->GetActorValue(by), 0.0f, 100.0f);
+				damage += std::fabs(effect->GetMagnitude()) * (1.0f - resisted / 100.0f);
+			}
+		}
+		return damage * PlayerDamageMult();
+	}
+
+	void EndSpell(RE::SpellItem* a_spell, RE::Actor* a_target)
+	{
+		auto* magic = a_target->AsMagicTarget();
+		auto* effects = magic ? magic->GetActiveEffectList() : nullptr;
+		if (!effects) {
+			return;
+		}
+		std::vector<RE::ActiveEffect*> ours;
+		for (auto* effect : *effects) {
+			if (effect && effect->spell == a_spell && effect->caster.get().get() == RE::PlayerCharacter::GetSingleton()) {
+				ours.push_back(effect);
+			}
+		}
+		for (auto* effect : ours) {
+			effect->Dispel(true);
+		}
+	}
+
 	RE::MagicCaster::State CastState()
 	{
 		const auto* caster = RE::PlayerCharacter::GetSingleton()->GetMagicCaster(RE::MagicSystem::CastingSource::kRightHand);
@@ -339,7 +371,9 @@ namespace VATS::Game
 				}
 			}
 		}
-		const float natural = a_actor->AsActorValueOwner()->GetBaseActorValue(RE::ActorValue::kDamageResist);
+		// The base value of people already contains what they wear, so only spells such as Oakflesh count
+		// as protection everywhere. Whoever wears nothing has one value for the whole body.
+		const float natural = std::max(0.0f, a_actor->GetActorValueModifier(RE::ACTOR_VALUE_MODIFIER::kTemporary, RE::ActorValue::kDamageResist));
 		out.rating = Core::LimbArmor(total, natural, worn);
 		// Each worn piece also stops a little by itself; a bare limb gets nothing from that.
 		const float pieces = std::max(0.0f, a_actor->GetArmorBaseFactorSum());
