@@ -227,7 +227,7 @@
           "id": "bShowDamage:Balance",
           "type": "toggle",
           "text": "Show Expected Damage",
-          "help": "The bars drop to what should be left after your chosen strikes, and one more at the limb you aim at, if they hit.",
+          "help": "The red part of a bar is what your chosen strikes should take, and one more at the limb you aim at, if they hit.",
           "valueOptions": {
             "sourceType": "ModSettingBool"
           }

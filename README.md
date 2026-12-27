@@ -24,7 +24,7 @@ Slow time, pick a limb, queue your strikes and watch them play out. SkyVATS brin
 - **Finisher moment:** time slows as your blade is about to kill the last enemy, and you choose what comes off
 - **Critical meter:** fills as you hit, criticals never miss
 - **Grows with your skill:** a beginner manages two to four strikes, a master fills the queue
-- **Damage before you strike:** the light part of a bar is what is left after your chosen strikes, the black part is gone
+- **Damage before you strike:** the light part of a bar is what is left after your chosen strikes, the red part is what they would take, the black part is already gone
 - **Resistances:** one short line tells you if the enemy is weak to, resists or is immune to your spell
 - **Your colors:** silver, Fallout 4 green, amber, ice blue or your own
 - **Keyboard and gamepad:** both work at the same time, and every button can be changed

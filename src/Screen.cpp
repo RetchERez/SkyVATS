@@ -275,13 +275,16 @@ namespace VATS::Screen
 
 		void Bar(float a_x, float a_y, float a_width, float a_height, float a_share, int a_color, float a_after = 2.0f)
 		{
-			// Black: what is gone, and what the chosen strikes would take.
+			// Black: what is gone. Red: what the chosen strikes would take.
 			Box(a_x - 2.0f, a_y - 2.0f, a_width + 4.0f, a_height + 4.0f, kBlack, 92.0f);
 			Frame(a_x - 2.0f, a_y - 2.0f, a_width + 4.0f, a_height + 4.0f, 1.0f, a_color, 70.0f);
 			const float share = std::clamp(a_share, 0.0f, 1.0f);
 			const float after = std::clamp(a_after, 0.0f, share);
 			if (after > 0.0f) {
 				Box(a_x, a_y, a_width * after, a_height, a_color, 82.0f);
+			}
+			if (share > after) {
+				Box(a_x + a_width * after, a_y, a_width * (share - after), a_height, kRed, 90.0f);
 			}
 		}
 
@@ -509,11 +512,10 @@ namespace VATS::Screen
 				if (limb.severs) {
 					Box(x + 8.0f * scale, lowTop, tagWidth, 12.0f * scale, color, 100.0f);
 				} else {
-					// Blacked out, in red whatever the colour of the rest (owner).
-					Box(x + 8.0f * scale, lowTop, tagWidth, 12.0f * scale, kBlack, 100.0f);
-					Frame(x + 8.0f * scale, lowTop, tagWidth, 12.0f * scale, 1.0f, kRed, 90.0f);
+					// Completely red, whatever the colour of the rest (owner).
+					Box(x + 8.0f * scale, lowTop, tagWidth, 12.0f * scale, kRed, 100.0f);
 				}
-				SetText(kFirstTag + i, std::format("<p align='center'>{}</p>", Styled(limb.severs ? "Sever" : "Crippled", limb.severs ? kBlack : kRed, 10.0f)), x + 8.0f * scale, lowTop - 2.0f - 0.2f * scale, tagWidth, 18.0f * scale);
+				SetText(kFirstTag + i, std::format("<p align='center'>{}</p>", Styled(limb.severs ? "Sever" : "Crippled", kBlack, 10.0f)), x + 8.0f * scale, lowTop - 2.0f - 0.2f * scale, tagWidth, 18.0f * scale);
 			} else {
 				SetText(kFirstTag + i, "", 0.0f, 0.0f, 10.0f, 10.0f);
 				Bar(x + 10.0f * scale, lowTop + 4.0f * scale, labelWidth - 20.0f * scale, 4.0f * scale, static_cast<Core::Limb>(i) == Core::Limb::kTorso ? a_view.health : limb.left, limb.usable ? ink.base : color,
