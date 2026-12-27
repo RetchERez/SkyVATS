@@ -303,3 +303,4 @@ All 115 learnable spells (game, DLC, installed Creation Club) were checked with 
 - Test faults, not mod faults: "Left hand only" and "An enemy that cannot die" (the flag was set only on the actor). Not run again.
 - Owner: does not want long test runs. Only 14 tests are marked now. Bars: light grey for what stays, black for what goes.
 - Owner (2026-12-27): the number by the shield is the armor piece's own value (gloves worth 7 show 7), no percent. `Core::ShownArmor` is only for the screen; the damage still uses `Core::LimbArmor`.
+- A bare limb shows 0 when the enemy wears anything; an enemy without any armor shows no shield at all.

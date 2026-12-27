@@ -429,8 +429,8 @@ namespace VATS::Screen
 		}
 		SetText(kStatus, std::format("<p align='center'>{}</p>", Styled(Escape(a_view.status), ink.base, 14.0f)), middle - 350.0f, statusTop, 700.0f, 25.0f * scale);
 
-		// Its armor, beside the bar, unless each limb shows its own.
-		if (a_view.armor >= 0 && !a_view.limbArmor) {
+		// Its armor, beside the bar, unless each limb shows its own or it has none at all.
+		if (a_view.armor > 0 && !a_view.limbArmor) {
 			const float size = 18.0f * scale;
 			const float center = barTop + 3.5f;
 			DrawShield(middle + 164.0f, center - size * 0.5f, size, ink.base);
