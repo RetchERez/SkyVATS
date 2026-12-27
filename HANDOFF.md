@@ -328,3 +328,9 @@ All 115 learnable spells (game, DLC, installed Creation Club) were checked with 
 - The dragon was refused as "behind" because it turns its neck; that check is skipped for dragons. Unproven.
 - 14 tests are marked, "Standing, sword" and spriggan as controls. Installed as pkg38. None of this has been seen in the game yet.
 - `tools/make_pages.py` now has a technical section (TECH, WHY, AVOID) and links every other mod by itself; it stops when a name in LINKS is left without a link.
+
+## Run 18 (2026-12-27 10:51): 13 of 14
+
+- Kill animations run, both fighters join, and the enemy dies: people with sword, fists, greatsword and battleaxe (beheading too), sabre cat, dragon, gargoyle, Vampire Lord, from behind, sneaking. In 10 of these 12 our `Finish` did the killing, when the player's part ended.
+- Failed: spriggan, refused at once while it was attacking (it started fine in an earlier run). `UpdateKill` now stops the attack and asks again every 0.1 s for up to 0.7 s before the ordinary strike. Installed as pkg39, not yet seen in the game. Only three spriggan fights are marked.
+- 000F4690 (battleaxe beheading) is always refused; the next animation plays and our own cut takes the head.

@@ -1339,7 +1339,14 @@ namespace VATS::Session
 				if (a_target->IsDead()) {
 					Refund("Already Down");
 				} else if (strike.game >= std::max(0.1f, strike.next) && !PlayKill(a_target)) {
-					SwingInstead(a_target);
+					// The game refuses while an attack or a spell is still under way, so stop that and ask again.
+					// Those who are down are always refused.
+					if (strike.game < 0.7f && !KillMoves::IsDown(a_target)) {
+						KillMoves::Prepare(a_target);
+						strike.next = strike.game + 0.1f;
+					} else {
+						SwingInstead(a_target);
+					}
 				}
 				return;
 			}
