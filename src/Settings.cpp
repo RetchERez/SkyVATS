@@ -1,5 +1,7 @@
 #include "Settings.h"
 
+#include "Others.h"
+
 namespace VATS
 {
 	namespace
@@ -25,6 +27,10 @@ namespace VATS
 			for (const auto& line : problems) {
 				SKSE::log::warn("{}: ignored setting: {}", path, line);
 			}
+		}
+		if (loaded.damageMultipliers && Others::LimbDamageMod()) {
+			loaded.damageMultipliers = false;
+			SKSE::log::info("another mod already changes the damage to limbs, so ours stays off");
 		}
 		settings = loaded;
 		SKSE::log::info("settings: enter {} / {}, slow speed {:.2f}{}, slicing {}, finisher {}", Core::KeyName(settings.keyEnter),

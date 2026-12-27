@@ -1,4 +1,5 @@
 #include "Session.h"
+#include "Others.h"
 
 #include "Game.h"
 #include "KillMoves.h"
@@ -2016,6 +2017,7 @@ namespace VATS::Session
 			if (state != State::kIdle) {
 				Stop("a menu opened");
 			}
+			Others::LetGo(false);
 			ClearPicture();
 			return;
 		}
@@ -2023,6 +2025,7 @@ namespace VATS::Session
 			Stop("you died");
 		}
 
+		Others::LetGo(state != State::kIdle);
 		if (state == State::kIdle) {
 			ReturnView();
 		}
