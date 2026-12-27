@@ -115,6 +115,8 @@ namespace VATS::Session
 		bool                 rigKill = false;
 		int                  killMoves = 0;
 		int                  sneaks = 0;  // hits the game took for sneak attacks
+		float                spellExpected = 0.0f;
+		float                spellWas = -1.0f;
 		std::optional<bool>  rigged;  // set by the automatic test
 		Round                lastRound;
 		State                state = State::kIdle;
@@ -418,10 +420,12 @@ namespace VATS::Session
 				const auto done = std::ranges::count_if(plays, [](const Play& a_play) { return !a_play.result.empty(); });
 				Say(std::format("{} of {} Strikes Hit", landed, done));
 				messageTime = 3.5f;
-				lastRound = { a_reason, static_cast<int>(done), landed, killMoves, sneaks };
+				lastRound = { a_reason, static_cast<int>(done), landed, killMoves, sneaks, spellExpected, spellWas };
 			}
 			plays.clear();
 			landed = killMoves = sneaks = 0;
+			spellExpected = 0.0f;
+			spellWas = -1.0f;
 			Game::CancelAttack(leftHand);
 			Input::Capture(false);
 			TimeControl::Release(a_reason.c_str());
@@ -973,6 +977,10 @@ namespace VATS::Session
 				return;  // the damage comes a moment after the touch
 			}
 			strike.resolved = true;
+			if (strike.hits && strike.held.magic) {
+				spellExpected = Game::SpellDamage(strike.held.magic, a_target) * (strike.spray ? Core::kSprayTime : 1.0f);
+				spellWas = lost;
+			}
 			if (!strike.hits) {
 				if (!dead) {
 					a_target->AsActorValueOwner()->RestoreActorValue(RE::ActorValue::kHealth, lost);
@@ -2167,6 +2175,12 @@ namespace VATS::Session
 	{
 		std::scoped_lock guard(lock);
 		return lastRound;
+	}
+
+	std::string Resists()
+	{
+		std::scoped_lock guard(pictureLock);
+		return picture.view.resists;
 	}
 
 	void Select(Core::Limb a_limb)

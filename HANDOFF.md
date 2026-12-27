@@ -305,3 +305,4 @@ All 115 learnable spells (game, DLC, installed Creation Club) were checked with 
 - Owner (2026-12-27): the number by the shield is the armor piece's own value (gloves worth 7 show 7), no percent. `Core::ShownArmor` is only for the screen; the damage still uses `Core::LimbArmor`.
 - A bare limb shows 0 when the enemy wears anything; an enemy without any armor shows no shield at all.
 - Spells: one line beside the health bar when the enemy resists the spell in hand, is weak or immune to it (`Game::ResistanceTo`). The expected damage now also counts weaknesses, and magic resistance on top of fire, frost and shock.
+- Four resistance tests (Kind::kResist): weak, resists, immune, and fire plus magic resistance together. Each compares the line on the screen and the expected with the real damage. 18 tests are marked now. Resistances come from the races in Skyrim.esm.

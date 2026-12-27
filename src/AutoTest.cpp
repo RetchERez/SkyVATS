@@ -40,6 +40,7 @@ namespace VATS::AutoTest
 			kFriend,    // someone who is no enemy: VATS must not open
 			kBeast,     // as a werewolf or Vampire Lord; the weapon is the race
 			kArmor,     // its helmet is taken off: the head must be the weak spot
+			kResist,    // the screen must name the resistance, and the spell must do the damage that follows from it
 			kCuts       // the 20 cuts of SelfTest
 		};
 
@@ -65,6 +66,7 @@ namespace VATS::AutoTest
 			bool        again{ false };  // run this one; when none is marked, all are run
 			bool        left{ false };   // with the left hand
 			Pose        pose{ Pose::kFacing };
+			const char* line{ "" };  // what the screen must say about resistances
 		};
 
 		constexpr auto kAll = std::to_array<Test>({
@@ -131,6 +133,10 @@ namespace VATS::AutoTest
 			{ "Calm", 0x00023ABE, 0x0004DEE9, 6, 1, Limb::kTorso, Kind::kEffect, false },
 			{ "Soul Trap", kChief, 0x0004DBA4, 6, 1, Limb::kTorso, Kind::kEffect, false },
 			{ "Ice Storm", kChief, 0x00045F9C, 6, 2, Limb::kTorso, Kind::kFight, false },
+			{ "Weak to fire, frost troll", 0x00023ABB, 0x00012FD0, 6, 1, Limb::kTorso, Kind::kResist, false, true, false, Pose::kFacing, "Weak to Fire 50%" },
+			{ "Resists frost, frost troll", 0x00023ABB, 0x0002B96C, 6, 1, Limb::kTorso, Kind::kResist, false, true, false, Pose::kFacing, "Resists Frost 33%" },
+			{ "Immune to fire, flame atronach", 0x00023AA6, 0x00012FD0, 6, 1, Limb::kTorso, Kind::kResist, false, true, false, Pose::kFacing, "Immune to Fire" },
+			{ "Resists fire and magic, bandit", 0x0003DE8A, 0x00012FD0, 6, 1, Limb::kTorso, Kind::kResist, false, true, false, Pose::kFacing, "Resists Fire 75%" },
 			{ "Armor on each limb", kChief, kSword, 6, 2, Limb::kHead, Kind::kArmor, true },
 			{ "Banish Daedra", 0x00023AA6, 0x0006D22C, 6, 1, Limb::kTorso, Kind::kNothing, false },
 			{ "Heal Other on the undead", 0x0005593B, 0x00012FD2, 6, 1, Limb::kTorso, Kind::kNothing, false },
@@ -515,6 +521,11 @@ namespace VATS::AutoTest
 			if (Now().still || Unaware() || Now().kind == Kind::kSever) {
 				actor->EnableAI(false);
 			}
+			if (std::string_view(Now().line) == "Resists Fire 75%") {
+				// Half against fire, and half of the rest against all magic.
+				actor->AsActorValueOwner()->SetActorValue(RE::ActorValue::kResistFire, 50.0f);
+				actor->AsActorValueOwner()->SetActorValue(RE::ActorValue::kResistMagic, 50.0f);
+			}
 			enemy = actor->GetHandle();
 		}
 
@@ -644,6 +655,13 @@ namespace VATS::AutoTest
 				if (now.queued != static_cast<std::size_t>(Now().strikes)) {
 					Wrong(std::format("{} strikes queued instead of {}", now.queued, Now().strikes));
 				}
+				if (Now().kind == Kind::kResist) {
+					const auto said = Session::Resists();
+					SKSE::log::info("TEST   {}: the screen says \"{}\"", Now().name, said);
+					if (said != Now().line) {
+						Wrong(std::format("the screen says \"{}\" instead of \"{}\"", said, Now().line));
+					}
+				}
 				if (Beast() && Game::InHand(RE::PlayerCharacter::GetSingleton(), false).weapon != Core::Weapon::kClaws) {
 					Wrong("it is not a beast, so these are not claws");
 				}
@@ -690,6 +708,17 @@ namespace VATS::AutoTest
 			if (Now().kind == Kind::kMiss) {
 				if (round.landed != 0 || after < healthBefore - 0.5f) {
 					Wrong("a strike that should miss did damage");
+				}
+				return;
+			}
+			if (Now().kind == Kind::kResist) {
+				SKSE::log::info("TEST   {}: damage expected {:.1f}, was {:.1f}", Now().name, round.spellExpected, round.spellWas);
+				if (round.reason != "strikes done" || round.done != 1) {
+					Wrong("the strike did not end properly: " + round.reason);
+				} else if (round.spellWas < 0.0f) {
+					Wrong("the spell did not hit");
+				} else if (std::abs(round.spellWas - round.spellExpected) > std::max(1.0f, round.spellExpected * 0.1f)) {
+					Wrong(std::format("the spell did {:.1f} damage instead of {:.1f}", round.spellWas, round.spellExpected));
 				}
 				return;
 			}

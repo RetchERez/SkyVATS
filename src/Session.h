@@ -42,10 +42,13 @@ namespace VATS::Session
 		int         landed{ 0 };
 		int         killMoves{ 0 };
 		int         sneaks{ 0 };
+		float       spellExpected{ 0.0f };  // of the last spell that hit
+		float       spellWas{ -1.0f };
 	};
 
 	Status Now();
 	Round  LastRound();
+	std::string Resists();  // the line about resistances that is on the screen
 	void   Select(Core::Limb a_limb);
 	void   RigKill(bool a_always);  // while rigged: always or never a kill animation
 	void   Rig(std::optional<bool> a_hits);  // decides every strike instead of the dice
