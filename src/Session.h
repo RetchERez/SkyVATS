@@ -31,6 +31,7 @@ namespace VATS::Session
 	{
 		Doing               doing{};
 		Core::PerLimb<bool> usable{};
+		bool                left{ false };  // the hand in use
 		std::size_t         queued{ 0 };
 	};
 

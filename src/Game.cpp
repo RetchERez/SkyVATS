@@ -15,13 +15,11 @@ namespace VATS::Game
 		}
 	}
 
-	RE::TESObjectWEAP* HeldWeaponForm(RE::Actor* a_actor)
+	RE::TESObjectWEAP* HeldWeaponForm(RE::Actor* a_actor, bool a_left)
 	{
-		auto* object = a_actor ? a_actor->GetEquippedObject(false) : nullptr;
+		auto* object = a_actor ? a_actor->GetEquippedObject(a_left) : nullptr;
 		return object ? object->As<RE::TESObjectWEAP>() : nullptr;
 	}
-
-	Core::Weapon HeldWeapon(RE::Actor* a_actor) { return HeldSpell(a_actor) ? Core::Weapon::kSpell : Kind(HeldWeaponForm(a_actor)); }
 
 	// Takes health. Not every such effect is marked as hostile, Vampire's Bane for one, and mods differ too.
 	static bool Hurts(const RE::EffectSetting* a_effect)
@@ -30,25 +28,109 @@ namespace VATS::Game
 		       (a_effect->data.primaryAV == RE::ActorValue::kHealth || a_effect->data.secondaryAV == RE::ActorValue::kHealth);
 	}
 
-	RE::SpellItem* HeldSpell(RE::Actor* a_actor)
+	// Meant for an enemy: it hurts, or it calms, frightens, paralyzes and so on. Calm is not marked as hostile.
+	static bool Affects(const RE::EffectSetting* a_effect)
 	{
-		auto* form = a_actor->GetEquippedObject(false);
-		auto* spell = form ? form->As<RE::SpellItem>() : nullptr;
-		using Type = RE::MagicSystem::CastingType;
-		if (!spell || spell->GetDelivery() != RE::MagicSystem::Delivery::kAimed || (spell->GetCastingType() != Type::kFireAndForget && !IsSpray(spell))) {
-			return nullptr;
-		}
-		for (const auto* effect : spell->effects) {
-			const auto* base = effect ? effect->baseEffect : nullptr;
-			const auto* flies = base ? base->data.projectileBase : nullptr;
-			if (flies && Hurts(base) && (flies->IsMissile() || flies->IsBeam() || (IsSpray(spell) && flies->IsFlamethrower()))) {
-				return spell;
-			}
-		}
-		return nullptr;
+		return a_effect && (a_effect->IsHostile() || a_effect->IsDetrimental() || a_effect->HasArchetype(RE::EffectArchetypes::ArchetypeID::kCalm));
 	}
 
-	float SpellDamage(RE::SpellItem* a_spell, RE::Actor* a_target)
+	// Aimed by the rules of the game, but made for the ground: the three walls and the Ash Guardian. Nothing
+	// in their data tells them from Flames and the like. Runes and summons have a delivery of their own.
+	static bool ForTheGround(const RE::MagicItem* a_magic)
+	{
+		static const auto guardian = []() {
+			auto*       data = RE::TESDataHandler::GetSingleton();
+			const auto* form = data ? data->LookupForm(0x17782, "Dragonborn.esm") : nullptr;
+			return form ? form->GetFormID() : 0;
+		}();
+		const auto id = a_magic->GetFormID();
+		return id == 0x00035D7F || id == 0x00035D80 || id == 0x00035D81 || (guardian != 0 && id == guardian);
+	}
+
+	// Can it be aimed at an enemy? And does it act on all of the enemy, not on the limb it touches?
+	static bool Aimed(const RE::MagicItem* a_magic, bool& a_whole)
+	{
+		using Delivery = RE::MagicSystem::Delivery;
+		if (!a_magic || ForTheGround(a_magic) || (a_magic->GetDelivery() != Delivery::kAimed && a_magic->GetDelivery() != Delivery::kTargetActor)) {
+			return false;
+		}
+		bool aimed = false;
+		bool hurts = false;
+		bool cone = false;
+		for (const auto* effect : a_magic->effects) {
+			const auto* base = effect ? effect->baseEffect : nullptr;
+			const auto* flies = base ? base->data.projectileBase : nullptr;
+			if (!flies || !Affects(base) || !(flies->IsMissile() || flies->IsBeam() || flies->IsCone() || (IsSpray(a_magic) && flies->IsFlamethrower()))) {
+				continue;
+			}
+			aimed = true;
+			if (Hurts(base)) {
+				hurts = true;
+				cone |= flies->IsCone();
+			}
+		}
+		a_whole = !hurts || cone;
+		return aimed;
+	}
+
+	Held InHand(RE::Actor* a_actor, bool a_left)
+	{
+		constexpr RE::FormID kBothHands = 0x00013F45;
+		Held  held;
+		auto* object = a_actor ? a_actor->GetEquippedObject(a_left) : nullptr;
+		held.left = a_left;
+		if (!object) {
+			const auto* menus = RE::MenuControls::GetSingleton();
+			if (a_actor && !a_left && !(menus && menus->InBeastForm())) {
+				held.weapon = Core::Weapon::kFist;
+				held.name = "Fists";
+			}
+			return held;
+		}
+		held.name = object->GetName();
+		if (auto* weapon = object->As<RE::TESObjectWEAP>()) {
+			held.form = weapon;
+			if (weapon->IsStaff()) {
+				held.staff = true;
+				held.magic = weapon->formEnchanting;
+			} else if (const auto kind = Kind(weapon); !a_left || kind == Core::Weapon::kDagger || kind == Core::Weapon::kSword || kind == Core::Weapon::kWarAxe || kind == Core::Weapon::kMace) {
+				held.weapon = kind;
+			}
+		} else if (auto* scroll = object->As<RE::ScrollItem>()) {
+			held.scroll = scroll;
+			held.magic = scroll;
+		} else if (auto* spell = object->As<RE::SpellItem>()) {
+			const auto* slot = spell->GetEquipSlot();
+			if (!a_left || !slot || slot->GetFormID() != kBothHands) {  // one that takes both hands counts once
+				held.magic = spell;
+			}
+		}
+		if (held.magic) {
+			if (Aimed(held.magic, held.whole)) {
+				held.weapon = Core::Weapon::kSpell;
+			} else {
+				held.magic = nullptr;
+				held.ground = true;
+			}
+		}
+		return held;
+	}
+
+	bool Works(RE::MagicItem* a_magic, RE::Actor* a_target)
+	{
+		auto* magic = a_target->AsMagicTarget();
+		auto* effects = magic ? magic->GetActiveEffectList() : nullptr;
+		if (effects) {
+			for (const auto* effect : *effects) {
+				if (effect && effect->spell == a_magic && effect->caster.get().get() == RE::PlayerCharacter::GetSingleton()) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	float SpellDamage(RE::MagicItem* a_spell, RE::Actor* a_target)
 	{
 		float damage = 0.0f;
 		for (const auto* effect : a_spell->effects) {
@@ -62,7 +144,7 @@ namespace VATS::Game
 		return damage * PlayerDamageMult();
 	}
 
-	void EndSpell(RE::SpellItem* a_spell, RE::Actor* a_target)
+	void EndSpell(RE::MagicItem* a_spell, RE::Actor* a_target)
 	{
 		auto* magic = a_target->AsMagicTarget();
 		auto* effects = magic ? magic->GetActiveEffectList() : nullptr;
@@ -80,30 +162,36 @@ namespace VATS::Game
 		}
 	}
 
-	bool IsSpray(const RE::SpellItem* a_spell) { return a_spell && a_spell->GetCastingType() == RE::MagicSystem::CastingType::kConcentration; }
+	bool IsSpray(const RE::MagicItem* a_spell) { return a_spell && a_spell->GetCastingType() == RE::MagicSystem::CastingType::kConcentration; }
 
-	float SpellReach(RE::SpellItem* a_spell)
+	float SpellReach(RE::MagicItem* a_spell)
 	{
 		float reach = 0.0f;
 		for (const auto* effect : a_spell->effects) {
 			const auto* base = effect ? effect->baseEffect : nullptr;
-			if (Hurts(base) && base->data.projectileBase) {
+			if (Affects(base) && base->data.projectileBase) {
 				reach = std::max(reach, base->data.projectileBase->data.range);
 			}
+		}
+		// Some, such as Soul Trap, have a limit of their own, in feet.
+		if (const float feet = a_spell->GetRange(); feet > 0.0f && a_spell->GetDelivery() == RE::MagicSystem::Delivery::kTargetActor) {
+			reach = std::min(reach, feet * 21.3f);
 		}
 		return reach * 0.95f;
 	}
 
-	RE::MagicCaster::State CastState()
+	static RE::MagicSystem::CastingSource Source(bool a_left) { return a_left ? RE::MagicSystem::CastingSource::kLeftHand : RE::MagicSystem::CastingSource::kRightHand; }
+
+	RE::MagicCaster::State CastState(bool a_left)
 	{
-		const auto* caster = RE::PlayerCharacter::GetSingleton()->GetMagicCaster(RE::MagicSystem::CastingSource::kRightHand);
+		const auto* caster = RE::PlayerCharacter::GetSingleton()->GetMagicCaster(Source(a_left));
 		return caster ? caster->state.get() : RE::MagicCaster::State::kNone;
 	}
 
-	bool CastNow(RE::SpellItem* a_spell, RE::Actor* a_target)
+	bool CastNow(RE::MagicItem* a_spell, RE::Actor* a_target, bool a_left)
 	{
 		auto* player = RE::PlayerCharacter::GetSingleton();
-		auto* caster = player->GetMagicCaster(RE::MagicSystem::CastingSource::kRightHand);
+		auto* caster = player->GetMagicCaster(Source(a_left));
 		const float cost = a_spell->CalculateMagickaCost(player);
 		if (!caster || player->AsActorValueOwner()->GetActorValue(RE::ActorValue::kMagicka) < cost) {
 			return false;
@@ -120,6 +208,8 @@ namespace VATS::Game
 			return Core::Weapon::kNone;
 		}
 		switch (weapon->GetWeaponType()) {
+		case Type::kHandToHandMelee:
+			return Core::Weapon::kFist;
 		case Type::kOneHandDagger:
 			return Core::Weapon::kDagger;
 		case Type::kOneHandSword:
@@ -141,11 +231,12 @@ namespace VATS::Game
 		}
 	}
 
-	float WeaponSkill(RE::Actor* a_actor, Core::Weapon a_weapon)
+	float WeaponSkill(RE::Actor* a_actor, const Held& a_held)
 	{
+		const auto a_weapon = a_held.weapon;
 		auto value = RE::ActorValue::kOneHanded;
 		if (a_weapon == Core::Weapon::kSpell) {
-			const auto* spell = HeldSpell(a_actor);
+			const auto* spell = a_held.magic;
 			value = spell ? spell->GetAssociatedSkill() : RE::ActorValue::kNone;
 			if (value == RE::ActorValue::kNone) {
 				value = RE::ActorValue::kDestruction;
@@ -482,19 +573,19 @@ namespace VATS::Game
 		return on_ground != nullptr;
 	}
 
-	bool StartAttack() { return Act(0x13005, "attackStart"); }     // ActionRightAttack
+	bool StartAttack(bool a_left) { return a_left ? Act(0x13004, "attackStartLeftHand") : Act(0x13005, "attackStart"); }  // ActionLeftAttack, ActionRightAttack
 	bool ReleaseArrow() { return Act(0x13454, "attackRelease"); }  // ActionRightRelease
 
-	void CancelAttack()
+	void CancelAttack(bool a_left)
 	{
 		const auto state = RE::PlayerCharacter::GetSingleton()->AsActorState()->GetAttackState();
 		if (state == RE::ATTACK_STATE_ENUM::kBowDraw || state == RE::ATTACK_STATE_ENUM::kBowAttached || state == RE::ATTACK_STATE_ENUM::kBowDrawn) {
 			Act(0x13456, "attackStop");  // ActionRightInterrupt
 		}
 		using Cast = RE::MagicCaster::State;
-		if (const auto cast = CastState(); HeldSpell(RE::PlayerCharacter::GetSingleton()) && (cast == Cast::kRequested || cast == Cast::kCharge || cast == Cast::kReady)) {
-			Act(0x13456, "attackStop");
-			if (auto* caster = RE::PlayerCharacter::GetSingleton()->GetMagicCaster(RE::MagicSystem::CastingSource::kRightHand)) {
+		if (const auto cast = CastState(a_left); InHand(RE::PlayerCharacter::GetSingleton(), a_left).magic && (cast == Cast::kRequested || cast == Cast::kCharge || cast == Cast::kReady)) {
+			Act(a_left ? 0x13453 : 0x13456, "attackStop");  // ActionLeftInterrupt, ActionRightInterrupt
+			if (auto* caster = RE::PlayerCharacter::GetSingleton()->GetMagicCaster(Source(a_left))) {
 				caster->InterruptCast(true);
 			}
 		}

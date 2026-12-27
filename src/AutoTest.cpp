@@ -29,6 +29,7 @@ namespace VATS::AutoTest
 			kSever,     // a critical on a crippled limb
 			kFinisher,  // a killing blow outside VATS
 			kDrop,      // a crippled arm lets go of its weapon
+			kEffect,    // a spell that does no damage must take hold
 			kArmor,     // its helmet is taken off: the head must be the weak spot
 			kCuts       // the 20 cuts of SelfTest
 		};
@@ -44,6 +45,7 @@ namespace VATS::AutoTest
 			Kind        kind{ Kind::kFight };
 			bool        still{ false };  // no mind of its own
 			bool        again{ false };  // run this one; when none is marked, all are run
+			bool        left{ false };   // with the left hand
 		};
 
 		constexpr auto kAll = std::to_array<Test>({
@@ -100,6 +102,16 @@ namespace VATS::AutoTest
 			{ "Chain Lightning", kChief, 0x00045F9D, 6, 2, Limb::kHead, Kind::kFight, false, true },
 			{ "Lightning Storm", kChief, 0x0007E8E5, 6, 1, Limb::kTorso, Kind::kFight, false, true },
 			{ "Vampire's Bane", 0x0005593B, 0x020038B6, 6, 2, Limb::kHead, Kind::kFight, false, true },
+			{ "Left-hand sword", kChief, kSword, 6, 2, Limb::kRightArm, Kind::kFight, false, true, true },
+			{ "Fists", kChief, 0, 6, 3, Limb::kHead, Kind::kFight, false, true },
+			{ "Left-hand Firebolt", kChief, 0x00012FD0, 6, 2, Limb::kHead, Kind::kFight, false, true, true },
+			{ "Staff of Firebolts", kChief, 0x0004C6CA, 6, 2, Limb::kHead, Kind::kFight, false, true },
+			{ "Staff of Flames", kChief, 0x0004DEE0, 6, 2, Limb::kLeftArm, Kind::kFight, false, true },
+			{ "Scroll of Firebolt", kChief, 0x00096598, 6, 2, Limb::kTorso, Kind::kFight, false, true },
+			{ "Paralyze", kChief, 0x0005AD5F, 6, 1, Limb::kTorso, Kind::kEffect, false, true },
+			{ "Calm", 0x00023ABE, 0x0004DEE9, 6, 1, Limb::kTorso, Kind::kEffect, false, true },
+			{ "Soul Trap", kChief, 0x0004DBA4, 6, 1, Limb::kTorso, Kind::kEffect, false, true },
+			{ "Ice Storm", kChief, 0x00045F9C, 6, 2, Limb::kTorso, Kind::kFight, false, true },
 			{ "Armor on each limb", kChief, kSword, 6, 2, Limb::kHead, Kind::kArmor, true, true },
 			{ "Misses with a sword", kChief, 0x00012EB7, 6, 2, Limb::kHead, Kind::kMiss },
 			{ "Misses with a bow", kChief, 0x00013985, 6, 2, Limb::kHead, Kind::kMiss },
@@ -223,8 +235,20 @@ namespace VATS::AutoTest
 		}
 
 		bool Crossbow() { return Now().weapon == 0x02000801; }
-		bool Spell() { return RE::TESForm::LookupByID<RE::SpellItem>(Now().weapon) != nullptr; }
-		bool Spray() { return Game::IsSpray(RE::TESForm::LookupByID<RE::SpellItem>(Now().weapon)); }
+		// A spell, a scroll or what a staff shoots.
+		RE::MagicItem* Magic()
+		{
+			auto* form = RE::TESForm::LookupByID(Now().weapon);
+			if (auto* weapon = form ? form->As<RE::TESObjectWEAP>() : nullptr) {
+				return weapon->IsStaff() ? weapon->formEnchanting : nullptr;
+			}
+			if (auto* scroll = form ? form->As<RE::ScrollItem>() : nullptr) {
+				return scroll;
+			}
+			return form ? form->As<RE::SpellItem>() : nullptr;
+		}
+		bool Spell() { return Magic() != nullptr; }
+		bool Spray() { return Game::IsSpray(Magic()); }
 		// Anything that is shot from a distance.
 		bool Bow() { return Now().weapon == kBow || Now().weapon == 0x00013985 || Crossbow() || Spell(); }
 
@@ -250,7 +274,7 @@ namespace VATS::AutoTest
 			auto* player = RE::PlayerCharacter::GetSingleton();
 			auto* values = player->AsActorValueOwner();
 			auto* equip = RE::ActorEquipManager::GetSingleton();
-			for (const auto skill : { RE::ActorValue::kOneHanded, RE::ActorValue::kTwoHanded, RE::ActorValue::kArchery, RE::ActorValue::kDestruction }) {
+			for (const auto skill : { RE::ActorValue::kOneHanded, RE::ActorValue::kTwoHanded, RE::ActorValue::kArchery, RE::ActorValue::kDestruction, RE::ActorValue::kIllusion, RE::ActorValue::kAlteration, RE::ActorValue::kConjuration }) {
 				values->SetActorValue(skill, 50.0f);
 			}
 			values->SetActorValue(RE::ActorValue::kStamina, 400.0f);
@@ -260,12 +284,28 @@ namespace VATS::AutoTest
 			values->RestoreActorValue(RE::ActorValue::kHealth, 1000.0f);
 			auto* weapon = RE::TESForm::LookupByID<RE::TESBoundObject>(Now().weapon);
 			auto* arrows = RE::TESForm::LookupByID<RE::TESBoundObject>(Crossbow() ? 0x02000BB3 : kArrow);
-			if ((!weapon && !Spell()) || !equip) {
+			const auto* rightSlot = RE::TESForm::LookupByID<RE::BGSEquipSlot>(0x13F42);
+			const auto* leftSlot = RE::TESForm::LookupByID<RE::BGSEquipSlot>(0x13F43);
+			const bool  fists = Now().weapon == 0;
+			if (fists && equip) {
+				for (const bool left : { false, true }) {
+					if (auto* held = player->GetEquippedObject(left); held && !held->Is(RE::FormType::Spell) && held->As<RE::TESBoundObject>()) {
+						equip->UnequipObject(player, held->As<RE::TESBoundObject>(), nullptr, 1, left ? leftSlot : rightSlot, false, true, false, true);
+					}
+				}
+			} else if ((!weapon && !Spell()) || !equip) {
 				Wrong("the weapon does not exist");
 				return;
 			}
-			if (!Spell()) {
-				player->AddObjectToContainer(weapon, nullptr, 1, nullptr);
+			if (weapon && !weapon->Is(RE::FormType::Spell)) {
+				player->AddObjectToContainer(weapon, nullptr, weapon->Is(RE::FormType::Scroll) ? 5 : 1, nullptr);
+			}
+			if (Now().left && !Spell()) {
+				// Something else in the right hand, so that VATS has to change hands.
+				if (auto* axe = RE::TESForm::LookupByID<RE::TESBoundObject>(0x00013790)) {
+					player->AddObjectToContainer(axe, nullptr, 1, nullptr);
+					equip->EquipObject(player, axe, nullptr, 1, rightSlot, true, false, false);
+				}
 			}
 			if (Bow() && !Spell() && arrows) {
 				player->AddObjectToContainer(arrows, nullptr, 50, nullptr);
@@ -275,9 +315,10 @@ namespace VATS::AutoTest
 				player->AddSpell(spell);
 				// The right hand, or both for the greatest spells.
 				const auto* slot = spell->GetEquipSlot();
-				equip->EquipSpell(player, spell, slot && slot->GetFormID() == 0x13F45 ? slot : RE::TESForm::LookupByID<RE::BGSEquipSlot>(0x13F42));
-			} else {
-				equip->EquipObject(player, weapon, nullptr, 1, nullptr, true, false, false);
+				equip->EquipSpell(player, spell, slot && slot->GetFormID() == 0x13F45 ? slot : Now().left ? leftSlot : rightSlot);
+			} else if (!fists) {
+				const bool aimedMagic = Spell();
+				equip->EquipObject(player, weapon, nullptr, 1, Now().left ? leftSlot : aimedMagic ? rightSlot : nullptr, true, false, false);
 			}
 			player->DrawWeaponMagicHands(true);
 			player->SetLooking(0.0f);
@@ -377,6 +418,17 @@ namespace VATS::AutoTest
 			if (time < 0.9f) {
 				return;
 			}
+			if (added == 0 && now.left != Now().left) {
+				if (time > 5.0f) {
+					Wrong("VATS did not change hands");
+					Session::Interrupt("test");
+					Go(Step::kAfter);
+				} else if (since > 0.6f) {
+					since = 0.0f;
+					Input::Press(Input::Action::kHand);
+				}
+				return;
+			}
 			if (added < Now().strikes) {
 				if (since < 0.3f) {
 					return;
@@ -452,7 +504,7 @@ namespace VATS::AutoTest
 			} else if (round.landed < round.done) {
 				Wrong(std::format("only {} of {} strikes landed although all should", round.landed, round.done));
 			}
-			if (round.landed > 0 && after >= healthBefore && !a_actor->IsDead()) {
+			if (Now().kind != Kind::kEffect && round.landed > 0 && after >= healthBefore && !a_actor->IsDead()) {
 				Wrong("the strikes did no damage");
 			}
 			if (round.reason != "strikes done") {

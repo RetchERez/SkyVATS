@@ -226,3 +226,12 @@ Run 7 was stopped after 2 of 5 (a menu was opened). It showed Firebolt cast by t
 - F10 = 10 tests.
 
 All 115 learnable spells (game, DLC, installed Creation Club) were checked with tools/list_spells.py: 18 qualify. The rule: aimed, takes health, and flies as a missile, beam or flame. Spells of mods follow the same rule by themselves; everything else is cast normally. Vampire's Bane was missed at first because its effect is not marked hostile. Lightning Storm charges 3 s, so the wait depends on the charge time. F10 = 12 tests.
+
+### Both hands, staffs, scrolls, fists, spells without damage (built 2026-12-26, NOT yet run in the game)
+
+- `Game::InHand(actor, left)` says what a hand can do (`Held`). `leftHand` in Session is the hand choosing or striking; each `Core::Strike` keeps its own `left` and `pool`.
+- Rule for magic (`Aimed`): delivery aimed or target actor, and an effect meant for an enemy (hostile, detrimental or Calm) that flies as a missile, beam, cone or flame. This replaces the older "takes health" rule above.
+- Spells without damage and cones (Ice Storm) are `whole`: only the body can be chosen. Success is read from the effect being active on the enemy.
+- Out on purpose (owner, 2026-12-26: runes are for the floor): runes, summons, the three walls and the Ash Guardian (by form id), healing, self, corpses, light. Banish, Expel and Command Daedra have no projectile and are out too.
+- Staffs: short press, then wait for the projectile; paid from the item charge. Scrolls: one per strike, no second shot. Beast form is out.
+- Switch hands: Q / Y (iKeyHand, iPadHand). F10 = 22 tests.

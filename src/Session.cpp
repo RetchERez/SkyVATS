@@ -62,7 +62,11 @@ namespace VATS::Session
 			float           closestAt{ 0.0f };
 			bool            again{ false };      // the second shot of the same strike
 			bool            beam{ false };       // lightning
+			bool            cone{ false };       // a slow cloud, such as Ice Storm
 			bool            spray{ false };      // a held spell
+			bool            already{ false };    // the same spell was acting on the enemy before
+			bool            seen{ false };       // and its flames are in the air
+			Game::Held      held;                // what it is made with; the last scroll is gone from the hand by the time it lands
 			bool            flowing{ false };    // and it has started
 			float           flowed{ 0.0f };      // for so long, once it has ended
 			bool            touched{ false };    // a spell reached the enemy; what it did follows
@@ -108,6 +112,7 @@ namespace VATS::Session
 		Core::PerLimb<int>           chances{};
 		float                        sinceLook = 0.0f;
 		bool                         criticalArmed = false;
+		bool                         leftHand = false;  // the hand that is choosing or striking
 
 		Strike strike;
 		int    strikeNumber = 0;     // counts up; each strike gets its own camera angle
@@ -161,6 +166,8 @@ namespace VATS::Session
 		std::vector<LimbHurt> hurt;
 
 		RE::PlayerCharacter* Player() { return RE::PlayerCharacter::GetSingleton(); }
+
+		Game::Held Held() { return Game::InHand(Player(), leftHand); }
 
 		std::string_view NameOn(RE::FormID a_target, Limb a_limb) { return Game::LimbName(RE::TESForm::LookupByID<RE::Actor>(a_target), a_limb); }
 
@@ -243,7 +250,7 @@ namespace VATS::Session
 
 		bool InRange(RE::Actor* a_target, Core::Weapon a_weapon)
 		{
-			if (auto* spell = a_weapon == Core::Weapon::kSpell ? Game::HeldSpell(Player()) : nullptr) {
+			if (auto* spell = a_weapon == Core::Weapon::kSpell ? Held().magic : nullptr) {
 				return Range(a_target) <= std::min(kMaxRange, Game::SpellReach(spell));
 			}
 			return Core::Info(a_weapon).ranged ? Range(a_target) <= kMaxRange : Short(a_target, std::nullopt) <= kStepIn;
@@ -299,19 +306,20 @@ namespace VATS::Session
 		{
 			auto*      player = Player();
 			const auto target = Current();
-			const auto weapon = Game::HeldWeapon(player);
+			const auto held = Held();
+			const auto weapon = held.weapon;
 			if (!target) {
 				chances = {};
 				return;
 			}
 			const auto anatomy = Game::AnatomyOf(target.get());
-			Core::Shot shot{ weapon, Game::WeaponSkill(player, weapon), Range(target.get()) / Game::kUnitsPerMetre, 1.0f, target->AsActorState()->IsSprinting() };
+			Core::Shot shot{ weapon, Game::WeaponSkill(player, held), Range(target.get()) / Game::kUnitsPerMetre, 1.0f, target->AsActorState()->IsSprinting() };
 			for (std::size_t i = 0; i < Core::kLimbCount; ++i) {
 				const auto limb = static_cast<Limb>(i);
 				const bool there = limb == Limb::kTorso || (anatomy.Has(limb) && !Slicing::IsCut(target.get(), limb));
 				visibility[i] = there ? Game::Visibility(player, target.get(), limb) : 0.0f;
 				shot.visibility = InRange(target.get(), weapon) ? visibility[i] : 0.0f;
-				chances[i] = Core::HitChance(limb, shot, GetSettings().maxChance);
+				chances[i] = held.whole && limb != Limb::kTorso ? 0 : Core::HitChance(limb, shot, GetSettings().maxChance);
 			}
 		}
 
@@ -371,7 +379,7 @@ namespace VATS::Session
 			}
 			plays.clear();
 			landed = 0;
-			Game::CancelAttack();
+			Game::CancelAttack(leftHand);
 			Input::Capture(false);
 			TimeControl::Release(a_reason.c_str());
 			queue.Clear();
@@ -387,13 +395,17 @@ namespace VATS::Session
 		void Enter()
 		{
 			auto*      player = Player();
-			const auto weapon = Game::HeldWeapon(player);
+			// The right hand first, unless it is empty and the left one is not.
+			const auto right = Game::InHand(player, false);
+			const auto left = Game::InHand(player, true);
+			leftHand = left.weapon != Core::Weapon::kNone && (right.weapon == Core::Weapon::kNone || right.weapon == Core::Weapon::kFist);
+			auto weapon = Held().weapon;
 			if (!player->AsActorState()->IsWeaponDrawn()) {
 				Say("Draw your weapon first");
 				return;
 			}
 			if (weapon == Core::Weapon::kNone) {
-				Say("VATS needs a weapon or an attack spell, such as Flames or Firebolt, in your right hand");
+				Say(right.ground || left.ground ? "Spells for the ground, for yourself or for friends are cast as usual, without VATS" : "VATS needs a weapon, or a spell you can aim at an enemy");
 				return;
 			}
 			if (!CouldEnter()) {
@@ -404,8 +416,14 @@ namespace VATS::Session
 				return;
 			}
 			FindEnemies(weapon);
+			// Too far for the sword, but not for the spell in the other hand.
+			if (enemies.empty() && (leftHand ? right : left).weapon != Core::Weapon::kNone) {
+				leftHand = !leftHand;
+				weapon = Held().weapon;
+				FindEnemies(weapon);
+			}
 			if (enemies.empty()) {
-				Say(Core::Info(weapon).ranged && !Game::IsSpray(Game::HeldSpell(player)) ? "No enemy in sight" : "No enemy close enough");
+				Say(Core::Info(weapon).ranged && !Game::IsSpray(Held().magic) ? "No enemy in sight" : "No enemy close enough");
 				return;
 			}
 			const auto& settings = GetSettings();
@@ -432,36 +450,66 @@ namespace VATS::Session
 					selected = static_cast<Limb>(i);
 				}
 			}
-			SKSE::log::info("VATS opens: {} enemies, weapon type {}, first person {}", enemies.size(), static_cast<int>(weapon),
+			SKSE::log::info("VATS opens: {} enemies, weapon type {}, {} hand, {}, first person {}", enemies.size(), static_cast<int>(weapon), leftHand ? "left" : "right", Held().name,
 				RE::PlayerCamera::GetSingleton()->IsInFirstPerson());
 		}
 
-		float Skill() { return Game::WeaponSkill(Player(), Game::HeldWeapon(Player())); }
+		float Skill() { return Game::WeaponSkill(Player(), Held()); }
 
 		// Nothing extra when the player switched the VATS skills off.
 		float SkillForExtras() { return GetSettings().vatsSkills ? Skill() : 0.0f; }
 
 		// What pays for a strike.
-		RE::ActorValue Pool(Core::Weapon a_weapon) { return a_weapon == Core::Weapon::kSpell ? RE::ActorValue::kMagicka : RE::ActorValue::kStamina; }
-		const char*    PoolName(Core::Weapon a_weapon) { return a_weapon == Core::Weapon::kSpell ? "magicka" : "stamina"; }
-		float          PoolNow()
+		RE::ActorValue Pool(const Game::Held& a_held)
 		{
-			return Player()->AsActorValueOwner()->GetActorValue(Pool(Game::HeldWeapon(Player())));
+			return a_held.staff ? (a_held.left ? RE::ActorValue::kLeftItemCharge : RE::ActorValue::kRightItemCharge) :
+			       a_held.magic ? RE::ActorValue::kMagicka :
+			                      RE::ActorValue::kStamina;
+		}
+
+		const char* PoolName(const Game::Held& a_held) { return a_held.scroll ? "scrolls" : a_held.staff ? "charge in the staff" : a_held.magic ? "magicka" : "stamina"; }
+
+		// Strikes of both hands share the queue, and each is held against what pays for it.
+		int PoolId(const Game::Held& a_held)
+		{
+			if (a_held.scroll) {
+				return a_held.left && Game::InHand(Player(), false).scroll != a_held.scroll ? 5 : 4;
+			}
+			return a_held.staff ? (a_held.left ? 3 : 2) : a_held.magic ? 1 : 0;
+		}
+
+		float PoolNow()
+		{
+			const auto held = Held();
+			return held.scroll ? static_cast<float>(Player()->GetItemCount(held.scroll)) : Player()->AsActorValueOwner()->GetActorValue(Pool(held));
+		}
+
+		// The game takes magicka, charge and scrolls itself; this gives them back.
+		void GiveBack()
+		{
+			if (strike.held.scroll) {
+				Player()->AddObjectToContainer(strike.held.scroll, nullptr, 1, nullptr);
+			} else {
+				Player()->AsActorValueOwner()->RestoreActorValue(Pool(strike.held), strike.plan.cost);
+			}
 		}
 
 		float CostNow()
 		{
-			const auto weapon = Game::HeldWeapon(Player());
-			if (const auto* spell = Game::HeldSpell(Player())) {
+			const auto held = Held();
+			if (held.scroll) {
+				return 1.0f;
+			}
+			if (const auto* spell = held.magic) {
 				return spell->CalculateMagickaCost(Player()) * (Game::IsSpray(spell) ? Core::kSprayTime : 1.0f);
 			}
-			return Core::StrikeCost(weapon, Game::WeaponSkill(Player(), weapon)) * GetSettings().staminaCost;
+			return Core::StrikeCost(held.weapon, Game::WeaponSkill(Player(), held)) * GetSettings().staminaCost;
 		}
 
 		// Queued so far, plus what the remaining stamina pays for.
 		std::size_t MostStrikes()
 		{
-			const float left = PoolNow() - queue.Reserved() + 0.01f;
+			const float left = PoolNow() - queue.Reserved(PoolId(Held())) + 0.01f;
 			const float cost = CostNow();
 			const auto  more = cost <= 0.0f ? Core::Queue::kMax : static_cast<std::size_t>(std::max(0.0f, left) / cost);
 			return std::min(Core::Queue::kMax, queue.Size() + more);
@@ -493,10 +541,10 @@ namespace VATS::Session
 			const auto target = Current();
 			const int  chance = ChanceNow(selected);
 			if (!target || chance <= 0) {
-				Refuse("You cannot reach that limb from here");
+				Refuse(Held().whole && selected != Limb::kTorso ? "This affects the whole enemy, so aim at the body" : "You cannot reach that limb from here");
 				return;
 			}
-			const Core::Strike plan{ target->GetFormID(), selected, criticalArmed, CostNow(), criticalArmed ? 100 : chance };
+			const Core::Strike plan{ target->GetFormID(), selected, criticalArmed, CostNow(), criticalArmed ? 100 : chance, leftHand, PoolId(Held()) };
 			switch (queue.Push(plan, PoolNow())) {
 			case Core::Queue::Add::kOk:
 				criticalArmed = false;
@@ -508,7 +556,7 @@ namespace VATS::Session
 				Refuse(std::format("{} strikes is the most you can queue", Core::Queue::kMax).c_str());
 				break;
 			case Core::Queue::Add::kNoStamina:
-				Refuse(std::format("Not enough {}", PoolName(Game::HeldWeapon(Player()))).c_str());
+				Refuse(std::format("Not enough {}", PoolName(Held())).c_str());
 				break;
 			}
 		}
@@ -537,12 +585,12 @@ namespace VATS::Session
 				SKSE::log::info("strike cancelled ({}), cost returned; {:.0f} units away, {:.0f} too far", a_reason, Range(target.get()), Short(target.get(), strike.plan.limb));
 			}
 			status = a_reason;
-			Game::CancelAttack();
+			Game::CancelAttack(leftHand);
 			Input::Attack(false);
 			Input::Walk(false);
 			// The game takes the magicka itself, and only when the spell leaves the hand.
 			if (strike.weapon != Core::Weapon::kSpell || strike.arrow != 0 || strike.flowing) {
-				Player()->AsActorValueOwner()->RestoreActorValue(Pool(strike.weapon), strike.plan.cost);
+				GiveBack();
 			}
 			strike.resolved = true;
 			SetPhase(Phase::kAfter);
@@ -558,9 +606,11 @@ namespace VATS::Session
 					continue;
 				}
 				auto*      player = Player();
-				const auto weapon = Game::HeldWeapon(player);
+				leftHand = plan->left;
+				const auto held = Held();
+				const auto weapon = held.weapon;
 				if (weapon == Core::Weapon::kNone || (Core::Info(weapon).ranged && weapon != Core::Weapon::kSpell && !player->GetCurrentAmmo())) {
-					Say(weapon == Core::Weapon::kNone ? "No weapon in hand" : "No arrows left");
+					Say(weapon == Core::Weapon::kNone ? "Nothing left in that hand" : "No arrows left");
 					break;
 				}
 				strike = {};
@@ -568,7 +618,9 @@ namespace VATS::Session
 				strike.target = target->GetHandle();
 				++strikeNumber;
 				strike.weapon = weapon;
-				strike.spray = weapon == Core::Weapon::kSpell && Game::IsSpray(Game::HeldSpell(player));
+				strike.held = held;
+				strike.already = held.whole && Game::Works(held.magic, target);
+				strike.spray = held.magic && Game::IsSpray(held.magic);
 				const int roll = std::uniform_int_distribution<int>{ 0, 99 }(dice);
 				strike.hits = rigged.value_or(plan->critical || Core::RollHits(plan->chance, roll));
 				if (weapon != Core::Weapon::kSpell) {
@@ -577,7 +629,7 @@ namespace VATS::Session
 				SetPhase(Core::Info(weapon).ranged ? Phase::kTurn : Phase::kStep);
 				status = std::format("{} - {}%{}", NameOn(plan->target, plan->limb), plan->chance, plan->critical ? " Critical" : "");
 				Pace::Begin();
-				SKSE::log::info("strike at {:08X} {}: chance {}, roll {}, {}{}", plan->target, NameOn(plan->target, plan->limb), plan->chance, roll,
+				SKSE::log::info("strike with {} ({} hand) at {:08X} {}: chance {}, roll {}, {}{}", held.name, plan->left ? "left" : "right", plan->target, NameOn(plan->target, plan->limb), plan->chance, roll,
 					strike.hits ? "hit" : "miss", plan->critical ? ", critical" : "");
 				return;
 			}
@@ -628,6 +680,39 @@ namespace VATS::Session
 				selected = *limb;
 				Sound::Play(Sound::Cue::kMove);
 			}
+		}
+
+		void SwitchHand()
+		{
+			const auto other = Game::InHand(Player(), !leftHand);
+			if (other.weapon == Core::Weapon::kNone) {
+				Refuse(other.ground ? "That spell is not aimed at an enemy" : "Your other hand cannot attack");
+				return;
+			}
+			const auto before = enemies;
+			const auto at = current;
+			const auto looking = at < before.size() ? before[at] : RE::ActorHandle{};
+			leftHand = !leftHand;
+			FindEnemies(other.weapon);
+			if (enemies.empty()) {
+				leftHand = !leftHand;
+				enemies = before;
+				current = at;
+				Refuse("No enemy close enough for your other hand");
+				return;
+			}
+			if (const auto same = std::ranges::find(enemies, looking); same != enemies.end()) {
+				current = static_cast<std::size_t>(same - enemies.begin());
+			}
+			sinceLook = 0.0f;
+			Look();
+			const auto usable = Usable();
+			if (!usable[Core::Index(selected)]) {
+				selected = Limb::kTorso;
+			}
+			status = std::format("{} Hand: {}", leftHand ? "Left" : "Right", other.name);
+			SKSE::log::info("now with the {} hand: {}", leftHand ? "left" : "right", other.name);
+			Sound::Play(Sound::Cue::kMove);
 		}
 
 		void UpdateTargeting(const Input::Frame& a_input, float a_delta)
@@ -699,6 +784,9 @@ namespace VATS::Session
 				case Input::Action::kPrevEnemy:
 					SwitchEnemy(-1);
 					break;
+				case Input::Action::kHand:
+					SwitchHand();
+					break;
 				case Input::Action::kCancel:
 					Sound::Play(Sound::Cue::kClose);
 					Stop("cancelled");
@@ -756,17 +844,17 @@ namespace VATS::Session
 			if (strike.plan.critical) {
 				LimbStore::SpendCritical();
 			} else {
-				LimbStore::AddCritical(Core::CriticalPerHit(Game::WeaponSkill(Player(), strike.weapon), settings.criticalFill), Core::StoredCriticals(SkillForExtras()));
+				LimbStore::AddCritical(Core::CriticalPerHit(Game::WeaponSkill(Player(), strike.held), settings.criticalFill), Core::StoredCriticals(SkillForExtras()));
 			}
 			strike.heavy = out.kills || out.sever || out.cuts || out.cripples || strike.plan.critical;
 			const std::string name(Game::LimbName(a_target, limb));
 			status = out.sever ? name + " Severed" : out.cuts ? name + " Cut Off" : out.kills ? "Killed" : out.cripples ? name + " Crippled" : name + " Hit";
 			if ((out.kills || out.sever) && std::uniform_int_distribution<int>{ 0, 99 }(dice) < Core::SecondWindChance(SkillForExtras())) {
 				auto*       values = Player()->AsActorValueOwner();
-				const auto  pool = Pool(strike.weapon);
+				const auto  pool = strike.held.magic ? RE::ActorValue::kMagicka : RE::ActorValue::kStamina;
 				const float missing = values->GetPermanentActorValue(pool) - values->GetActorValue(pool);
 				values->RestoreActorValue(pool, std::max(0.0f, missing));
-				status += std::format(" - {} restored", PoolName(strike.weapon));
+				status += strike.held.magic ? " - magicka restored" : " - stamina restored";
 			}
 			SKSE::log::info("hit {}: base {:.1f}, dealt {:.1f} of {:.1f} health, limb {:.2f} -> {:.2f}, boss {}, {}", name, hit.damage, out.bodyDamage, hit.health, hit.limbLeft,
 				out.limbLeft, hit.boss, status);
@@ -778,7 +866,7 @@ namespace VATS::Session
 		{
 			const bool  dead = a_target->IsDead();
 			float lost = std::max(0.0f, strike.healthSeen - Game::Health(a_target));
-			if (auto* spell = strike.spray && strike.hits ? Game::HeldSpell(Player()) : nullptr) {
+			if (auto* spell = strike.spray && strike.hits ? strike.held.magic : nullptr) {
 				// Two seconds are long enough for others to hurt it too; that is not our strike.
 				lost = std::min(lost, Game::SpellDamage(spell, a_target) * Core::kSprayTime * 2.5f);
 			}
@@ -789,13 +877,19 @@ namespace VATS::Session
 			if (!strike.hits) {
 				if (!dead) {
 					a_target->AsActorValueOwner()->RestoreActorValue(RE::ActorValue::kHealth, lost);
-					if (auto* spell = Game::HeldSpell(Player())) {
+					if (auto* spell = strike.already ? nullptr : strike.held.magic) {
 						Game::EndSpell(spell, a_target);
 					}
 				}
 				status = dead ? "Killed" : "Miss";
 			} else if (!dead && lost < 0.5f) {
-				status = "No Effect";
+				// Calm, Fear, Paralyze and the like. Too strong an enemy shrugs them off, as always.
+				const bool works = Game::Works(strike.held.magic, a_target);
+				status = works ? strike.held.name + " Took Hold" : std::string("No Effect");
+				landed += works ? 1 : 0;
+				if (strike.plan.critical) {
+					LimbStore::SpendCritical();
+				}
 				strike.struck = true;
 			} else {
 				const float more = Land(a_target, lost, strike.healthSeen, dead) - lost;
@@ -811,17 +905,17 @@ namespace VATS::Session
 		// Somebody stepped in front, or a summoned creature did: one more try before the strike is given up.
 		void Blocked()
 		{
-			if (strike.again) {
+			if (strike.again || strike.held.scroll) {
 				Refund("Something was in the way");
 				return;
 			}
 			SKSE::log::info("something was in the way; shooting once more");
 			if (strike.weapon == Core::Weapon::kSpell) {
-				Player()->AsActorValueOwner()->RestoreActorValue(RE::ActorValue::kMagicka, strike.plan.cost);
+				GiveBack();
 			}
 			strike.again = true;
 			strike.arrow = 0;
-			strike.arrowPassed = strike.attacking = strike.flowing = strike.touched = false;
+			strike.arrowPassed = strike.attacking = strike.flowing = strike.touched = strike.seen = false;
 			strike.sinceTouch = strike.flowed = 0.0f;
 			strike.bends = strike.tries = 0;
 			SetPhase(Phase::kTurn);
@@ -831,13 +925,13 @@ namespace VATS::Session
 		void UpdateSpray(RE::Actor* a_target)
 		{
 			using Cast = RE::MagicCaster::State;
-			const auto cast = Game::CastState();
-			const bool flowing = cast == Cast::kStartCast || cast == Cast::kFiring || cast == Cast::kCasting;
-			auto*      spell = Game::HeldSpell(Player());
+			const auto cast = Game::CastState(leftHand);
+			const bool flowing = cast == Cast::kStartCast || cast == Cast::kFiring || cast == Cast::kCasting || (strike.held.staff && strike.seen);
+			auto*      spell = strike.held.magic;
 			switch (strike.phase) {
 			case Phase::kTurn:
 				if (strike.time >= 0.12f && (cast == Cast::kNone || strike.game > 1.5f)) {
-					Input::Attack(true);
+					Input::Attack(true, leftHand);
 					SetPhase(Phase::kDraw);
 				}
 				break;
@@ -850,7 +944,7 @@ namespace VATS::Session
 				} else if (strike.time > 3.0f + 2.5f * (spell ? spell->GetChargeTime() : 0.0f)) {  // Lightning Storm charges for three seconds, and we play at half speed
 					SKSE::log::info("the held spell did not start, state {}", static_cast<int>(cast));
 					Input::Attack(false);
-					Game::CancelAttack();
+					Game::CancelAttack(leftHand);
 					if (++strike.tries > 2) {
 						Refund("Could not cast");
 					} else {
@@ -900,17 +994,23 @@ namespace VATS::Session
 		void UpdateSpell(RE::Actor* a_target)
 		{
 			using Cast = RE::MagicCaster::State;
-			const auto cast = Game::CastState();
-			auto*      spell = Game::HeldSpell(Player());
+			const auto cast = Game::CastState(leftHand);
+			auto*      spell = strike.held.magic;
 			switch (strike.phase) {
 			case Phase::kTurn:
 				if (strike.time >= 0.12f && (cast == Cast::kNone || strike.game > 1.5f)) {
-					Input::Attack(true);
+					Input::Attack(true, leftHand);
 					SetPhase(Phase::kDraw);
 				}
 				break;
 			case Phase::kDraw:
-				if (cast == Cast::kReady) {
+				if (strike.held.staff) {
+					// A staff shoots by itself after a short press.
+					if (strike.game >= 0.3f) {
+						Input::Attack(false);
+						SetPhase(Phase::kRelease);
+					}
+				} else if (cast == Cast::kReady) {
 					if (!std::exchange(strike.attacking, true)) {
 						strike.time = strike.game = 0.0f;
 					} else if (strike.game >= 0.1f) {
@@ -919,10 +1019,10 @@ namespace VATS::Session
 					}
 				} else if ((cast == Cast::kNone && strike.time > 1.5f) || strike.time > 10.0f) {
 					Input::Attack(false);
-					Game::CancelAttack();
+					Game::CancelAttack(leftHand);
 					if (++strike.tries < 2) {
 						SetPhase(Phase::kTurn);
-					} else if (strike.tries == 2 && spell && Game::CastNow(spell, a_target)) {
+					} else if (strike.tries == 2 && spell && !strike.held.scroll && Game::CastNow(spell, a_target, leftHand)) {
 						SKSE::log::warn("the hands did not cast; cast directly");
 						SetPhase(Phase::kRelease);
 					} else {
@@ -933,25 +1033,31 @@ namespace VATS::Session
 			case Phase::kRelease:
 				if (strike.touched) {
 					SetPhase(Phase::kFlight);
+				} else if (strike.time > 2.5f && strike.held.staff && ++strike.tries < 3) {
+					SetPhase(Phase::kTurn);
 				} else if (strike.time > 2.5f) {
 					Refund("Could not cast");
 				}
 				break;
 			case Phase::kFlight:
+				Input::Attack(false);
+				if (strike.held.whole && !strike.touched && spell && Game::Works(spell, a_target) && (!strike.already || (strike.hits && strike.game > 1.2f))) {
+					strike.touched = true;  // the game does not announce every spell that does no harm
+				}
 				if (strike.touched) {
 					LandSpell(a_target);
-				} else if (strike.beam && strike.hits && strike.game > 0.3f && spell) {
+				} else if (strike.beam && strike.hits && !strike.held.whole && strike.game > 0.3f && spell) {
 					// Lightning is drawn in an instant and the game does not always find the enemy with it.
 					strike.healthSeen = Game::Health(a_target);
 					strike.touched = true;
 					const float damage = Game::SpellDamage(spell, a_target);
 					SKSE::log::warn("the lightning did not register; giving its {:.1f} damage ourselves", damage);
 					a_target->DoDamage(damage, Player(), true);
-				} else if (!strike.hits && (strike.arrowPassed || strike.game > 1.5f)) {
+				} else if (!strike.hits && (strike.arrowPassed || strike.game > (strike.cone ? 5.0f : 1.5f))) {
 					strike.resolved = true;
 					status = "Miss";
 					SetPhase(Phase::kAfter);
-				} else if (strike.game > 2.0f || (strike.arrowPassed && strike.game > 0.4f)) {
+				} else if (strike.game > (strike.cone ? 5.0f : 2.0f) || (strike.arrowPassed && strike.game > 0.4f)) {
 					Blocked();
 				}
 				break;
@@ -967,7 +1073,7 @@ namespace VATS::Session
 			switch (strike.phase) {
 			case Phase::kTurn:
 				if (strike.time >= 0.12f) {
-					Game::StartAttack();
+					Game::StartAttack(leftHand);
 					SetPhase(Phase::kDraw);
 				}
 				break;
@@ -981,7 +1087,7 @@ namespace VATS::Session
 						SetPhase(Phase::kRelease);
 					}
 				} else if (attack == RE::ATTACK_STATE_ENUM::kNone && strike.time > 1.5f) {
-					Game::CancelAttack();
+					Game::CancelAttack(leftHand);
 					if (++strike.tries > 2) {
 						Refund("Could not draw");
 					} else {
@@ -1040,7 +1146,7 @@ namespace VATS::Session
 				} else if (!swinging || strike.game > 1.5f) {
 					Input::Walk(false);
 					strike.attacking = false;
-					Game::StartAttack();
+					Game::StartAttack(leftHand);
 					SetPhase(Phase::kSwing);
 				}
 				break;
@@ -1165,7 +1271,8 @@ namespace VATS::Session
 					SKSE::log::info("off balance during a strike; waiting to try again");
 				}
 				strike.staggered += a_delta;
-				Game::CancelAttack();
+				Game::CancelAttack(leftHand);
+				Input::Attack(false);  // so that the next try is a new press
 				Input::Walk(false);
 				if (strike.staggered > 6.0f) {
 					Refund("Knocked off balance");
@@ -1315,7 +1422,8 @@ namespace VATS::Session
 				if (!target) {
 					return;
 				}
-				const auto   weapon = Game::HeldWeapon(Player());
+				const auto   held = Held();
+				const auto   weapon = held.weapon;
 				Screen::View view;
 				PlaceLimbs(view, target.get());
 				for (std::size_t i = 0; i < Core::kLimbCount; ++i) {
@@ -1328,7 +1436,7 @@ namespace VATS::Session
 					              Slicing::CanCut(target.get(), which) && !Game::IsBoss(target.get());
 				}
 				view.title = enemies.size() < 2 ? std::string(target->GetDisplayFullName()) : std::format("{} ({} of {})", target->GetDisplayFullName(), current + 1, enemies.size());
-				view.status = status.empty() && queue.Size() == 0 && MostStrikes() == 0 ? std::format("Not enough {} for a strike", PoolName(weapon)) : status;
+				view.status = status.empty() && queue.Size() == 0 && MostStrikes() == 0 ? std::format("Not enough {} for a strike", PoolName(held)) : status;
 				view.selected = selected;
 				view.health = Game::Health(target.get()) / Game::MaxHealth(target.get());
 				view.critical = CriticalMeter();
@@ -1350,6 +1458,7 @@ namespace VATS::Session
 				view.hints = std::string(Input::UsingGamepad() ? "[Left Stick] Limb     " : "[Mouse, W/S] Limb     ") + Hint(settings.keyAdd, settings.padAdd, "Add Strike") +
 				             (queue.Size() > 0 ? Hint(settings.keyUndo, settings.padUndo, "Undo") : std::string{}) +
 				             (CriticalsReady() > 0 || criticalArmed ? Hint(settings.keyCritical, settings.padCritical, "Critical") : std::string{}) +
+				             (Game::InHand(Player(), !leftHand).weapon != Core::Weapon::kNone ? Hint(settings.keyHand, settings.padHand, leftHand ? "Right Hand" : "Left Hand") : std::string{}) +
 				             (queue.Size() > 0 ? Hint(settings.keyExecute, settings.padExecute, "Attack") : std::string{}) +
 				             (enemies.size() < 2 ? std::string{} :
 				                                   Input::UsingGamepad() ? std::string("[Right Stick] Enemy     ") :
@@ -1457,16 +1566,17 @@ namespace VATS::Session
 		{
 			const auto& settings = GetSettings();
 			auto*       player = Player();
-			const auto  weapon = Game::HeldWeapon(player);
+			const auto  weapon = Game::Kind(a_hit.weapon);
+			const bool  inHand = a_hit.weapon && (a_hit.weapon == Game::HeldWeaponForm(player) || a_hit.weapon == Game::HeldWeaponForm(player, true));
 			if (!settings.finisher || !settings.slicing || !Core::Info(weapon).cutsOnKill || !IsTarget(a_target) || a_hit.totalDamage * Game::PlayerDamageMult() < Game::Health(a_target)) {
 				return;
 			}
 			// Only blades get here, so the weapon in hand is enough to know it was a blow; the game does
 			// not always mark it as one.
-			if (a_hit.flags.any(RE::HitData::Flag::kBash) || a_hit.weapon != Game::HeldWeaponForm(player) || player->IsInKillMove() || a_target->IsInKillMove() ||
+			if (a_hit.flags.any(RE::HitData::Flag::kBash) || !inHand || player->IsInKillMove() || a_target->IsInKillMove() ||
 				!Core::Near(RE::BSTimer::QGlobalTimeMultiplierTarget(), 1.0f)) {
 				SKSE::log::info("no finisher moment: flags {:08X}, weapon in hand {}, kill move {}/{}, game speed {:.2f}", static_cast<std::uint32_t>(a_hit.flags.underlying()),
-					a_hit.weapon == Game::HeldWeaponForm(player), player->IsInKillMove(), a_target->IsInKillMove(), RE::BSTimer::QGlobalTimeMultiplierTarget());
+					inHand, player->IsInKillMove(), a_target->IsInKillMove(), RE::BSTimer::QGlobalTimeMultiplierTarget());
 				return;
 			}
 			if (!std::ranges::any_of(Cuttable(a_target), std::identity{})) {
@@ -1492,7 +1602,7 @@ namespace VATS::Session
 	{
 		const auto* player = Player();
 		return state == State::kIdle && player && player->Is3DLoaded() && !player->IsDead() && player->AsActorState()->IsWeaponDrawn() && !player->IsOnMount() &&
-		       !player->IsInKillMove() && Game::HeldWeapon(Player()) != Core::Weapon::kNone;
+		       !player->IsInKillMove() && (Game::InHand(Player(), false).weapon != Core::Weapon::kNone || Game::InHand(Player(), true).weapon != Core::Weapon::kNone);
 	}
 
 	void Reset()
@@ -1619,7 +1729,7 @@ namespace VATS::Session
 
 		const auto& settings = GetSettings();
 		Slicing::HoldKillmoves(state != State::kIdle || (settings.finisher && settings.slicing && Slicing::Available() && player->AsActorState()->IsWeaponDrawn() &&
-															Core::Info(Game::HeldWeapon(player)).cutsOnKill));
+															(Core::Info(Game::InHand(player, false).weapon).cutsOnKill || Core::Info(Game::InHand(player, true).weapon).cutsOnKill)));
 		UpdatePace();
 		Show();
 	}
@@ -1682,6 +1792,7 @@ namespace VATS::Session
 		Status           out;
 		out.doing = state == State::kTargeting ? Doing::kChoosing : state == State::kPlaying ? Doing::kStriking : state == State::kFinisher ? Doing::kFinisher : Doing::kNothing;
 		out.usable = Usable();
+		out.left = leftHand;
 		out.queued = queue.Size();
 		return out;
 	}
@@ -1720,11 +1831,11 @@ namespace VATS::Session
 	{
 		std::scoped_lock guard(lock);
 		if (state != State::kPlaying || strike.weapon != Core::Weapon::kSpell || strike.touched || strike.resolved || !a_target || a_cause != Player() ||
-			(strike.phase != Phase::kRelease && strike.phase != Phase::kFlight) || strike.target.get().get() != a_target) {
+			(strike.phase != Phase::kRelease && strike.phase != Phase::kFlight && !(strike.held.staff && strike.phase == Phase::kDraw)) || strike.target.get().get() != a_target) {
 			return;
 		}
-		const auto* spell = Game::HeldSpell(Player());
-		if (spell && spell->GetFormID() == a_source) {
+		const auto& held = strike.held;
+		if ((held.magic && held.magic->GetFormID() == a_source) || (held.staff && held.form && held.form->GetFormID() == a_source)) {
 			strike.touched = true;
 			SKSE::log::info("the spell reached {}", a_target->GetName());
 		}
@@ -1733,7 +1844,7 @@ namespace VATS::Session
 	void OnArrow(RE::Projectile* a_arrow)
 	{
 		std::scoped_lock guard(lock);
-		if (state != State::kPlaying || !Core::Info(strike.weapon).ranged || (strike.phase != Phase::kRelease && strike.phase != Phase::kFlight)) {
+		if (state != State::kPlaying || !Core::Info(strike.weapon).ranged || (strike.phase != Phase::kRelease && strike.phase != Phase::kFlight && !(strike.held.staff && strike.phase == Phase::kDraw))) {
 			return;
 		}
 		auto&      data = a_arrow->GetProjectileRuntimeData();
@@ -1747,6 +1858,7 @@ namespace VATS::Session
 			return;
 		}
 		if (strike.spray) {
+			strike.seen |= data.livingTime < 0.3f;  // not what is left of the strike before
 			if (beam && strike.hits) {
 				data.desiredTarget = target->CreateRefHandle();
 			}
@@ -1761,11 +1873,12 @@ namespace VATS::Session
 			}
 			strike.arrow = id;
 			strike.beam = beam;
+			strike.cone = a_arrow->Is(RE::FormType::ProjectileCone);
 			strike.arrowSpeed = data.linearVelocity.Length();
 			fired.push_back({ id, strike.target });
 			SetPhase(Phase::kFlight);
 			SKSE::log::info("arrow {:08X} on its way, speed {:.0f}", id, strike.arrowSpeed);
-		} else if (beam || id != strike.arrow || strike.arrowPassed || strike.resolved) {
+		} else if (beam || strike.cone || id != strike.arrow || strike.arrowPassed || strike.resolved) {
 			return;
 		}
 

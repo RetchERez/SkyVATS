@@ -84,6 +84,13 @@ static void QueueRules()
 	CHECK(queue.DropTarget(1) == 3 && queue.Size() == 1 && queue.Reserved() == 25.0f && !queue.HasCritical());
 	CHECK(queue.Pop() && !queue.Pop() && !queue.Take());
 
+	// Both hands share the queue, but a sword and a spell are not paid from the same purse.
+	Queue both;
+	CHECK(both.Push({ 1, Limb::kHead, false, 60.0f, 100, false, 0 }, 100.0f) == Queue::Add::kOk);
+	CHECK(both.Push({ 1, Limb::kHead, false, 60.0f, 100, true, 1 }, 100.0f) == Queue::Add::kOk);
+	CHECK(both.Push({ 1, Limb::kHead, false, 60.0f, 100, true, 1 }, 100.0f) == Queue::Add::kNoStamina);
+	CHECK(both.Reserved(0) == 60.0f && both.Reserved(1) == 60.0f && both.Strikes().back().left);
+
 	Queue heavy;
 	CHECK(heavy.Push({ 1, Limb::kHead, false, 35.0f }, 100.0f) == Queue::Add::kOk);
 	CHECK(heavy.Push({ 1, Limb::kHead, false, 35.0f }, 100.0f) == Queue::Add::kOk);

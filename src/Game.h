@@ -8,19 +8,32 @@ namespace VATS::Game
 {
 	inline constexpr float kUnitsPerMetre = 70.0f;
 
-	Core::Weapon         HeldWeapon(RE::Actor* a_actor);
+	// What one hand can do in VATS.
+	struct Held
+	{
+		Core::Weapon       weapon{ Core::Weapon::kNone };
+		bool               left{ false };
+		bool               staff{ false };
+		bool               whole{ false };   // acts on all of the enemy, so there is no limb to choose
+		bool               ground{ false };  // magic that is not aimed at anyone: runes, summons, healing
+		RE::TESObjectWEAP* form{ nullptr };
+		RE::MagicItem*     magic{ nullptr };
+		RE::ScrollItem*    scroll{ nullptr };
+		std::string        name;
+	};
+	Held                 InHand(RE::Actor* a_actor, bool a_left);
+	bool                 Works(RE::MagicItem* a_magic, RE::Actor* a_target);  // the player's spell is acting on it now
 	Core::Weapon         Kind(const RE::TESObjectWEAP* a_weapon);
 	std::optional<Core::Limb> StruckLimb(RE::Actor* a_actor, const RE::NiPoint3& a_point, float& a_distance);  // null when nothing is near
-	RE::TESObjectWEAP*   HeldWeaponForm(RE::Actor* a_actor);
-	RE::SpellItem*       HeldSpell(RE::Actor* a_actor);  // an attack spell that flies at its target, in the right hand
-	float                SpellDamage(RE::SpellItem* a_spell, RE::Actor* a_target);  // after resistance and difficulty
-	void                 EndSpell(RE::SpellItem* a_spell, RE::Actor* a_target);     // stops what it still does, such as burning
-	bool                 IsSpray(const RE::SpellItem* a_spell);  // held down, such as Flames
-	float                SpellReach(RE::SpellItem* a_spell);
-	RE::MagicCaster::State CastState();
-	bool                 CastNow(RE::SpellItem* a_spell, RE::Actor* a_target);  // without the hands, when the game refuses
+	RE::TESObjectWEAP*   HeldWeaponForm(RE::Actor* a_actor, bool a_left = false);
+	float                SpellDamage(RE::MagicItem* a_spell, RE::Actor* a_target);  // after resistance and difficulty
+	void                 EndSpell(RE::MagicItem* a_spell, RE::Actor* a_target);     // stops what it still does, such as burning
+	bool                 IsSpray(const RE::MagicItem* a_spell);  // held down, such as Flames
+	float                SpellReach(RE::MagicItem* a_spell);
+	RE::MagicCaster::State CastState(bool a_left);
+	bool                 CastNow(RE::MagicItem* a_spell, RE::Actor* a_target, bool a_left);  // without the hands, when the game refuses
 	bool DropWeapon(RE::Actor* a_actor);  // lets go of what is in the right hand
-	float                WeaponSkill(RE::Actor* a_actor, Core::Weapon a_weapon);
+	float                WeaponSkill(RE::Actor* a_actor, const Held& a_held);
 	bool                 IsHumanoid(RE::Actor* a_actor);
 	Core::Anatomy        AnatomyOf(RE::Actor* a_actor);  // which limbs it has, and their bones
 	std::string_view     LimbName(RE::Actor* a_actor, Core::Limb a_limb);
@@ -45,8 +58,8 @@ namespace VATS::Game
 	bool                 AnyOtherEnemy(RE::Actor* a_player, RE::Actor* a_except);
 	void                 TurnTowards(RE::PlayerCharacter* a_player, const RE::NiPoint3& a_point, float a_share);
 	bool                 ClearLine(const RE::NiPoint3& a_from, const RE::NiPoint3& a_to, RE::Actor* a_one, RE::Actor* a_other);  // walls block, these two do not
-	bool                 StartAttack();    // swing, or draw the bow
+	bool                 StartAttack(bool a_left = false);    // swing, or draw the bow
 	bool                 ReleaseArrow();   // let go of a drawn bow
-	void                 CancelAttack();   // lower a bow without shooting
+	void                 CancelAttack(bool a_left);   // lower a bow without shooting
 	float                DegreesOff(RE::PlayerCharacter* a_player, const RE::NiPoint3& a_point);
 }

@@ -22,6 +22,8 @@ namespace VATS::Input
 		bool  walking = false;
 		bool  attack = false;      // what VATS wants
 		bool  attackDown = false;  // what the game has been told
+		bool  attackLeft = false;  // with which hand
+		bool  downLeft = false;    // and the one it was told about, which must be let go again
 		std::chrono::steady_clock::time_point attackSince;
 		Frame pending;
 
@@ -104,6 +106,8 @@ namespace VATS::Input
 				Push(Action::kNextEnemy);
 			} else if (is(s.keyPrevEnemy)) {
 				Push(Action::kPrevEnemy);
+			} else if (is(s.keyHand, s.padHand)) {
+				Push(Action::kHand);
 			} else if (is(s.keyCancel, s.padCancel) || a_key == kEsc) {
 				Push(Action::kCancel);
 			} else if (a_key == kW) {
@@ -299,7 +303,7 @@ namespace VATS::Input
 
 			static void HoldAttack(Self* a_this, Source* a_source)
 			{
-				const bool want = attack && Capturing();
+				const bool want = attack && Capturing() && (!attackDown || attackLeft == downLeft);
 				const auto* names = RE::UserEvents::GetSingleton();
 				if ((!want && !attackDown) || !names) {
 					return;
@@ -307,11 +311,12 @@ namespace VATS::Input
 				const auto now = std::chrono::steady_clock::now();
 				if (!attackDown) {
 					attackSince = now;
+					downLeft = attackLeft;
 				}
 				// A release must not look like a new press, so its time is never zero.
 				const float held = attackDown ? std::max(0.01f, std::chrono::duration<float>(now - attackSince).count()) : 0.0f;
 				attackDown = want;
-				if (auto* button = RE::ButtonEvent::Create(RE::INPUT_DEVICE::kMouse, names->rightAttack, 0, want ? 1.0f : 0.0f, held)) {
+				if (auto* button = RE::ButtonEvent::Create(RE::INPUT_DEVICE::kMouse, downLeft ? names->leftAttack : names->rightAttack, downLeft ? 1 : 0, want ? 1.0f : 0.0f, held)) {
 					RE::InputEvent* event = button;
 					func(a_this, std::addressof(event), a_source);
 					Free(button);
@@ -388,5 +393,11 @@ namespace VATS::Input
 
 	void Walk(bool a_forward) { walking = a_forward; }
 
-	void Attack(bool a_hold) { attack = a_hold; }
+	void Attack(bool a_hold, bool a_left)
+	{
+		attack = a_hold;
+		if (a_hold) {
+			attackLeft = a_left;
+		}
+	}
 }

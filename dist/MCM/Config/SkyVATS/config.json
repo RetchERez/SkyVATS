@@ -419,6 +419,15 @@
           }
         },
         {
+          "id": "iKeyHand:Keys",
+          "type": "keymap",
+          "text": "Switch Hand",
+          "help": "Uses what is in your other hand for the next strikes.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt"
+          }
+        },
+        {
           "id": "iKeyExecute:Keys",
           "type": "keymap",
           "text": "Strike",
@@ -490,6 +499,15 @@
           "type": "keymap",
           "text": "Critical",
           "help": "Makes your next strike a critical when the meter is full.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt"
+          }
+        },
+        {
+          "id": "iPadHand:Keys",
+          "type": "keymap",
+          "text": "Switch Hand",
+          "help": "Uses what is in your other hand for the next strikes.",
           "valueOptions": {
             "sourceType": "ModSettingInt"
           }

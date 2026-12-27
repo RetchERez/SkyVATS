@@ -77,7 +77,8 @@ namespace VATS::Core
 		kWarhammer,
 		kBow,
 		kCrossbow,
-		kSpell,  // an aimed attack spell in the right hand
+		kSpell,  // aimed magic: a spell, a staff or a scroll
+		kFist,
 		kTotal
 	};
 
@@ -102,6 +103,7 @@ namespace VATS::Core
 		{ 25.0f, 1.0f, false, true, true },    // bow
 		{ 30.0f, 1.0f, false, true, true },    // crossbow
 		{ 0.0f, 1.0f, false, false, true },    // spell; it costs its own magicka
+		{ 12.0f, 1.0f, false, false, false },  // fists
 	} };
 
 	constexpr const WeaponInfo& Info(Weapon a_weapon) { return kWeapons[static_cast<std::size_t>(a_weapon)]; }
@@ -165,6 +167,7 @@ namespace VATS::Core
 		std::int32_t keyExecute{ 18 };     // E
 		std::int32_t keyNextEnemy{ 32 };   // D
 		std::int32_t keyPrevEnemy{ 30 };   // A
+		std::int32_t keyHand{ 16 };        // Q
 		std::int32_t keySelfTest{ 68 };    // F10
 		std::int32_t padEnter{ 267 };      // D-pad down
 		bool         padHold{ true };
@@ -173,6 +176,7 @@ namespace VATS::Core
 		std::int32_t padCritical{ 278 };   // X
 		std::int32_t padExecute{ 276 };    // A
 		std::int32_t padCancel{ 277 };     // B
+		std::int32_t padHand{ 279 };       // Y
 	};
 
 	struct FloatSetting
@@ -216,7 +220,7 @@ namespace VATS::Core
 		{ "bVatsSkills", &Settings::vatsSkills },
 	} };
 
-	inline constexpr std::array<std::pair<std::string_view, std::int32_t Settings::*>, 15> kKeySettings{ {
+	inline constexpr std::array<std::pair<std::string_view, std::int32_t Settings::*>, 17> kKeySettings{ {
 		{ "iKeyEnter", &Settings::keyEnter },
 		{ "iKeyCancel", &Settings::keyCancel },
 		{ "iKeyAdd", &Settings::keyAdd },
@@ -225,6 +229,7 @@ namespace VATS::Core
 		{ "iKeyExecute", &Settings::keyExecute },
 		{ "iKeyNextEnemy", &Settings::keyNextEnemy },
 		{ "iKeyPrevEnemy", &Settings::keyPrevEnemy },
+		{ "iKeyHand", &Settings::keyHand },
 		{ "iKeySelfTest", &Settings::keySelfTest },
 		{ "iPadEnter", &Settings::padEnter },
 		{ "iPadAdd", &Settings::padAdd },
@@ -232,6 +237,7 @@ namespace VATS::Core
 		{ "iPadCritical", &Settings::padCritical },
 		{ "iPadExecute", &Settings::padExecute },
 		{ "iPadCancel", &Settings::padCancel },
+		{ "iPadHand", &Settings::padHand },
 	} };
 
 	inline std::string_view Trim(std::string_view a_text)
@@ -606,6 +612,8 @@ namespace VATS::Core
 		bool          critical{ false };
 		float         cost{ 0.0f };
 		int           chance{ 100 };  // what the screen promised when it was queued
+		bool          left{ false };  // which hand makes it
+		int           pool{ 0 };      // what pays for it: stamina, magicka, the charge of a staff or scrolls
 	};
 
 	class Queue
@@ -625,7 +633,7 @@ namespace VATS::Core
 			if (strikes_.size() >= kMax) {
 				return Add::kFull;
 			}
-			if (Reserved() + a_strike.cost > a_stamina + 0.01f) {
+			if (Reserved(a_strike.pool) + a_strike.cost > a_stamina + 0.01f) {
 				return Add::kNoStamina;
 			}
 			strikes_.push_back(a_strike);
@@ -668,11 +676,11 @@ namespace VATS::Core
 			return std::erase_if(strikes_, [a_target](const Strike& s) { return s.target == a_target; });
 		}
 
-		float Reserved() const
+		float Reserved(int a_pool = 0) const
 		{
 			float total = 0.0f;
 			for (const auto& strike : strikes_) {
-				total += strike.cost;
+				total += strike.pool == a_pool ? strike.cost : 0.0f;
 			}
 			return total;
 		}

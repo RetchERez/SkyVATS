@@ -10,7 +10,10 @@ working: sword, bow, criticals, the finisher, leg and head cuts, and the twenty-
 
 - Slows time (or stops it) and shows your chance to hit each limb of an enemy
 - Queues up to five strikes, on different limbs and enemies, paid for with stamina; a beginner manages two or three
-- Plays the strikes back with your own bow, crossbow, melee weapon or attack spell (Firebolt, Ice Spike, Lightning Bolt and the like, or a two-second spray of Flames, Frostbite or Sparks; these cost their magicka)
+- Works with whatever is in either hand: bows, crossbows, melee weapons, fists, staffs, scrolls and every spell you can aim at an enemy, also from other mods; Q (Y on a gamepad) switches hands, and one queue can mix both
+- Spells that do not hurt, such as Calm, Fear, Paralyze and Soul Trap, are aimed at the whole enemy instead of a limb
+- Runes, walls, summons, healing and spells on yourself are not aimed at an enemy and are cast as usual, outside VATS
+- Magic costs what it always does: magicka, the charge of the staff, or the scroll
 - Cripples limbs: a hurt leg slows, a hurt right arm hits weaker, a hurt left arm cannot block
 - Cuts off the limb you aimed at when a blade kills, or when a critical lands on a crippled limb
 - Finisher moment: when your blade is about to kill the last enemy, time slows and you choose what comes off

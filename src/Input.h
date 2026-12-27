@@ -15,6 +15,7 @@ namespace VATS::Input
 		kNextEnemy,
 		kPrevEnemy,
 		kCancel,
+		kHand,  // use the other hand
 		kSelfTest
 	};
 
@@ -37,6 +38,6 @@ namespace VATS::Input
 	// Walks the player forward, through the game's normal controls.
 	void Walk(bool a_forward);
 
-	// Holds or lets go of the right-hand attack button, for casting: the game takes spells only that way.
-	void Attack(bool a_hold);
+	// Holds or lets go of the attack button of one hand, for casting: the game takes spells only that way.
+	void Attack(bool a_hold, bool a_left = false);
 }

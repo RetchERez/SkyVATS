@@ -117,7 +117,7 @@ namespace
 		}
 	};
 
-	// Arrows, and spells that fly or strike like lightning.
+	// Arrows, and spells that fly, spread or strike like lightning.
 	template <class T>
 	struct ArrowHook
 	{
@@ -238,6 +238,8 @@ namespace
 			ArrowHook<RE::ArrowProjectile>::Install();
 			ArrowHook<RE::MissileProjectile>::Install();
 			ArrowHook<RE::BeamProjectile>::Install();
+			ArrowHook<RE::ConeProjectile>::Install();
+			ArrowHook<RE::FlameProjectile>::Install();
 			CameraHook::Install();
 			AlphaHook::Install();
 			PaceHook<RE::PlayerCharacter>::Install();
