@@ -252,3 +252,5 @@ All 115 learnable spells (game, DLC, installed Creation Club) were checked with 
 - Healing aimed at the undead opens VATS only against the undead, and only while the healing does not simply heal them. Without a mod that makes it harmful it says "No Effect". Spells whose rules spare the enemy are refused with a message.
 - `bShowDamage` (on): each label shows the damage of one strike there, the bars mark what the queue would take, and the total stands left of the health bar. Weapon numbers start from the game's own and are corrected after the first real hit; nothing is saved between sessions.
 - None of this has been seen in the game yet.
+- Seen in the short run at 17:51: the arrow has power 0.35 and its damage is fixed at launch, so the damage is now restored there as well. A test that a menu interrupts is repeated once.
+- Light and time of day change nothing on purpose: none of the 50 VATS settings in Fallout4.esm is about light or weather.

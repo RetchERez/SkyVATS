@@ -148,6 +148,7 @@ namespace VATS::AutoTest
 		float                    time = 0.0f;
 		float                    since = 0.0f;  // the last key press
 		int                      added = 0;
+		bool                     repeated = false;  // this test already had its second chance
 		bool                     stripped = false;  // the hands have been emptied
 		bool                     shot = false;
 		float                    healthBefore = 0.0f;
@@ -395,6 +396,14 @@ namespace VATS::AutoTest
 		void Finish()
 		{
 			Session::Rig(std::nullopt);
+			if (!wrong.empty() && Session::LastRound().reason == "a menu opened" && !std::exchange(repeated, true)) {
+				SKSE::log::info("TEST   {}: a menu got in the way, once more", Now().name);
+				wrong.clear();
+				Remove();
+				Go(Step::kPrepare);
+				return;
+			}
+			repeated = false;
 			passed += wrong.empty() ? 1 : 0;
 			if (wrong.empty()) {
 				Record(std::format("TEST PASS {}/{} {}", at + 1, tests.size(), Now().name));

@@ -57,6 +57,7 @@ namespace VATS::Session
 			RE::FormID      arrow{ 0 };
 			float           arrowSpeed{ 0.0f };
 			float power = 1.0f;  // how far the game thought the bow was drawn
+			float           weak = 0.0f;   // and the damage it gave the arrow for that
 			bool            arrowPassed{ false };
 			int             bends{ 0 };          // times the arrow was turned to another part of the body
 			float           closest{ 1e9f };     // while stepping in: the best so far, and when that was
@@ -1886,11 +1887,9 @@ namespace VATS::Session
 		const auto  armor = Game::ArmorOf(a_target);
 		const float correction = Core::ArmorCorrection(armor.stops[Core::Index(limb)], Game::ArmorStops(a_target));
 		if (strike.weapon == Core::Weapon::kBow && strike.power < 1.0f && strike.held.form && a_hit.physicalDamage > 0.0f) {
-			// Only if the shot is still far weaker than a full one.
-			const auto* ammo = Player()->GetCurrentAmmo();
-			const float full = strike.held.form->GetAttackDamage() + (ammo ? ammo->GetRuntimeData().data.damage : 0.0f);
-			if (a_hit.physicalDamage < 0.6f * full) {
-				const float share = std::min(full / a_hit.physicalDamage, 1.0f / strike.power);
+			// Only if the hit still has the damage of the weak shot.
+			if (a_hit.physicalDamage < strike.weak * 1.05f) {
+				const float share = 1.0f / strike.power;
 				SKSE::log::info("weak shot of {:.1f} made {:.2f} times as strong", a_hit.physicalDamage, share);
 				a_hit.physicalDamage *= share;
 				a_hit.resistedPhysicalDamage *= share;
@@ -2004,7 +2003,10 @@ namespace VATS::Session
 			strike.power = 1.0f;
 			if (strike.weapon == Core::Weapon::kBow && data.power > 0.0f && data.power < 1.0f) {
 				// The game does not count the time we hold the string, so it took this for the weakest shot.
+				// Its damage was already worked out from that, so give back the rest.
 				strike.power = std::exchange(data.power, 1.0f);
+				strike.weak = data.weaponDamage;
+				data.weaponDamage /= strike.power;
 			}
 		} else if (beam || strike.cone || id != strike.arrow || strike.arrowPassed || strike.resolved) {
 			return;

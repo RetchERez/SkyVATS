@@ -217,7 +217,9 @@ namespace VATS::Game
 		float damage = entry ? player->GetDamage(entry) : 0.0f;
 		if (Core::Info(a_held.weapon).ranged) {
 			const auto* ammo = player->GetCurrentAmmo();
-			damage = std::max(damage, a_held.form->GetAttackDamage() + (ammo ? ammo->GetRuntimeData().data.damage : 0.0f));
+			// The game's number leaves out the arrow, which grows with skill just like the bow.
+			const float bow = std::max(1.0f, static_cast<float>(a_held.form->GetAttackDamage()));
+			damage = std::max(damage, bow) * (1.0f + (ammo ? ammo->GetRuntimeData().data.damage : 0.0f) / bow);
 		}
 		return std::max(damage, 1.0f);
 	}
