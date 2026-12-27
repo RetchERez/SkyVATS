@@ -70,7 +70,9 @@ namespace VATS::Session
 			bool            told = false;
 			float           next = 0.0f;     // when to try again
 			float           moment = 0.0f;   // of the killing blow, in seconds
-			int             neckTicks = 0;   // since the blade was at the neck
+			bool            atNeck = false;  // the blade is there
+			float           sinceNeck = 0.0f;  // real seconds
+			bool            helped = false;  // the game left the head on
 			float           bonus = 1.0f;    // for a sneak attack
 			bool            unseen = false;  // the enemy did not know we were there
 			bool            last = false;    // and this shot should kill it
@@ -111,6 +113,7 @@ namespace VATS::Session
 		// A hit is worth a closer, slower look.
 		constexpr float kImpactSpeed = 0.15f;
 		constexpr float kImpactTime = 1.2f;
+		constexpr float kNeckTime = 0.8f;
 		// Once a strike has been seen, lowering the weapon for the next one is no longer slowed.
 		constexpr float kRecoverSpeed = 1.0f;
 
@@ -902,18 +905,22 @@ namespace VATS::Session
 			Limb                limb{};
 			std::optional<Time> fell;
 			std::optional<Time> off;
+			float               world{ 0.0f };  // what passed in the slowed world since the blow
 			bool                told{ true };
 		};
 		std::optional<Blow>    blow;
 		std::optional<CutTime> lastCut;
 
-		void UpdateBlow()
+		void UpdateBlow(float a_delta)
 		{
 			if (!blow) {
 				return;
 			}
 			const auto now = std::chrono::steady_clock::now();
 			const auto target = blow->target.get();
+			if (blow->fell && !blow->off) {
+				blow->world += a_delta * RE::BSTimer::QGlobalTimeMultiplier();
+			}
 			if (!target || (blow->fell && now - *blow->fell > std::chrono::seconds(3))) {
 				blow.reset();
 				return;
@@ -923,8 +930,8 @@ namespace VATS::Session
 			}
 			if (blow->fell && blow->off) {
 				const std::chrono::duration<float> late = *blow->off - *blow->fell;
-				lastCut = CutTime{ target->GetFormID(), late.count(), blow->told };
-				SKSE::log::info("{} came off {:.3f} seconds after the blow{}", Core::Info(blow->limb).name, late.count(), blow->told ? "" : ", by the written time of its animation");
+				lastCut = CutTime{ target->GetFormID(), late.count(), blow->world, blow->told };
+				SKSE::log::info("{} came off {:.3f} seconds after the blow, {:.3f} in the slowed world{}", Core::Info(blow->limb).name, late.count(), blow->world, blow->told ? "" : ", by the written time of its animation");
 				blow.reset();
 			}
 		}
@@ -1000,7 +1007,7 @@ namespace VATS::Session
 				const auto  pool = strike.held.magic ? RE::ActorValue::kMagicka : RE::ActorValue::kStamina;
 				const float missing = values->GetPermanentActorValue(pool) - values->GetActorValue(pool);
 				values->RestoreActorValue(pool, std::max(0.0f, missing));
-				status += strike.held.magic ? " - magicka restored" : " - stamina restored";
+				status += strike.held.magic ? " - Magicka Restored" : " - Stamina Restored";
 			}
 			SKSE::log::info("hit {}: base {:.1f}, dealt {:.1f} of {:.1f} health, limb {:.2f} -> {:.2f}, boss {}, {}", name, hit.damage, out.bodyDamage, hit.health, hit.limbLeft,
 				out.limbLeft, hit.boss, status);
@@ -1373,7 +1380,7 @@ namespace VATS::Session
 
 		// In a beheading the head goes when the blade is at the neck. The game does that itself, most of the time;
 		// the body only dies up to a second later.
-		void UpdateNeck(RE::Actor* a_target)
+		void UpdateNeck(RE::Actor* a_target, float a_delta)
 		{
 			bool there = false;
 			for (const auto& [event, yours] : KillMoves::Heard()) {
@@ -1384,18 +1391,20 @@ namespace VATS::Session
 			if (!strike.behead || written <= 0.0f) {
 				return;
 			}
-			if (strike.neckTicks == 0 && (there || strike.game > written + 0.45f)) {
-				strike.neckTicks = 1;
+			if (!strike.atNeck && (there || strike.game > written + 0.45f)) {
+				strike.atNeck = true;
 				SKSE::log::info("the blade is at the neck, {:.2f} into the animation, written at {:.2f}{}", strike.game, written, there ? "" : "; it did not say so");
 				if (blow) {
 					const std::chrono::duration<float> since{ there ? 0.0f : (strike.game - written) / std::max(PlaybackSpeed(), 0.1f) };
 					blow->fell = std::chrono::steady_clock::now() - std::chrono::duration_cast<std::chrono::milliseconds>(since);
 					blow->told = there;
 				}
-			} else if (strike.neckTicks > 0 && strike.neckTicks < 8) {
-				++strike.neckTicks;
+			} else if (strike.atNeck) {
+				strike.sinceNeck += a_delta;
 				// Next-Gen Decapitations does it for the game, in a few steps, so give it time: two would mean two heads.
-				if (strike.neckTicks == 8 && !Slicing::IsCut(a_target, Limb::kHead) && !a_target->IsDead()) {
+				// The world hardly moves meanwhile.
+				if (strike.sinceNeck > 0.35f && !strike.helped && !Slicing::IsCut(a_target, Limb::kHead) && !a_target->IsDead()) {
+					strike.helped = true;
 					SKSE::log::info("the game left the head on, so it dies now and we cut it");
 					KillMoves::Finish(a_target);
 				}
@@ -1408,7 +1417,7 @@ namespace VATS::Session
 			SetPhase(Phase::kStep);
 		}
 
-		void UpdateKill(RE::Actor* a_target)
+		void UpdateKill(RE::Actor* a_target, float a_delta)
 		{
 			Slicing::HoldFramework(1.0f);
 			if (!strike.asked) {
@@ -1426,7 +1435,7 @@ namespace VATS::Session
 				}
 				return;
 			}
-			UpdateNeck(a_target);
+			UpdateNeck(a_target, a_delta);
 			const bool playing = KillMoves::IsRunning(a_target);
 			if (playing && !std::exchange(strike.killing, true)) {
 				SKSE::log::info("the kill animation runs");
@@ -1470,7 +1479,7 @@ namespace VATS::Session
 			}
 		}
 
-		void UpdateMelee(RE::Actor* a_target)
+		void UpdateMelee(RE::Actor* a_target, float a_delta)
 		{
 			const auto attack = Player()->AsActorState()->GetAttackState();
 			const bool swinging = attack != RE::ATTACK_STATE_ENUM::kNone;
@@ -1502,7 +1511,7 @@ namespace VATS::Session
 				}
 				break;
 			case Phase::kKill:
-				UpdateKill(a_target);
+				UpdateKill(a_target, a_delta);
 				break;
 			case Phase::kSwing:
 				// Not the tail of the swing before this one.
@@ -1542,7 +1551,11 @@ namespace VATS::Session
 		float PlaybackSpeed()
 		{
 			const auto& settings = GetSettings();
-			if (strike.phase == Phase::kAfter && strike.heavy && strike.time < kImpactTime) {
+			if (strike.phase == Phase::kAfter && strike.heavy && !strike.atNeck && strike.time < kImpactTime) {
+				return kImpactSpeed;
+			}
+			// A beheading has its slow motion at the neck, so that the blade is still there when the head comes off.
+			if (strike.phase == Phase::kKill && strike.atNeck && strike.sinceNeck < kNeckTime) {
 				return kImpactSpeed;
 			}
 			if (strike.phase == Phase::kAfter && queue.Size() > 0 && strike.time >= LookTime()) {
@@ -1686,7 +1699,7 @@ namespace VATS::Session
 			} else if (Core::Info(strike.weapon).ranged) {
 				UpdateRanged(target.get());
 			} else {
-				UpdateMelee(target.get());
+				UpdateMelee(target.get(), a_delta);
 			}
 		}
 
@@ -2128,7 +2141,7 @@ namespace VATS::Session
 		}
 		Slicing::Update(delta);
 		UpdateCutting(delta);
-		UpdateBlow();
+		UpdateBlow(delta);
 		LimbStore::Update(delta);
 		if (const auto report = Slicing::TakeReport()) {
 			SelfTest::OnReport(*report);

@@ -51,6 +51,7 @@ namespace VATS::Session
 	{
 		RE::FormID actor{ 0 };
 		float      late{ 0.0f };
+		float      world{ 0.0f };  // the same as the slowed world felt it: how far the blade had moved on
 		bool       told{ true };  // the animation itself told when the blade was there
 	};
 	std::optional<CutTime> LastCut();

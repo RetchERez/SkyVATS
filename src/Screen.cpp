@@ -8,6 +8,7 @@ namespace VATS::Screen
 	{
 		constexpr int kDepth = 7331;
 		constexpr int kBlack = 0x000000;
+		constexpr int kRed = 0xFF3B30;
 
 		enum Field : std::size_t
 		{
@@ -18,7 +19,7 @@ namespace VATS::Screen
 			kQueue,
 			kCritical,
 			kArmor,
-			kFirstTag,  // CRIPPLED or SEVER, in place of the limb's bar
+			kFirstTag,  // Crippled or Sever, in place of the limb's bar
 			kFirstArmor = kFirstTag + Core::kLimbCount,
 			kFields = kFirstArmor + Core::kLimbCount
 		};
@@ -505,8 +506,14 @@ namespace VATS::Screen
 			}
 			if (limb.severs || limb.crippled) {
 				const float tagWidth = labelWidth - 16.0f * scale;
-				Box(x + 8.0f * scale, lowTop, tagWidth, 12.0f * scale, color, limb.severs ? 100.0f : 80.0f);
-				SetText(kFirstTag + i, std::format("<p align='center'>{}</p>", Styled(limb.severs ? "SEVER" : "CRIPPLED", kBlack, 10.0f)), x + 8.0f * scale, lowTop - 2.0f - 0.2f * scale, tagWidth, 18.0f * scale);
+				if (limb.severs) {
+					Box(x + 8.0f * scale, lowTop, tagWidth, 12.0f * scale, color, 100.0f);
+				} else {
+					// Blacked out, in red whatever the colour of the rest (owner).
+					Box(x + 8.0f * scale, lowTop, tagWidth, 12.0f * scale, kBlack, 100.0f);
+					Frame(x + 8.0f * scale, lowTop, tagWidth, 12.0f * scale, 1.0f, kRed, 90.0f);
+				}
+				SetText(kFirstTag + i, std::format("<p align='center'>{}</p>", Styled(limb.severs ? "Sever" : "Crippled", limb.severs ? kBlack : kRed, 10.0f)), x + 8.0f * scale, lowTop - 2.0f - 0.2f * scale, tagWidth, 18.0f * scale);
 			} else {
 				SetText(kFirstTag + i, "", 0.0f, 0.0f, 10.0f, 10.0f);
 				Bar(x + 10.0f * scale, lowTop + 4.0f * scale, labelWidth - 20.0f * scale, 4.0f * scale, static_cast<Core::Limb>(i) == Core::Limb::kTorso ? a_view.health : limb.left, limb.usable ? ink.base : color,
