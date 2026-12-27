@@ -24,7 +24,7 @@ STEPS = [
          "Combat outside VATS is left unchanged.", "lite.jpg",
          {"bDamageMultipliers": "0", "bLimbArmor": "0", "fBluntPierce": "0", "bNormalHits": "0", "bFinisher": "0"}, COMBAT)]),
     ("Time Control", "time", [
-        ("slow", "Slow Motion", "Time slows to 10% while you select your targets, as in Fallout 4.", "slow.jpg", {}, ()),
+        ("slow", "Slow Motion", "Time slows to 10% while you select your targets, similar to Fallout 4.", "slow.jpg", {}, ()),
         ("stop", "Full Stop", "Time stops completely while you select your targets, as in Fallout 3.", "stop.jpg", {"bStopTime": "1"}, ())]),
     ("Dismemberment", "cutting", [
         ("normal", "Standard", "Blades, claws, arrows and bolts can sever limbs.",
@@ -32,7 +32,7 @@ STEPS = [
         ("real", "Realistic", "Only swords, axes and beast claws can sever limbs.", "realistic.jpg", {"bRealisticCuts": "1"}, ()),
         ("none", "Disabled", "Limbs can be crippled but never severed. Also disables the Finisher Moment.", "nocut.jpg", {"bSlicing": "0"}, ())]),
     ("Combat Outside VATS", "finisher", [
-        ("on", "Finisher Moment", "Time slows just before a killing blow, letting you choose which limb to strike. Replaces the standard killmoves.", "finisher.jpg", {}, ()),
+        ("on", "Finisher Moment", "Time slows just before you kill the last enemy, letting you choose which limb to strike. Replaces the standard killmoves.", "finisher.jpg", {}, ()),
         ("off", "Standard Killmoves", "Keeps the standard killmoves outside VATS. Recommended with VioLens.", "leave.jpg", {"bFinisher": "0"}, KILLS)]),
     ("Interface Color", "color", [
         ("silver", "Silver", "Designed to match Skyrim's own interface.", "silver.jpg", {}, ()),

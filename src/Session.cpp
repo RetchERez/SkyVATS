@@ -118,8 +118,7 @@ namespace VATS::Session
 		bool              blocked = false;
 		int               given = 0;
 
-		// Drawing a bow at normal speed gives the enemy too much time.
-		constexpr float kBowDrawSpeed = 0.5f;
+		constexpr float kShotAfterSpeed = 0.5f;  // after the shot, and while a spray flows
 		// A hit is worth a closer, slower look.
 		constexpr float kImpactSpeed = 0.15f;
 		constexpr float kImpactTime = 1.2f;
@@ -1623,7 +1622,11 @@ namespace VATS::Session
 				return settings.meleeSpeed;
 			}
 			// A shot from hiding that kills is watched all the way, slower.
-			return strike.phase == Phase::kFlight && !strike.spray ? settings.rangedSpeed * (strike.last ? 0.6f : 1.0f) : std::max(settings.rangedSpeed, kBowDrawSpeed);
+			// Nocking and drawing, or charging a spell, is only waiting: at normal speed. The shot itself is what is worth watching.
+			if (!strike.spray && (strike.phase == Phase::kTurn || strike.phase == Phase::kDraw || strike.phase == Phase::kRelease)) {
+				return 1.0f;
+			}
+			return strike.phase == Phase::kFlight && !strike.spray ? settings.rangedSpeed * (strike.last ? 0.6f : 1.0f) : std::max(settings.rangedSpeed, kShotAfterSpeed);
 		}
 
 		// Who moves how fast right now.

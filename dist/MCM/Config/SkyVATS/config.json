@@ -24,8 +24,8 @@
         {
           "id": "fSlowSpeed:Time",
           "type": "slider",
-          "text": "Slow Speed",
-          "help": "Game speed while you choose. Lower is slower. 0.10 feels like Fallout 4. Not used with Full Stop.",
+          "text": "Speed While Choosing",
+          "help": "Game speed while you choose. Lower is slower. 0.10 is close to Fallout 4. Not used with Full Stop.",
           "valueOptions": {
             "min": 0.1,
             "max": 0.5,
@@ -37,8 +37,8 @@
         {
           "id": "fRangedSpeed:Time",
           "type": "slider",
-          "text": "Arrow Speed",
-          "help": "Game speed while an arrow or bolt flies. Lower is slower.",
+          "text": "Speed While a Shot Flies",
+          "help": "Slow motion for arrows, bolts and spells in flight. Lower is slower, 1.00 is no slow motion. Drawing the bow is never slowed.",
           "valueOptions": {
             "min": 0.1,
             "max": 1,
@@ -50,8 +50,8 @@
         {
           "id": "fMeleeSpeed:Time",
           "type": "slider",
-          "text": "Swing Speed",
-          "help": "Game speed while you step in and swing. 0.50 is half speed.",
+          "text": "Speed While You Swing",
+          "help": "Slow motion while you step in and swing. 0.50 is half speed, 1.00 is no slow motion.",
           "valueOptions": {
             "min": 0.1,
             "max": 1,

@@ -162,6 +162,7 @@ HELP = [
     ("No limbs come off", "Install Dismembering Framework and its Humanoid Asset Pack, and leave Dismemberment on"),
     ("People who are not enemies", "Turn off Enemies Only to pick anyone except followers and children"),
     ("Strikes cost too much stamina", "Another combat mod may charge for the same swing, so lower Stamina Cost"),
+    ("Too much slow motion", "Raise the speeds under Time Control in the menu, or press Tab to stop the strikes"),
     ("Something else", "Send the log file with your report, it lists the combat mods SkyVATS found"),
 ]
 LOG = r"Documents\My Games\Skyrim Special Edition\SKSE\SkyVATS.log"
@@ -213,7 +214,7 @@ WHY = [
         ("SkyUI, moreHUD SE and QuickLoot IE", "they are screen mods, and VATS draws its own boxes"),
     ]),
     ("Why these do not work", RED, [
-        ("Valhalla Combat", "the checked file 1.3.3 was built in December 2022, long before Skyrim 1.7, and it starts its own executions and stamina rules on the same hits"),
+        ("Valhalla Combat", "the checked file 1.3.3 was built in December 2022, long before Skyrim 1.7, and it starts its own executions and stamina rules on the same hits, unofficial 1.7.104 updates exist but were not tested with SkyVATS"),
         ("Kaputt", "the checked file 1.3.1 was built before the 1.7 address files, and it takes over the killing blow and switches off the game's own kill animations, which SkyVATS needs"),
         ("POISE", "the checked file 1.0.2 was built in August 2022 and does not carry the version information newer Skyrim versions ask for, its separate NG version was not checked"),
         ("SCAR", "the checked file 1.06b was built in October 2022, before the 1.7 address files, newer unofficial builds were not checked"),

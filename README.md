@@ -263,7 +263,7 @@ Mods that only add armor, weapons, followers, quests, textures or weather should
 
 | Mod | Reason |
 | --- | --- |
-| [Valhalla Combat](https://www.nexusmods.com/skyrimspecialedition/mods/64741) | The checked file 1.3.3 was built in December 2022, long before Skyrim 1.7, and it starts its own executions and stamina rules on the same hits |
+| [Valhalla Combat](https://www.nexusmods.com/skyrimspecialedition/mods/64741) | The checked file 1.3.3 was built in December 2022, long before Skyrim 1.7, and it starts its own executions and stamina rules on the same hits, unofficial 1.7.104 updates exist but were not tested with SkyVATS |
 | [Kaputt](https://www.nexusmods.com/skyrimspecialedition/mods/78063) | The checked file 1.3.1 was built before the 1.7 address files, and it takes over the killing blow and switches off the game's own kill animations, which SkyVATS needs |
 | [POISE](https://www.nexusmods.com/skyrimspecialedition/mods/72653) | The checked file 1.0.2 was built in August 2022 and does not carry the version information newer Skyrim versions ask for, its separate NG version was not checked |
 | [SCAR](https://www.nexusmods.com/skyrimspecialedition/mods/72014) | The checked file 1.06b was built in October 2022, before the 1.7 address files, newer unofficial builds were not checked |
@@ -308,6 +308,7 @@ Pause menu > Mod Configuration > SkyVATS
 | No limbs come off | Install [Dismembering Framework](https://www.nexusmods.com/skyrimspecialedition/mods/126203) and its [Humanoid Asset Pack](https://www.nexusmods.com/skyrimspecialedition/mods/126327), and leave Dismemberment on |
 | People who are not enemies | Turn off Enemies Only to pick anyone except followers and children |
 | Strikes cost too much stamina | Another combat mod may charge for the same swing, so lower Stamina Cost |
+| Too much slow motion | Raise the speeds under Time Control in the menu, or press Tab to stop the strikes |
 | Something else | Send the log file with your report, it lists the combat mods SkyVATS found |
 
 The log file is `Documents\My Games\Skyrim Special Edition\SKSE\SkyVATS.log`.
