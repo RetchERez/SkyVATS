@@ -250,7 +250,10 @@ namespace VATS::Game
 		}
 	}
 
-	// These are for two people who stand on the same level.
+	// Badly hurt people sink to their knees. Most killing strikes meet them like that.
+	static bool IsKneeling(RE::Actor* a_actor) { return a_actor->AsActorState()->GetLifeState() == RE::ACTOR_LIFE_STATE::kBleedout; }
+
+	// These are for two people on the same level.
 	bool CanPlayKill(RE::Actor* a_target)
 	{
 		auto*       player = RE::PlayerCharacter::GetSingleton();
@@ -262,7 +265,7 @@ namespace VATS::Game
 		                  player->IsOnMount() || a_target->IsOnMount()                             ? "someone rides" :
 		                  theirs->GetKnockState() != RE::KNOCK_STATE_ENUM::kNormal                 ? "it is falling" :
 		                  theirs->GetSitSleepState() != RE::SIT_SLEEP_STATE::kNormal               ? "it is sitting or lying" :
-		                  theirs->GetLifeState() != RE::ACTOR_LIFE_STATE::kAlive                   ? "it is down" :
+		                  theirs->GetLifeState() != RE::ACTOR_LIFE_STATE::kAlive && !IsKneeling(a_target) ? "it is down" :
 		                  a_target->IsInKillMove()                                                 ? "it is in another one" :
 		                  std::fabs(a_target->GetPositionZ() - player->GetPositionZ()) >= 40.0f    ? "the ground is not level" :
 		                                                                                             nullptr;
@@ -272,7 +275,16 @@ namespace VATS::Game
 		return !why;
 	}
 
-	bool PlayKill(RE::Actor* a_target, bool a_behead, std::uint32_t a_pick)
+	bool InKill(RE::Actor* a_target)
+	{
+		const auto together = [](RE::Actor* a_actor) {
+			bool synced = false;
+			return a_actor->IsInKillMove() || (a_actor->GetGraphVariableBool("bIsSynced", synced) && synced);
+		};
+		return together(RE::PlayerCharacter::GetSingleton()) || together(a_target);
+	}
+
+	bool PlayKill(RE::Actor* a_target, bool a_behead, std::uint32_t a_pick, std::size_t& a_first)
 	{
 		// All are in Skyrim.esm or Update.esm.
 		static constexpr std::array<RE::FormID, 2> kBlade{ 0x000F469B, 0x000F469D };
@@ -321,14 +333,27 @@ namespace VATS::Game
 			SKSE::log::info("no kill animation: none for what is in the right hand");
 			return false;
 		}
+		std::vector<RE::FormID> order;
+		if (IsKneeling(a_target)) {
+			// The game has its own animations against someone on their knees.
+			if (a_behead) {
+				order.push_back(weapon == kGreatsword ? 0x000F467F : weapon == kBattleaxe ? 0x000E1727 : 0x000F465D);
+			} else if (weapon != kFist) {
+				order.push_back(0x000F469E);
+			}
+		}
+		for (std::size_t i = 0; i < moves.size(); ++i) {
+			order.push_back(moves[(a_pick + i) % moves.size()]);
+		}
 		auto* process = player->GetActorRuntimeData().currentProcess;
 		// If one does not start, another may.
-		for (std::size_t i = 0; process && i < moves.size(); ++i) {
-			const auto id = moves[(a_pick + i) % moves.size()];
+		for (std::size_t i = a_first; process && i < order.size(); ++i) {
+			const auto id = order[i];
 			auto*      idle = RE::TESForm::LookupByID<RE::TESIdleForm>(id);
 			const bool plays = idle && process->PlayIdle(player, idle, a_target);
-			SKSE::log::info("kill animation {:08X} {}: {}, {:.0f} units away", id, idle ? "found" : "missing", plays ? "starts" : "does not start", player->GetPosition().GetDistance(a_target->GetPosition()));
+			SKSE::log::info("kill animation {:08X} {}: {}, {:.0f} units away, {}", id, idle ? "found" : "missing", plays ? "starts" : "does not start", player->GetPosition().GetDistance(a_target->GetPosition()), IsKneeling(a_target) ? "kneeling" : "standing");
 			if (plays) {
+				a_first = i + 1;
 				return true;
 			}
 		}

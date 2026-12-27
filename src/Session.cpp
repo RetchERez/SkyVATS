@@ -61,6 +61,8 @@ namespace VATS::Session
 			bool            plain = false;  // no kill animation for this one
 			bool            killing = false;  // it has really begun
 			bool            behead = false;
+			std::uint32_t   pick = 0;  // of the kill animations
+			std::size_t     move = 0;
 			float           weak = 0.0f;   // and the damage it gave the arrow for that
 			bool            arrowPassed{ false };
 			int             bends{ 0 };          // times the arrow was turned to another part of the body
@@ -1237,7 +1239,7 @@ namespace VATS::Session
 
 		void UpdateKill(RE::Actor* a_target)
 		{
-			const bool playing = Player()->IsInKillMove() || a_target->IsInKillMove();
+			const bool playing = Game::InKill(a_target);
 			Slicing::HoldFramework(1.0f);
 			if (playing && !std::exchange(strike.killing, true)) {
 				SKSE::log::info("the kill animation runs");
@@ -1248,9 +1250,10 @@ namespace VATS::Session
 			if (!strike.resolved) {
 				strike.healthSeen = Game::Health(a_target);
 			}
-			if (!playing && !strike.killing && !strike.resolved && strike.time > 1.5f) {
-				SKSE::log::warn("the kill animation did not begin; an ordinary swing instead");
-				SetPhase(Phase::kStep);
+			if (!playing && !strike.killing && !strike.resolved && strike.time > 1.0f) {
+				SKSE::log::warn("the kill animation did not begin");
+				const bool again = Game::PlayKill(a_target, strike.behead, strike.pick, strike.move);
+				SetPhase(again ? Phase::kKill : Phase::kStep);  // or an ordinary swing instead
 			} else if ((strike.killing && !playing) || strike.time > 9.0f || (strike.resolved && !playing && strike.time > 1.5f)) {
 				if (!strike.resolved) {
 					// It ended without the blow that counts.
@@ -1282,7 +1285,7 @@ namespace VATS::Session
 					}
 				} else if (!swinging || strike.game > 1.5f) {
 					Input::Walk(false);
-					if (WantsKill(a_target) && Game::PlayKill(a_target, strike.behead, static_cast<std::uint32_t>(dice()))) {
+					if (WantsKill(a_target) && Game::PlayKill(a_target, strike.behead, strike.pick = static_cast<std::uint32_t>(dice()), strike.move)) {
 						Slicing::HoldFramework(1.5f);
 						SetPhase(Phase::kKill);
 						break;
@@ -1305,7 +1308,16 @@ namespace VATS::Session
 						strike.resolved = true;
 						status = "Miss";
 						SetPhase(Phase::kAfter);
-					} else if (++strike.tries > 2) {
+					} else if (++strike.tries > 1 && Short(a_target, std::nullopt) <= 15.0f && Game::Visibility(Player(), a_target, Limb::kTorso) > 0.0f) {
+						// Close enough and nothing between us: a big swing can pass over someone on their knees.
+						const auto  limb = strike.plan.limb;
+						const float health = Game::Health(a_target);
+						const float damage = Game::RawDamage(strike.held) * Game::PlayerDamageMult() * (1.0f - Game::ArmorOf(a_target).stops[Core::Index(limb)] / 100.0f);
+						SKSE::log::warn("the swing passed the body; giving its {:.1f} damage ourselves", damage);
+						strike.resolved = true;
+						a_target->DoDamage(Land(a_target, damage, health, false), Player(), true);
+						SetPhase(Phase::kAfter);
+					} else if (strike.tries > 2) {
 						Refund("The swing did not connect");
 					} else {
 						SKSE::log::info("swing did not connect, trying again; {:.0f} units away, {:.0f} too far", Range(a_target), Short(a_target, strike.plan.limb));

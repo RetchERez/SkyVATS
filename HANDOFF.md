@@ -267,3 +267,10 @@ All 115 learnable spells (game, DLC, installed Creation Club) were checked with 
 - No kill animation was even tried: the test enemy healed to 6 to 10 health, so the strike was not sure to kill. The animations themselves are still unproven.
 - Owner's rule now: any melee strike that will kill may become a kill animation in place of the swing (`fKillMoveChance` 50 %), not only the last one, also with two weapons, and a strike at the head can behead. Every refusal is logged ("no kill animation: ...").
 - New settings: `bKillMoves` (on), `fMaxStrikes` (5), `fDamageDone` (1.0, VATS strikes only). The menu now has pages Fighting, Screen, Limbs and Kills, Controls.
+
+## Run 11 (2026-12-26 18:24, 2 of 9)
+
+- Claws are right now: real werewolf and Vampire Lord, 20 and 10 damage.
+- Every kill animation was refused with "it is down": people this badly hurt kneel (life state kBleedout). They now get the game's animations for that, and a second one is tried if the first does not begin.
+- Greatsword and warhammer swings passed over kneeling enemies and the strike was cancelled. After two such swings from close by the damage is now given directly.
+- The tests now cover seven weapons against a standing enemy and four cases against a kneeling one.

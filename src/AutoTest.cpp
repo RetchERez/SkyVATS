@@ -32,6 +32,7 @@ namespace VATS::AutoTest
 			kEffect,    // a spell that does no damage must take hold
 			kNothing,   // a spell that this enemy is immune to: the strike must end properly
 			kKillMove,  // the last strike must play one of the game's kill animations
+			kKneel,     // the same with an enemy hurt so badly that it kneels
 			kFriend,    // someone who is no enemy: VATS must not open
 			kBeast,     // as a werewolf or Vampire Lord; the weapon is the race
 			kArmor,     // its helmet is taken off: the head must be the weak spot
@@ -128,8 +129,12 @@ namespace VATS::AutoTest
 			{ "Kill animation, beheading", kChief, 0x00012EB7, 6, 1, Limb::kHead, Kind::kKillMove, false, true },
 			{ "Kill animation, two weapons", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKillMove, false, true, true },
 			{ "Kill animation, fists", kChief, 0, 6, 1, Limb::kTorso, Kind::kKillMove, false, true },
-			{ "Werewolf claws", kChief, 0x000CDD84, 6, 3, Limb::kHead, Kind::kBeast, false, true },
-			{ "Vampire Lord claws", kChief, 0x0200283A, 6, 3, Limb::kRightArm, Kind::kBeast, false, true },
+			{ "Kneeling, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKneel, false, true },
+			{ "Kneeling, beheading", kChief, 0x00012EB7, 6, 1, Limb::kHead, Kind::kKneel, false, true },
+			{ "Kneeling, greatsword", kChief, 0x0001359D, 6, 1, Limb::kTorso, Kind::kKneel, false, true },
+			{ "Kneeling, warhammer", kChief, 0x00013981, 6, 1, Limb::kTorso, Kind::kKneel, false, true },
+			{ "Werewolf claws", kChief, 0x000CDD84, 6, 3, Limb::kHead, Kind::kBeast, false },
+			{ "Vampire Lord claws", kChief, 0x0200283A, 6, 3, Limb::kRightArm, Kind::kBeast, false },
 			{ "Misses with a sword", kChief, 0x00012EB7, 6, 2, Limb::kHead, Kind::kMiss },
 			{ "Misses with a bow", kChief, 0x00013985, 6, 2, Limb::kHead, Kind::kMiss },
 		});
@@ -269,6 +274,7 @@ namespace VATS::AutoTest
 			return form ? form->As<RE::SpellItem>() : nullptr;
 		}
 		bool Spell() { return Magic() != nullptr; }
+		bool KillTest() { return Now().kind == Kind::kKillMove || Now().kind == Kind::kKneel; }
 		bool Spray() { return Game::IsSpray(Magic()); }
 		// Anything that is shot from a distance.
 		bool Bow() { return Now().weapon == kBow || Now().weapon == 0x00013985 || Crossbow() || Spell(); }
@@ -548,7 +554,7 @@ namespace VATS::AutoTest
 				if (Now().kind == Kind::kArmor && armor.stops[Core::Index(Limb::kHead)] >= armor.stops[Core::Index(Limb::kTorso)]) {
 					Wrong("the bare head is not weaker than the body");
 				}
-				if (Now().kind == Kind::kKillMove) {
+				if (Now().kind == Kind::kKneel) {
 					// It has healed a little since.
 					a_actor->AsActorValueOwner()->DamageActorValue(RE::ActorValue::kHealth, std::max(0.0f, Game::Health(a_actor) - 1.0f));
 				}
@@ -575,10 +581,10 @@ namespace VATS::AutoTest
 				}
 				return;
 			}
-			if (Now().kind == Kind::kKillMove && (round.killMoves != 1 || !a_actor->IsDead())) {
+			if (KillTest() && (round.killMoves != 1 || !a_actor->IsDead())) {
 				Wrong("no kill animation was played");
 			}
-			if (Now().kind == Kind::kKillMove && Now().first == Limb::kHead && !Slicing::IsCut(a_actor, Limb::kHead)) {
+			if (KillTest() && Now().first == Limb::kHead && !Slicing::IsCut(a_actor, Limb::kHead)) {
 				Wrong("the head did not come off");
 			}
 			if (round.landed == 0) {
@@ -666,8 +672,13 @@ namespace VATS::AutoTest
 				if (actor && actor->Is3DLoaded() && time > (Now().kind == Kind::kBeast ? 5.0f : Now().weapon == 0 ? 2.4f : 1.6f) && player->AsActorState()->IsWeaponDrawn()) {
 					CheckEnemy(actor.get());
 					Session::Rig(Now().kind != Kind::kMiss);
-					Session::RigKill(Now().kind == Kind::kKillMove);
+					Session::RigKill(KillTest());
 					if (Now().kind == Kind::kKillMove) {
+						// So weak that any strike kills, yet unhurt, so that it stays on its feet.
+						actor->AsActorValueOwner()->SetActorValue(RE::ActorValue::kHealth, 2.0f);
+						SKSE::log::info("TEST   {}: health is now {:.0f} of {:.0f}", Now().name, Game::Health(actor.get()), Game::MaxHealth(actor.get()));
+					}
+					if (Now().kind == Kind::kKneel) {
 						actor->AsActorValueOwner()->DamageActorValue(RE::ActorValue::kHealth, std::max(0.0f, Game::Health(actor.get()) - 2.0f));
 					}
 					if (Now().kind == Kind::kSever) {
