@@ -30,6 +30,8 @@ namespace VATS::AutoTest
 			kFinisher,  // a killing blow outside VATS
 			kDrop,      // a crippled arm lets go of its weapon
 			kEffect,    // a spell that does no damage must take hold
+			kNothing,   // a spell that this enemy is immune to: the strike must end properly
+			kBeast,     // as a werewolf or Vampire Lord; the weapon is the race
 			kArmor,     // its helmet is taken off: the head must be the weak spot
 			kCuts       // the 20 cuts of SelfTest
 		};
@@ -113,6 +115,9 @@ namespace VATS::AutoTest
 			{ "Soul Trap", kChief, 0x0004DBA4, 6, 1, Limb::kTorso, Kind::kEffect, false, true },
 			{ "Ice Storm", kChief, 0x00045F9C, 6, 2, Limb::kTorso, Kind::kFight, false, true },
 			{ "Armor on each limb", kChief, kSword, 6, 2, Limb::kHead, Kind::kArmor, true, true },
+			{ "Banish Daedra", 0x00023AA6, 0x0006D22C, 6, 1, Limb::kTorso, Kind::kNothing, false, true },
+			{ "Werewolf claws", kChief, 0x000CDD84, 6, 3, Limb::kHead, Kind::kBeast, false, true },
+			{ "Vampire Lord claws", kChief, 0x0200283A, 6, 3, Limb::kRightArm, Kind::kBeast, false, true },
 			{ "Misses with a sword", kChief, 0x00012EB7, 6, 2, Limb::kHead, Kind::kMiss },
 			{ "Misses with a bow", kChief, 0x00013985, 6, 2, Limb::kHead, Kind::kMiss },
 		});
@@ -147,6 +152,8 @@ namespace VATS::AutoTest
 		std::string              text;
 		std::vector<std::string> wrong;
 		std::vector<std::string> failed;
+
+		RE::TESRace* ownRace = nullptr;  // the player's, while they are a beast
 
 		std::vector<Test> tests;  // the ones of this run
 
@@ -269,9 +276,19 @@ namespace VATS::AutoTest
 			std::filesystem::copy_file(Notes("SkyVATS.log"), Notes(logCopy.c_str()), std::filesystem::copy_options::overwrite_existing, ignored);
 		}
 
+		void ChangeBack()
+		{
+			if (ownRace) {
+				Command(std::format("player.setrace {:08X}", ownRace->GetFormID()).c_str());
+				ownRace = nullptr;
+			}
+		}
+
 		void Prepare()
 		{
 			auto* player = RE::PlayerCharacter::GetSingleton();
+			const bool beast = Now().kind == Kind::kBeast;
+			ChangeBack();
 			auto* values = player->AsActorValueOwner();
 			auto* equip = RE::ActorEquipManager::GetSingleton();
 			for (const auto skill : { RE::ActorValue::kOneHanded, RE::ActorValue::kTwoHanded, RE::ActorValue::kArchery, RE::ActorValue::kDestruction, RE::ActorValue::kIllusion, RE::ActorValue::kAlteration, RE::ActorValue::kConjuration }) {
@@ -286,7 +303,7 @@ namespace VATS::AutoTest
 			auto* arrows = RE::TESForm::LookupByID<RE::TESBoundObject>(Crossbow() ? 0x02000BB3 : kArrow);
 			const auto* rightSlot = RE::TESForm::LookupByID<RE::BGSEquipSlot>(0x13F42);
 			const auto* leftSlot = RE::TESForm::LookupByID<RE::BGSEquipSlot>(0x13F43);
-			const bool  fists = Now().weapon == 0;
+			const bool  fists = Now().weapon == 0 || beast;
 			if (fists && equip) {
 				for (const bool left : { false, true }) {
 					if (auto* held = player->GetEquippedObject(left); held && !held->Is(RE::FormType::Spell) && held->As<RE::TESBoundObject>()) {
@@ -320,10 +337,16 @@ namespace VATS::AutoTest
 				const bool aimedMagic = Spell();
 				equip->EquipObject(player, weapon, nullptr, 1, Now().left ? leftSlot : aimedMagic ? rightSlot : nullptr, true, false, false);
 			}
+			if (beast) {
+				ownRace = player->GetRace();
+				Command(std::format("player.setrace {:08X}", Now().weapon).c_str());
+			}
 			player->DrawWeaponMagicHands(true);
 			player->SetLooking(0.0f);
 			// Every test starts in first person, and must end there.
-			if (auto* camera = RE::PlayerCamera::GetSingleton(); camera && !camera->IsInFirstPerson()) {
+			if (auto* camera = RE::PlayerCamera::GetSingleton(); camera && beast) {
+				camera->ForceThirdPerson();  // beasts have no other view
+			} else if (camera && !camera->IsInFirstPerson()) {
 				camera->ForceFirstPerson();
 			}
 		}
@@ -499,6 +522,12 @@ namespace VATS::AutoTest
 				}
 				return;
 			}
+			if (Now().kind == Kind::kNothing) {
+				if (round.reason != "strikes done" || round.done != 1) {
+					Wrong("the strike did not end properly: " + round.reason);
+				}
+				return;
+			}
 			if (round.landed == 0) {
 				Wrong("no strike landed");
 			} else if (round.landed < round.done) {
@@ -524,7 +553,7 @@ namespace VATS::AutoTest
 			if (!Core::Near(RE::BSTimer::QGlobalTimeMultiplierTarget(), 1.0f)) {
 				Wrong("time is still slow");
 			}
-			if (camera && !camera->IsInFirstPerson()) {
+			if (camera && !camera->IsInFirstPerson() && Now().kind != Kind::kBeast) {
 				Wrong("the view did not return to first person");
 			}
 			if (const float down = RE::PlayerCharacter::GetSingleton()->data.angle.x * 57.29578f; std::abs(down) > 35.0f) {
@@ -574,7 +603,11 @@ namespace VATS::AutoTest
 				Go(Step::kArrive);
 				break;
 			case Step::kArrive:
-				if (actor && actor->Is3DLoaded() && time > 1.6f && player->AsActorState()->IsWeaponDrawn()) {
+				if (time > 2.0f && since > 1.0f && !player->AsActorState()->IsWeaponDrawn()) {
+					since = 0.0f;
+					player->DrawWeaponMagicHands(true);
+				}
+				if (actor && actor->Is3DLoaded() && time > (Now().kind == Kind::kBeast ? 4.0f : 1.6f) && player->AsActorState()->IsWeaponDrawn()) {
 					CheckEnemy(actor.get());
 					Session::Rig(Now().kind != Kind::kMiss);
 					if (Now().kind == Kind::kSever) {
@@ -608,7 +641,7 @@ namespace VATS::AutoTest
 						return;
 					}
 					Go(Now().kind == Kind::kFinisher ? Step::kKill : Step::kEnter);
-				} else if (time > 8.0f) {
+				} else if (time > 14.0f) {
 					Wrong(actor && actor->Is3DLoaded() ? "the weapon was not drawn" : "the enemy did not appear");
 					Finish();
 				}
@@ -780,6 +813,7 @@ namespace VATS::AutoTest
 		Session::Rig(std::nullopt);
 		SelfTest::Cancel();
 		Remove();
+		ChangeBack();
 		if (std::exchange(madeImmortal, false) && RE::PlayerCharacter::IsGodMode()) {
 			Command("tgm");
 		}

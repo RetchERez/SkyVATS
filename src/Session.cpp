@@ -409,6 +409,10 @@ namespace VATS::Session
 				Say(right.ground || left.ground ? "Spells for the ground, for yourself or for friends are cast as usual, without VATS" : "VATS needs a weapon, or a spell you can aim at an enemy");
 				return;
 			}
+			if (player->IsOnMount()) {
+				Say("VATS does not work on horseback");
+				return;
+			}
 			if (!CouldEnter()) {
 				return;
 			}
@@ -534,6 +538,9 @@ namespace VATS::Session
 		{
 			const auto target = Current();
 			const auto before = target ? queue.Count(target->GetFormID(), a_limb) : 0;
+			if (chances[Core::Index(a_limb)] > 0 && Held().instant) {
+				return 100;  // nothing flies, so nothing can miss
+			}
 			return Core::FocusedChance(chances[Core::Index(a_limb)], Core::FocusBonus(SkillForExtras()), before, GetSettings().maxChance);
 		}
 
@@ -623,7 +630,7 @@ namespace VATS::Session
 				strike.already = held.whole && Game::Works(held.magic, target);
 				strike.spray = held.magic && Game::IsSpray(held.magic);
 				const int roll = std::uniform_int_distribution<int>{ 0, 99 }(dice);
-				strike.hits = rigged.value_or(plan->critical || Core::RollHits(plan->chance, roll));
+				strike.hits = held.instant || rigged.value_or(plan->critical || Core::RollHits(plan->chance, roll));
 				if (weapon != Core::Weapon::kSpell) {
 					player->AsActorValueOwner()->DamageActorValue(RE::ActorValue::kStamina, plan->cost);
 				}
@@ -1032,6 +1039,14 @@ namespace VATS::Session
 				}
 				break;
 			case Phase::kRelease:
+				if (strike.held.instant && !strike.touched && strike.game > 0.6f && spell) {
+					// The game wants the crosshair exactly on the enemy for these. The hands have cast and paid already.
+					if (!a_target->IsDead() && !Game::Works(spell, a_target)) {
+						SKSE::log::info("{} is led to its target", strike.held.name);
+						Game::CastNow(spell, a_target, leftHand, true);
+					}
+					strike.touched = true;
+				}
 				if (strike.touched) {
 					SetPhase(Phase::kFlight);
 				} else if (strike.time > 2.5f && strike.held.staff && ++strike.tries < 3) {
@@ -1730,7 +1745,7 @@ namespace VATS::Session
 
 		const auto& settings = GetSettings();
 		Slicing::HoldKillmoves(state != State::kIdle || (settings.finisher && settings.slicing && Slicing::Available() && player->AsActorState()->IsWeaponDrawn() &&
-															(Core::Info(Game::InHand(player, false).weapon).cutsOnKill || Core::Info(Game::InHand(player, true).weapon).cutsOnKill)));
+															(Core::Info(Game::Kind(Game::HeldWeaponForm(player))).cutsOnKill || Core::Info(Game::Kind(Game::HeldWeaponForm(player, true))).cutsOnKill)));
 		UpdatePace();
 		Show();
 	}

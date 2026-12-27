@@ -48,18 +48,20 @@ namespace VATS::Game
 	}
 
 	// Can it be aimed at an enemy? And does it act on all of the enemy, not on the limb it touches?
-	static bool Aimed(const RE::MagicItem* a_magic, bool& a_whole)
+	static bool Aimed(const RE::MagicItem* a_magic, bool& a_whole, bool& a_instant)
 	{
 		using Delivery = RE::MagicSystem::Delivery;
 		if (!a_magic || ForTheGround(a_magic) || (a_magic->GetDelivery() != Delivery::kAimed && a_magic->GetDelivery() != Delivery::kTargetActor)) {
 			return false;
 		}
 		bool aimed = false;
+		bool instant = false;
 		bool hurts = false;
 		bool cone = false;
 		for (const auto* effect : a_magic->effects) {
 			const auto* base = effect ? effect->baseEffect : nullptr;
 			const auto* flies = base ? base->data.projectileBase : nullptr;
+			instant |= !flies && Affects(base) && a_magic->GetDelivery() == Delivery::kTargetActor && !IsSpray(a_magic);
 			if (!flies || !Affects(base) || !(flies->IsMissile() || flies->IsBeam() || flies->IsCone() || (IsSpray(a_magic) && flies->IsFlamethrower()))) {
 				continue;
 			}
@@ -70,7 +72,22 @@ namespace VATS::Game
 			}
 		}
 		a_whole = !hurts || cone;
-		return aimed;
+		a_instant = instant && !aimed;
+		return aimed || instant;
+	}
+
+	// A werewolf or a Vampire Lord; or the beast form of a mod, which the game knows when the player takes it.
+	static bool IsBeast(RE::Actor* a_actor)
+	{
+		static const auto lord = []() {
+			auto*       data = RE::TESDataHandler::GetSingleton();
+			const auto* form = data ? data->LookupForm(0x283A, "Dawnguard.esm") : nullptr;
+			return form ? form->GetFormID() : 0;
+		}();
+		const auto* race = a_actor->GetRace();
+		const auto  id = race ? race->GetFormID() : 0;
+		const auto* menus = RE::MenuControls::GetSingleton();
+		return id == 0x000CDD84 || (lord != 0 && id == lord) || (a_actor->IsPlayerRef() && menus && menus->InBeastForm());
 	}
 
 	Held InHand(RE::Actor* a_actor, bool a_left)
@@ -80,10 +97,10 @@ namespace VATS::Game
 		auto* object = a_actor ? a_actor->GetEquippedObject(a_left) : nullptr;
 		held.left = a_left;
 		if (!object) {
-			const auto* menus = RE::MenuControls::GetSingleton();
-			if (a_actor && !a_left && !(menus && menus->InBeastForm())) {
-				held.weapon = Core::Weapon::kFist;
-				held.name = "Fists";
+			if (a_actor && !a_left) {
+				const bool beast = IsBeast(a_actor);
+				held.weapon = beast ? Core::Weapon::kClaws : Core::Weapon::kFist;
+				held.name = beast ? "Claws" : "Fists";
 			}
 			return held;
 		}
@@ -106,7 +123,7 @@ namespace VATS::Game
 			}
 		}
 		if (held.magic) {
-			if (Aimed(held.magic, held.whole)) {
+			if (Aimed(held.magic, held.whole, held.instant)) {
 				held.weapon = Core::Weapon::kSpell;
 			} else {
 				held.magic = nullptr;
@@ -175,7 +192,9 @@ namespace VATS::Game
 		}
 		// Some, such as Soul Trap, have a limit of their own, in feet.
 		if (const float feet = a_spell->GetRange(); feet > 0.0f && a_spell->GetDelivery() == RE::MagicSystem::Delivery::kTargetActor) {
-			reach = std::min(reach, feet * 21.3f);
+			reach = reach > 0.0f ? std::min(reach, feet * 21.3f) : feet * 21.3f;
+		} else if (reach <= 0.0f) {
+			reach = 1e5f;  // no limit but that of VATS
 		}
 		return reach * 0.95f;
 	}
@@ -188,11 +207,11 @@ namespace VATS::Game
 		return caster ? caster->state.get() : RE::MagicCaster::State::kNone;
 	}
 
-	bool CastNow(RE::MagicItem* a_spell, RE::Actor* a_target, bool a_left)
+	bool CastNow(RE::MagicItem* a_spell, RE::Actor* a_target, bool a_left, bool a_paid)
 	{
 		auto* player = RE::PlayerCharacter::GetSingleton();
 		auto* caster = player->GetMagicCaster(Source(a_left));
-		const float cost = a_spell->CalculateMagickaCost(player);
+		const float cost = a_paid ? 0.0f : a_spell->CalculateMagickaCost(player);
 		if (!caster || player->AsActorValueOwner()->GetActorValue(RE::ActorValue::kMagicka) < cost) {
 			return false;
 		}
@@ -234,6 +253,9 @@ namespace VATS::Game
 	float WeaponSkill(RE::Actor* a_actor, const Held& a_held)
 	{
 		const auto a_weapon = a_held.weapon;
+		if (a_weapon == Core::Weapon::kClaws) {
+			return std::clamp(30.0f + static_cast<float>(a_actor->GetLevel()), 30.0f, 100.0f);  // no skill of their own; they grow with the level
+		}
 		auto value = RE::ActorValue::kOneHanded;
 		if (a_weapon == Core::Weapon::kSpell) {
 			const auto* spell = a_held.magic;

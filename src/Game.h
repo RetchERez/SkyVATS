@@ -15,6 +15,7 @@ namespace VATS::Game
 		bool               left{ false };
 		bool               staff{ false };
 		bool               whole{ false };   // acts on all of the enemy, so there is no limb to choose
+		bool               instant{ false }; // takes hold at once, with nothing that flies, such as Banish Daedra
 		bool               ground{ false };  // magic that is not aimed at anyone: runes, summons, healing
 		RE::TESObjectWEAP* form{ nullptr };
 		RE::MagicItem*     magic{ nullptr };
@@ -31,7 +32,7 @@ namespace VATS::Game
 	bool                 IsSpray(const RE::MagicItem* a_spell);  // held down, such as Flames
 	float                SpellReach(RE::MagicItem* a_spell);
 	RE::MagicCaster::State CastState(bool a_left);
-	bool                 CastNow(RE::MagicItem* a_spell, RE::Actor* a_target, bool a_left);  // without the hands, when the game refuses
+	bool                 CastNow(RE::MagicItem* a_spell, RE::Actor* a_target, bool a_left, bool a_paid = false);  // without the hands, when the game refuses
 	bool DropWeapon(RE::Actor* a_actor);  // lets go of what is in the right hand
 	float                WeaponSkill(RE::Actor* a_actor, const Held& a_held);
 	bool                 IsHumanoid(RE::Actor* a_actor);

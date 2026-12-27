@@ -296,7 +296,7 @@
           "id": "bRealisticCuts:Slicing",
           "type": "toggle",
           "text": "Realistic Cutting",
-          "help": "On: only swords and axes take limbs off. Daggers, arrows and bolts do not. Maces, warhammers and spells never do.",
+          "help": "On: only swords, axes and beast claws take limbs off. Daggers, arrows and bolts do not. Maces, warhammers and spells never do.",
           "valueOptions": {
             "sourceType": "ModSettingBool"
           }

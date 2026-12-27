@@ -235,3 +235,9 @@ All 115 learnable spells (game, DLC, installed Creation Club) were checked with 
 - Out on purpose (owner, 2026-12-26: runes are for the floor): runes, summons, the three walls and the Ash Guardian (by form id), healing, self, corpses, light. Banish, Expel and Command Daedra have no projectile and are out too.
 - Staffs: short press, then wait for the projectile; paid from the item charge. Scrolls: one per strike, no second shot. Beast form is out.
 - Switch hands: Q / Y (iKeyHand, iPadHand). F10 = 22 tests.
+
+### Settled before the first run of the above (2026-12-26)
+
+- IN: claws of a werewolf or Vampire Lord (`Weapon::kClaws`, by race or the game's beast form flag; skill = 30 + level). They cut like an axe. Spells that take hold at once (`Held::instant`: Banish, Expel, Command Daedra and those of mods): the hands cast and pay, and if the crosshair missed we apply it for free; they cannot miss.
+- OUT, with reasons: shouts (no stamina or magicka cost, so always the best opener; most of them hit an area), horseback (turning to the enemy turns the horse), power attacks (our criticals are that), bashes (no damage), dual casting (queue both hands instead).
+- F10 = 25 tests; the two beast tests come last because they change the player's race with setrace and back.

@@ -79,6 +79,7 @@ namespace VATS::Core
 		kCrossbow,
 		kSpell,  // aimed magic: a spell, a staff or a scroll
 		kFist,
+		kClaws,  // of a werewolf or a Vampire Lord
 		kTotal
 	};
 
@@ -104,6 +105,7 @@ namespace VATS::Core
 		{ 30.0f, 1.0f, false, true, true },    // crossbow
 		{ 0.0f, 1.0f, false, false, true },    // spell; it costs its own magicka
 		{ 12.0f, 1.0f, false, false, false },  // fists
+		{ 18.0f, 1.25f, true, true, false },   // claws
 	} };
 
 	constexpr const WeaponInfo& Info(Weapon a_weapon) { return kWeapons[static_cast<std::size_t>(a_weapon)]; }
