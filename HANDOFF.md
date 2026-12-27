@@ -334,3 +334,10 @@ All 115 learnable spells (game, DLC, installed Creation Club) were checked with 
 - Kill animations run, both fighters join, and the enemy dies: people with sword, fists, greatsword and battleaxe (beheading too), sabre cat, dragon, gargoyle, Vampire Lord, from behind, sneaking. In 9 of these 11 our `Finish` did the killing, when the player's part ended.
 - Failed: spriggan, refused at once while it was attacking (it started fine in an earlier run). `UpdateKill` now stops the attack and asks again every 0.1 s for up to 0.7 s before the ordinary strike. Installed as pkg39, not yet seen in the game. Only three spriggan fights are marked.
 - 000F4690 (battleaxe beheading) is always refused; the next animation plays and our own cut takes the head.
+
+## Run 19 (2026-12-27 10:59): 0 of 3 spriggans, and the missing animations
+
+- The retry did not help: refused 21 times, also standing still. The spriggan's animations are complete in the game's files, and the screenshots show its spell all the time. `Prepare` now calls `InterruptCast` on every target, and for creatures sends `IdleForceDefaultState` after 0.4 s of refusals. The log now says why ("refused; it casts ..."). A guess until it is seen; if it is still refused, leave the ordinary strike and stop.
+- Audit of every paired animation in the five masters against ours (owner asked): 14 were missing and are in now. Twelve for a sword or dagger on people (pa_KillMove, B to D, F to M), draugr 000BDA9F, and 000E519C for the battleaxe beheading, because 000F4690 has an event the player's 1hm_behavior does not know. 145 now. What is left is scenes, vampire feeding, a dragon's own bite and one that belongs to one certain character.
+- Conditions of a refused animation are now always left out for the last try, not only those of other mods.
+- `KillMoves::Only` forces one animation, for tests. 15 tests marked. Installed as pkg40, not seen in the game yet.

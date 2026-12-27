@@ -2,6 +2,7 @@
 
 #include "Game.h"
 #include "Input.h"
+#include "KillMoves.h"
 #include "LimbStore.h"
 #include "SelfTest.h"
 #include "Session.h"
@@ -67,6 +68,7 @@ namespace VATS::AutoTest
 			bool        left{ false };   // with the left hand
 			Pose        pose{ Pose::kFacing };
 			const char* line{ "" };  // what the screen must say about resistances
+			RE::FormID  move{ 0 };   // this kill animation and no other
 		};
 
 		constexpr auto kAll = std::to_array<Test>({
@@ -184,6 +186,21 @@ namespace VATS::AutoTest
 			{ "Ordinary kill, Flames", kChief, 0x00012FCD, 6, 1, Limb::kTorso, Kind::kNoKill, false, false },
 			{ "Ordinary kill, staff", kChief, 0x0004C6CA, 6, 1, Limb::kTorso, Kind::kNoKill, false, false },
 			{ "Ordinary kill, scroll", kChief, 0x00096598, 6, 1, Limb::kTorso, Kind::kNoKill, false, false },
+			{ "Kill animation A, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKillMove, false, true, false, Pose::kFacing, "", 0x00050DA6 },
+			{ "Kill animation B, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKillMove, false, true, false, Pose::kFacing, "", 0x0005169F },
+			{ "Kill animation C, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKillMove, false, true, false, Pose::kFacing, "", 0x0002FF92 },
+			{ "Kill animation D, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKillMove, false, true, false, Pose::kFacing, "", 0x0005474A },
+			{ "Kill animation F, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKillMove, false, true, false, Pose::kFacing, "", 0x00055706 },
+			{ "Kill animation G, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKillMove, false, true, false, Pose::kFacing, "", 0x00055707 },
+			{ "Kill animation H, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKillMove, false, true, false, Pose::kFacing, "", 0x00055708 },
+			{ "Kill animation I, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKillMove, false, true, false, Pose::kFacing, "", 0x00055709 },
+			{ "Kill animation J, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKillMove, false, true, false, Pose::kFacing, "", 0x00108A45 },
+			{ "Kill animation K, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKillMove, false, true, false, Pose::kFacing, "", 0x0005570B },
+			{ "Kill animation L, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKillMove, false, true, false, Pose::kFacing, "", 0x0005570C },
+			{ "Kill animation M, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKillMove, false, true, false, Pose::kFacing, "", 0x0005570D },
+			{ "Standing, beheading, battleaxe, right name", kChief, 0x00013980, 6, 1, Limb::kHead, Kind::kKillMove, false, true, false, Pose::kFacing, "", 0x000E519C },
+			{ "Draugr, third animation", 0x0005593B, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, true, false, Pose::kFacing, "", 0x000BDA9F },
+			{ "Spriggan, not casting", 0x00023AB9, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, true, false, Pose::kFacing, "", 0x00000000 },
 			{ "Kill animation, wolf", 0x00023ABE, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
 			{ "Kill animation, death hound", 0x02008D76, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
 			{ "Kill animation, bear", 0x00023A8A, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
@@ -195,9 +212,7 @@ namespace VATS::AutoTest
 			{ "Kill animation, draugr", 0x0005593B, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
 			{ "Kill animation, Falmer", 0x00052382, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
 			{ "Kill animation, hagraven", 0x00023AB0, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
-			{ "Kill animation, spriggan", 0x00023AB9, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, true, false, Pose::kFacing },
-			{ "Kill animation, spriggan, second", 0x00023AB9, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, true, false, Pose::kFacing },
-			{ "Kill animation, spriggan, third", 0x00023AB9, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, true, false, Pose::kFacing },
+			{ "Kill animation, spriggan", 0x00023AB9, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
 			{ "Kill animation, Dwarven centurion", 0x0010F9B9, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
 			{ "Kill animation, dragon", kDragon, 0x00012EB7, 0, 1, Limb::kRightArm, Kind::kKillMove, false, false, false, Pose::kFacing },
 			{ "Kill animation, gargoyle", 0x0200A2CC, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
@@ -888,6 +903,7 @@ namespace VATS::AutoTest
 				}
 				break;
 			case Step::kEnter:
+				KillMoves::Only(Now().move);
 				Game::TurnTowards(player, Game::LimbPosition(actor.get(), Limb::kTorso), 0.3f);
 				if (Now().kind == Kind::kFriend && (Session::Now().doing != Session::Doing::kNothing || time > 3.5f)) {
 					if (time <= 3.5f) {

@@ -9,8 +9,11 @@ namespace VATS::KillMoves
 		using Moves = std::span<const RE::FormID>;
 		using enum Core::Weapon;
 
+		RE::FormID only = 0;  // for the tests
+
 // Made from the masters of the game by a script: forms of the idle animations for two.
-		constexpr auto kBlade = std::to_array<RE::FormID>({ 0x000F469B, 0x000F469D, 0x01000834, 0x01000835, 0x01000836, 0x01000837 });
+		constexpr auto kBlade = std::to_array<RE::FormID>({ 0x000F469B, 0x000F469D, 0x01000834, 0x01000835, 0x01000836, 0x01000837,
+			0x00050DA6, 0x0005169F, 0x0002FF92, 0x0005474A, 0x00055706, 0x00055707, 0x00055708, 0x00055709, 0x00108A45, 0x0005570B, 0x0005570C, 0x0005570D });
 		constexpr auto kHeavy = std::to_array<RE::FormID>({ 0x000F469A, 0x000F469C });
 		constexpr auto kDual = std::to_array<RE::FormID>({ 0x000F469F, 0x0100082E, 0x0100082F });
 		constexpr auto kLong = std::to_array<RE::FormID>({ 0x000F4687, 0x01000828, 0x01000829, 0x0100082A });
@@ -23,7 +26,7 @@ namespace VATS::KillMoves
 		constexpr auto kBeheadAxe = std::to_array<RE::FormID>({ 0x000DEEE2, 0x000F465E });
 		constexpr auto kBeheadDual = std::to_array<RE::FormID>({ 0x000F46A0, 0x000F465E });
 		constexpr auto kBeheadLong = std::to_array<RE::FormID>({ 0x000F4680 });
-		constexpr auto kBeheadGreatAxe = std::to_array<RE::FormID>({ 0x000F4690 });
+		constexpr auto kBeheadGreatAxe = std::to_array<RE::FormID>({ 0x000E519C });  // 000F4690 has a name the player's behavior does not know
 		constexpr auto kKneel = std::to_array<RE::FormID>({ 0x000F469E });
 		constexpr auto kKneelBehead = std::to_array<RE::FormID>({ 0x000F465D });
 		constexpr auto kKneelBeheadLong = std::to_array<RE::FormID>({ 0x000F467F });
@@ -54,7 +57,7 @@ namespace VATS::KillMoves
 			{ { 0x00013205, 0x00013206, 0x020117F5, 0x020117F4 }, { 0x000F4675, 0x000F4676 }, { 0x000F4676 }, { 0x000F4689, 0x000F468A }, { 0x000F4696 } },  // trolls
 			{ { 0x000131F9 }, { 0x000F4669, 0x000F466A }, { 0x000F466A }, { 0x000F4684 }, { 0x000F4694 } },  // giants
 			{ { 0x000131F8, 0x00053477 }, { 0x000BD6DD, 0x000BD6DE }, { 0x000BD6DE }, { 0x000F467C }, { 0x000F468E } },  // spiders
-			{ { 0x00000D53 }, { 0x000F4662, 0x000F4663 }, { 0x000F4664, 0x000F4663 }, { 0x000F62A6 }, { 0x000F62A7 } },  // draugr
+			{ { 0x00000D53 }, { 0x000F4662, 0x000F4663, 0x000BDA9F }, { 0x000F4664, 0x000F4663 }, { 0x000F62A6 }, { 0x000F62A7 } },  // draugr
 			{ { 0x000131F4 }, { 0x000F4666, 0x000F4667, 0x000F4668 }, { 0x000F4667, 0x000F4668 }, { 0x000F4682, 0x000F4683 }, { 0x000B8592 } },  // Falmer
 			{ { 0x000131FB }, { 0x000F466C, 0x000F466D }, { 0x000F466C }, { 0x000F4685 }, { 0x000C19B9 } },  // hagravens
 			{ { 0x00013204 }, { 0x000F4672 }, { 0x000F4671, 0x000F4672 }, { 0x000F4686 }, { 0x000F468F } },  // spriggans
@@ -71,6 +74,8 @@ namespace VATS::KillMoves
 
 		// When the blow that kills falls, in seconds, read from the behaviors of the game.
 		constexpr auto kMoments = std::to_array<std::pair<RE::FormID, float>>({
+			{ 0x00050DA6, 3.3f }, { 0x0005169F, 2.8f }, { 0x0002FF92, 4.8f }, { 0x0005474A, 1.1f }, { 0x00055706, 3.0f }, { 0x00055707, 4.3f }, { 0x00055708, 3.1f },
+			{ 0x00055709, 2.2f }, { 0x00108A45, 4.8f }, { 0x0005570B, 1.8f }, { 0x0005570C, 2.0f }, { 0x0005570D, 4.0f }, { 0x000BDA9F, 2.3f }, { 0x000E519C, 1.6f },
 			{ 0x00055705, 3.1f }, { 0x000B8592, 1.6f }, { 0x000BD6DD, 1.9f }, { 0x000BD6DE, 0.6f }, { 0x000C19B9, 1.1f }, { 0x000D0797, 3.6f },
 			{ 0x000DEEE0, 1.7f }, { 0x000DEEE2, 1.7f }, { 0x000E1727, 1.2f }, { 0x000F465A, 2.3f }, { 0x000F465B, 1.3f }, { 0x000F465C, 1.9f },
 			{ 0x000F465D, 1.0f }, { 0x000F465E, 1.7f }, { 0x000F4660, 15.5f }, { 0x000F4661, 11.1f }, { 0x000F4662, 4.0f }, { 0x000F4663, 1.0f },
@@ -81,7 +86,7 @@ namespace VATS::KillMoves
 			{ 0x000F467D, 2.0f }, { 0x000F467E, 2.0f }, { 0x000F467F, 1.2f }, { 0x000F4680, 2.5f }, { 0x000F4681, 4.2f }, { 0x000F4682, 1.8f },
 			{ 0x000F4683, 1.6f }, { 0x000F4684, 1.9f }, { 0x000F4685, 1.1f }, { 0x000F4686, 1.7f }, { 0x000F4687, 1.9f }, { 0x000F4688, 3.6f },
 			{ 0x000F4689, 2.0f }, { 0x000F468A, 1.6f }, { 0x000F468B, 1.7f }, { 0x000F468C, 1.6f }, { 0x000F468D, 2.2f }, { 0x000F468E, 2.6f },
-			{ 0x000F468F, 1.7f }, { 0x000F4690, 1.6f }, { 0x000F4691, 2.0f }, { 0x000F4692, 10.5f }, { 0x000F4693, 4.2f }, { 0x000F4694, 1.9f },
+			{ 0x000F468F, 1.7f }, { 0x000F4691, 2.0f }, { 0x000F4692, 10.5f }, { 0x000F4693, 4.2f }, { 0x000F4694, 1.9f },
 			{ 0x000F4696, 1.6f }, { 0x000F4697, 1.6f }, { 0x000F4698, 2.0f }, { 0x000F469A, 0.9f }, { 0x000F469B, 2.0f }, { 0x000F469C, 0.4f },
 			{ 0x000F469D, 1.7f }, { 0x000F469E, 3.3f }, { 0x000F469F, 2.1f }, { 0x000F46A0, 3.3f }, { 0x000F62A6, 1.6f }, { 0x000F62A7, 1.6f },
 			{ 0x000F9958, 2.8f }, { 0x0010D17A, 3.6f }, { 0x0010D17C, 1.5f }, { 0x0010D17D, 4.9f }, { 0x0010D17E, 7.1f }, { 0x0010D972, 1.3f },
@@ -212,13 +217,6 @@ namespace VATS::KillMoves
 			return dual ? Moves(kDual) : blade ? Moves(kBlade) : heavy ? Moves(kHeavy) : weapon == kGreatsword ? Moves(kLong) : great ? Moves(kGreatHeavy) : weapon == kFist ? Moves(kFists) : Moves();
 		}
 
-		// Another mod, such as VioLens, has put its own rules on this animation.
-		bool Changed(const RE::TESIdleForm* a_idle)
-		{
-			constexpr std::array<std::string_view, 5> kGame{ "Skyrim.esm", "Update.esm", "Dawnguard.esm", "HearthFires.esm", "Dragonborn.esm" };
-			const auto*                               file = a_idle->GetFile(-1);
-			return a_idle->conditions.head && file && !std::ranges::contains(kGame, file->GetFilename());
-		}
 	}
 
 	bool CanPlay(RE::Actor* a_target)
@@ -261,8 +259,13 @@ namespace VATS::KillMoves
 
 	bool IsDown(RE::Actor* a_target) { return IsKneeling(a_target); }
 
-	void Prepare(RE::Actor* a_target)
+	void Prepare(RE::Actor* a_target, bool a_again)
 	{
+		// Nor does someone who casts; a spriggan hardly ever stops.
+		a_target->InterruptCast(false);
+		if (a_again && CreatureOf(a_target)) {
+			a_target->NotifyAnimationGraph("IdleForceDefaultState");
+		}
 		// Someone in the middle of a swing, or a stagger does not join in.
 		if (!IsKneeling(a_target)) {
 			for (const auto* event : { "attackStop", "recoilStop", "staggerStop" }) {
@@ -310,6 +313,8 @@ namespace VATS::KillMoves
 		}
 	}
 
+	void Only(RE::FormID a_move) { only = a_move; }
+
 	bool Play(RE::Actor* a_target, bool a_behead, bool a_unseen, std::uint32_t a_pick, std::size_t& a_first, float& a_moment)
 	{
 		std::vector<RE::FormID> order;
@@ -335,6 +340,10 @@ namespace VATS::KillMoves
 			add(kKneel);
 		}
 
+		if (only) {
+			order = { only };
+		}
+
 		auto* process = Player()->GetActorRuntimeData().currentProcess;
 		// If one does not start, another may.
 		for (std::size_t i = a_first; process && i < order.size(); ++i) {
@@ -347,8 +356,8 @@ namespace VATS::KillMoves
 				plays = process->PlayIdle(Player(), idle, a_target);
 				++asked;
 			}
-			if (idle && !plays && Changed(idle)) {
-				// Our own rules already chose one that fits, so the switches of the other mod are left out this once.
+			if (idle && !plays && idle->conditions.head) {
+				// Our own rules already chose one that fits, so the chances and switches of the game, or of another mod, are left out.
 				auto* const rules = std::exchange(idle->conditions.head, nullptr);
 				plays = process->PlayIdle(Player(), idle, a_target);
 				idle->conditions.head = rules;
@@ -366,6 +375,9 @@ namespace VATS::KillMoves
 			SKSE::log::info("kill animation {:08X} {} {}: {} (asked {}), {:.0f} units away, {}{}{}", order[i], idle ? idle->animEventName.c_str() : "", idle ? "found" : "missing", plays ? "starts" : "does not start",
 				asked, Player()->GetPosition().GetDistance(a_target->GetPosition()), IsKneeling(a_target) ? "kneeling" : "standing", IsBehind(a_target) ? ", from behind" : "",
 				Player()->IsSneaking() ? ", sneaking" : "");
+			if (!plays) {
+				SKSE::log::info("refused; it casts {}, attack state {}; you: {}", a_target->WhoIsCasting(), static_cast<int>(a_target->AsActorState()->GetAttackState()), Report(a_target));
+			}
 			if (plays) {
 				a_first = i + 1;
 				const auto moment = std::ranges::find(kMoments, order[i], &std::pair<RE::FormID, float>::first);

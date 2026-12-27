@@ -198,7 +198,7 @@ Mods that only add armor, weapons, followers, quests, textures or weather should
 - **Plugin file:** SkyVATS.esp is a light plugin with one quest for the settings menu, it changes none of the game's records, so it cannot conflict in the load order and needs no conflict patch
 - **Animations:** none are added or replaced, strikes use whatever attack animations you have installed, kill animations are the game's own
 - **Hits:** the game itself makes each hit, SkyVATS takes it at one place in the hit code and adds the limb, limb damage and criticals
-- **Kill animations:** SkyVATS knows 132 of the game's paired animations and starts a fitting one when a melee strike will kill
+- **Kill animations:** SkyVATS knows 145 of the game's paired animations and starts a fitting one when a melee strike will kill
 - **Camera:** SkyVATS moves the third person camera only while strikes play, mods that move the same camera at that moment clash
 - **Time:** it sets the game's global speed while VATS is open and gives it back after, if another mod changes the speed meanwhile SkyVATS lets go
 - **Buttons:** while VATS is open the buttons go to VATS, so hotkeys of other mods wait until you leave
@@ -213,7 +213,7 @@ Mods that only add armor, weapons, followers, quests, textures or weather should
 | [Dismembering Framework](https://www.nexusmods.com/skyrimspecialedition/mods/126203) | SkyVATS calls its public interface to cut, without it cutting is off and everything else works |
 | [True Directional Movement](https://www.nexusmods.com/skyrimspecialedition/mods/51614) | SkyVATS uses its public interface to switch off directional movement and target lock while VATS is open, and gives both back when you leave |
 | [TrueHUD](https://www.nexusmods.com/skyrimspecialedition/mods/62775) | It draws its own health bars and touches no combat, so the worst case is a bar behind a VATS box |
-| [VioLens](https://www.nexusmods.com/skyrimspecialedition/mods/668) | It is a plugin without code that overrides 29 of the 132 kill animations SkyVATS uses and puts its own conditions on 27, if one of those refuses to start SkyVATS plays it without the added conditions |
+| [VioLens](https://www.nexusmods.com/skyrimspecialedition/mods/668) | It is a plugin without code that overrides 41 of the 145 kill animations SkyVATS uses and changes the conditions of 39, if one of those refuses to start SkyVATS plays it without the conditions |
 | [Wildcat](https://www.nexusmods.com/skyrimspecialedition/mods/1368) | It has no code of its own and changes none of the kill animations SkyVATS uses, but it charges stamina for attacks, and that can come on top of the VATS cost |
 | [Blade and Blunt](https://www.nexusmods.com/skyrimspecialedition/mods/34549) | Its code is made for the 1.7 address files, it changes only the general conditions for kill animations, which SkyVATS does not use, and its stamina costs can come on top, it also needs [Actor Value Generator](https://www.nexusmods.com/skyrimspecialedition/mods/84743) |
 | [TK Dodge AE](https://www.nexusmods.com/skyrimspecialedition/mods/15309) | Its code is made for the 1.7 address files, and a dodge and a VATS strike never run at the same time |
