@@ -18,14 +18,16 @@ Slow time, pick a limb, queue your strikes and watch them play out. SkyVATS brin
 - **Almost any weapon:** melee weapons, bows, crossbows, staffs, scrolls, fists and beast claws, in either hand
 - **Aimable spells:** every spell you can aim at an enemy, also from other mods, paid with magicka as always
 - **Cripple limbs:** a bad leg slows, a bad right arm hits weaker, a bad left arm cannot block
-- **Cut limbs off:** aim the killing blow at a head or a hurt limb, or land a critical on a crippled one
-- **Blunt weapons count:** maces and warhammers ignore 25% of the armor in VATS and cripple faster, and perks that ignore armor work on what is left
+- **Sever limbs:** kill with a blow to a limb that is already hurt, or land a critical on a crippled one, a head can always come off
+- **Armor matters:** each piece protects the limb it covers, and the arm that holds a shield is the best protected one
+- **Blunt weapons count:** maces and warhammers ignore 25% of the armor in VATS, and armor perks work on what is left
 - **Kill animations:** a killing melee strike can become one of Skyrim's own kill animations
 - **Finisher moment:** time slows as your blade is about to kill the last enemy, and you choose what comes off
 - **Critical meter:** fills as you hit, criticals never miss
 - **Grows with your skill:** a beginner manages two to four strikes, a master fills the queue
-- **Damage before you strike:** the light part of a bar is what is left after your chosen strikes, the red part is what they would take, the black part is already gone
+- **Damage before you strike:** the red part of a bar is what your chosen strikes should take, the black part is already gone, and a crippled limb gets a red box
 - **Resistances:** one short line tells you if the enemy is weak to, resists or is immune to your spell
+- **Full or Lite:** the installer looks at your other mods and picks the best options for you
 - **Your colors:** silver, Fallout 4 green, amber, ice blue or your own
 - **Keyboard and gamepad:** both work at the same time, and every button can be changed
 
@@ -40,7 +42,7 @@ SkyVATS does not run without these two.
 | [SKSE64](https://www.nexusmods.com/skyrimspecialedition/mods/30379) | 2.3.1 | Runs the mod, always start the game through it |
 | [Address Library for SKSE Plugins](https://www.nexusmods.com/skyrimspecialedition/mods/32444) | 13 | Lets the mod find its way in your game version |
 
-### 🔵 Needed for cutting limbs off
+### 🔵 Needed for severing limbs
 
 Without them you can still aim at limbs and cripple them.
 
@@ -84,8 +86,8 @@ Without them SkyVATS uses its default settings.
 | **First person fighter** | The same, plus [Precision](https://www.nexusmods.com/skyrimspecialedition/mods/72347) and [Next-Gen Decapitations](https://www.nexusmods.com/skyrimspecialedition/mods/135254) |
 | **Third person with target lock** | The same, plus [True Directional Movement](https://www.nexusmods.com/skyrimspecialedition/mods/51614) and [TrueHUD](https://www.nexusmods.com/skyrimspecialedition/mods/62775) |
 | **Perk overhaul** | Pick one, [Ordinator](https://www.nexusmods.com/skyrimspecialedition/mods/1137) or [Adamant](https://www.nexusmods.com/skyrimspecialedition/mods/30191), not both |
-| **Combat overhaul** | Pick one, [Wildcat](https://www.nexusmods.com/skyrimspecialedition/mods/1368) or [Blade and Blunt](https://www.nexusmods.com/skyrimspecialedition/mods/34549), not both; the installer then picks Lite, and lower Stamina Cost in the SkyVATS menu if strikes feel too expensive |
-| **Already using limb damage** | SkyVATS finds the known limb damage mods and switches off its own; for any other one choose Lite |
+| **Combat overhaul** | Pick one, [Wildcat](https://www.nexusmods.com/skyrimspecialedition/mods/1368) or [Blade and Blunt](https://www.nexusmods.com/skyrimspecialedition/mods/34549), not both, let the installer pick Lite, and lower Stamina Cost in the SkyVATS menu if strikes feel too expensive |
+| **Already using limb damage** | SkyVATS finds the known limb damage mods and switches off its own, for any other one choose Lite |
 
 ## Installation
 
@@ -95,7 +97,7 @@ Use a mod manager such as [Mod Organizer 2](https://www.nexusmods.com/skyrimspec
 2. Install [Address Library](https://www.nexusmods.com/skyrimspecialedition/mods/32444)
 3. Install [Dismembering Framework](https://www.nexusmods.com/skyrimspecialedition/mods/126203), then its [Official Humanoid Asset Pack](https://www.nexusmods.com/skyrimspecialedition/mods/126327)
 4. Install [SkyUI](https://www.nexusmods.com/skyrimspecialedition/mods/12604), then [MCM Helper](https://www.nexusmods.com/skyrimspecialedition/mods/53000)
-5. Install SkyVATS, pick your options in the installer and turn on SkyVATS.esp
+5. Install SkyVATS, follow the installer and turn on SkyVATS.esp
 6. Start the game through [SKSE](https://www.nexusmods.com/skyrimspecialedition/mods/30379), load a save and draw your weapon
 7. Look at an enemy and press V, or hold D-pad down
 
@@ -107,25 +109,25 @@ DF - Official Humanoid Pack.esp
 SkyVATS.esp
 ```
 
-The installer looks at the mods you have turned on and picks the best options for you, so you can just press Next.
+The installer looks at the mods you have turned on and picks the best options, so you can just press Next. It also tells you if a mod for severed limbs or the settings menu is missing.
 
 | Page | Options |
 | --- | --- |
-| **Edition** | Full, or Lite when Wildcat, Smilodon, Blade and Blunt, Vigor, Ultimate Combat, Deadly Combat or Requiem is turned on |
-| **Combat Outside VATS** | Finisher Moment, or Standard Killmoves when VioLens is turned on |
-| **Time Control** | Slow Motion or Full Stop |
+| **Edition** | Full, or Lite when [Wildcat](https://www.nexusmods.com/skyrimspecialedition/mods/1368), Smilodon, [Blade and Blunt](https://www.nexusmods.com/skyrimspecialedition/mods/34549), Vigor, Ultimate Combat, Deadly Combat or Requiem is turned on |
 | **Dismemberment** | Standard, Realistic or Disabled |
+| **Combat Outside VATS** | Finisher Moment, or Standard Killmoves when [VioLens](https://www.nexusmods.com/skyrimspecialedition/mods/668) is turned on |
+| **Time Control** | Slow Motion or Full Stop |
 | **Interface Color** | Silver, Fallout 4 Green, Amber or Ice Blue |
 
-Lite keeps VATS but leaves damage to your other mods. These are off in Lite:
+Lite keeps every VATS feature and turns off the extra damage rules, for games where another mod balances combat. Off in Lite:
 
-- Extra damage to the head
+- The head damage bonus
 - Armor for each limb
 - Blunt weapons ignoring armor
 - Limb damage outside VATS
 - The Finisher Moment
 
-An installer can only see mods that have an .esp or .esm file. Limb damage mods without one are found by SkyVATS each time the game starts. Everything can be changed later in the SkyVATS menu, and a setting you changed there stays when you install again.
+An installer can only see mods with an .esp or .esm file. It cannot check [SKSE64](https://www.nexusmods.com/skyrimspecialedition/mods/30379) or [Address Library](https://www.nexusmods.com/skyrimspecialedition/mods/32444), so make sure you have both. Everything can be changed later in the SkyVATS menu, and what you changed there stays when you install again.
 
 ## Controls
 
@@ -282,9 +284,9 @@ Pause menu > Mod Configuration > SkyVATS
 
 | Page | What you can change |
 | --- | --- |
-| Fighting | speed, hit chance, stamina cost, damage, limb health, how much armor blunt weapons ignore, who can be picked |
+| Fighting | time, hit chance, stamina cost, criticals, damage, armor, limb health, who can be picked |
 | Screen | color, text size, camera, expected damage, sound (off by default) |
-| Limbs and Kills | cutting, whether unhurt limbs stay on, realistic cutting, finisher moment, kill animations and how often they play |
+| Limbs and Kills | dismemberment, whether unhurt limbs stay on, finisher moment, kill animations and how often they play |
 | Controls | every key and gamepad button |
 
 ## Known limits
@@ -303,7 +305,7 @@ Pause menu > Mod Configuration > SkyVATS
 | --- | --- |
 | VATS does not open | Draw your weapon first and look at an enemy, and check that you started through [SKSE](https://www.nexusmods.com/skyrimspecialedition/mods/30379) |
 | No settings menu | Install [SkyUI](https://www.nexusmods.com/skyrimspecialedition/mods/12604) and [MCM Helper](https://www.nexusmods.com/skyrimspecialedition/mods/53000), then wait a moment after loading a save |
-| Nothing gets cut off | Install [Dismembering Framework](https://www.nexusmods.com/skyrimspecialedition/mods/126203) and its [Humanoid Asset Pack](https://www.nexusmods.com/skyrimspecialedition/mods/126327), and leave Cut Limbs Off on |
+| No limbs come off | Install [Dismembering Framework](https://www.nexusmods.com/skyrimspecialedition/mods/126203) and its [Humanoid Asset Pack](https://www.nexusmods.com/skyrimspecialedition/mods/126327), and leave Dismemberment on |
 | People who are not enemies | Turn off Enemies Only to pick anyone except followers and children |
 | Strikes cost too much stamina | Another combat mod may charge for the same swing, so lower Stamina Cost |
 | Something else | Send the log file with your report, it lists the combat mods SkyVATS found |

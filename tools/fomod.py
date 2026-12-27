@@ -20,12 +20,9 @@ STEPS = [
     ("Edition", "edition", [
         ("full", "Full", "The complete experience. Recommended for most players.\n\n"
          "- Increased damage to the head\n- Armor protection for each limb\n- Armor-piercing blunt weapons\n- Limb damage in all combat", "full.jpg", {}, ()),
-        ("lite", "Lite", "All VATS features, without changes to damage balance. Recommended with combat overhauls such as Wildcat or Requiem.\n\n"
-         "Normal combat is left unchanged.", "lite.jpg",
+        ("lite", "Lite", "All VATS features, with the extra damage rules turned off. Recommended with combat overhauls such as Wildcat or Requiem.\n\n"
+         "Combat outside VATS is left unchanged.", "lite.jpg",
          {"bDamageMultipliers": "0", "bLimbArmor": "0", "fBluntPierce": "0", "bNormalHits": "0", "bFinisher": "0"}, COMBAT)]),
-    ("Combat Outside VATS", "finisher", [
-        ("on", "Finisher Moment", "Time slows just before a killing blow, letting you choose which limb to strike. Replaces the standard killmoves.", "finisher.jpg", {}, ()),
-        ("off", "Standard Killmoves", "Keeps the standard killmoves outside VATS. Recommended with VioLens.", "leave.jpg", {"bFinisher": "0"}, KILLS)]),
     ("Time Control", "time", [
         ("slow", "Slow Motion", "Time slows to 10% while you select your targets, as in Fallout 4.", "slow.jpg", {}, ()),
         ("stop", "Full Stop", "Time stops completely while you select your targets, as in Fallout 3.", "stop.jpg", {"bStopTime": "1"}, ())]),
@@ -34,23 +31,27 @@ STEPS = [
          "cutting.jpg", {}, ()),
         ("real", "Realistic", "Only swords, axes and beast claws can sever limbs.", "realistic.jpg", {"bRealisticCuts": "1"}, ()),
         ("none", "Disabled", "Limbs can be crippled but never severed. Also disables the Finisher Moment.", "nocut.jpg", {"bSlicing": "0"}, ())]),
+    ("Combat Outside VATS", "finisher", [
+        ("on", "Finisher Moment", "Time slows just before a killing blow, letting you choose which limb to strike. Replaces the standard killmoves.", "finisher.jpg", {}, ()),
+        ("off", "Standard Killmoves", "Keeps the standard killmoves outside VATS. Recommended with VioLens.", "leave.jpg", {"bFinisher": "0"}, KILLS)]),
     ("Interface Color", "color", [
         ("silver", "Silver", "Designed to match Skyrim's own interface.", "silver.jpg", {}, ()),
         ("green", "Fallout 4 Green", "The classic look of Fallout 4.", "green.jpg", {"iColor": "1"}, ()),
         ("amber", "Amber", "A warm amber interface. Color sample shown.", "amber.png", {"iColor": "2"}, ()),
         ("ice", "Ice Blue", "A cool blue interface. Color sample shown.", "ice.png", {"iColor": "3"}, ())]),
 ]
-WARNINGS = [
-    ("Dismemberment Requirements", CUTTING, "Severing limbs requires both of these mods:\n\n- Dismembering Framework\n- DF - Official Humanoid Asset Pack\n\nThey can be installed at any time."),
-    ("Settings Menu Requirements", MENU, "The in-game settings menu requires both of these mods:\n\n- SkyUI\n- MCM Helper\n\nThey can be installed at any time."),
+# title, what it is for, mods: plugin and name
+NEEDS = [
+    ("Dismemberment Requirements", "Severing limbs", ((CUTTING[0], "Dismembering Framework"), (CUTTING[1], "DF - Official Humanoid Asset Pack"))),
+    ("Settings Menu Requirements", "The in-game settings menu", ((MENU[0], "SkyUI"), (MENU[1], "MCM Helper"))),
 ]
 
 
 def combinations():
-    """Every different outcome. Lite has no page about normal fights."""
+    """Every different outcome. Without dismemberment, and in Lite, there is no page about combat outside VATS."""
     for picks in itertools.product(*(options for _, _, options in STEPS)):
         flags = {flag: option[0] for (_, flag, _), option in zip(STEPS, picks)}
-        if flags["edition"] == "lite":
+        if flags["edition"] == "lite" or flags["cutting"] == "none":
             if flags["finisher"] != "on":
                 continue
             del flags["finisher"]
@@ -83,13 +84,17 @@ def build(files, version, images):
     def close():
         x.append("</plugins></group></optionalFileGroups></installStep>")
 
-    for number, (name, plugins, text) in enumerate(WARNINGS):
-        missing = "".join(f'<fileDependency file="{e(p)}" state="Missing"/><fileDependency file="{e(p)}" state="Inactive"/>' for p in plugins)
-        step(name, f'<visible operator="Or">{missing}</visible>', "SelectAll")
-        plugin("Continue", text, "banner.png", f"seen{number}", "yes", '<type name="Required"/>')
-        close()
+    for name, purpose, mods in NEEDS:
+        for gone in ({0, 1}, {0}, {1}):
+            state = "".join('<dependencies operator="Or">' + "".join(f'<fileDependency file="{e(plugin_)}" state="{s}"/>' for s in ("Missing", "Inactive")) + "</dependencies>"
+                            if at in gone else f'<fileDependency file="{e(plugin_)}" state="Active"/>' for at, (plugin_, _) in enumerate(mods))
+            step(name, f'<visible operator="And">{state}</visible>', "SelectAll")
+            listed = "\n".join("- " + mods[at][1] for at in sorted(gone))
+            plugin("Continue", f"{purpose} also needs:\n\n{listed}\n\nMissing or turned off. You can add it later.".replace("add it", "add them" if len(gone) > 1 else "add it"),
+                   "banner.png", "seen", "yes", '<type name="Required"/>')
+            close()
     for name, flag, options in STEPS:
-        step(name, '<visible><flagDependency flag="edition" value="full"/></visible>' if flag == "finisher" else "", "SelectExactlyOne")
+        step(name, '<visible operator="And"><flagDependency flag="edition" value="full"/><dependencies operator="Or"><flagDependency flag="cutting" value="normal"/><flagDependency flag="cutting" value="real"/></dependencies></visible>' if flag == "finisher" else "", "SelectExactlyOne")
         causes = [p for option in options for p in option[5]]
         found = "".join(f'<fileDependency file="{e(p)}" state="Active"/>' for p in causes)
         for at, (value, title, text, picture, _, mine) in enumerate(options):
@@ -108,7 +113,7 @@ def build(files, version, images):
     x += ["</patterns></conditionalFileInstalls>", "</config>"]
     core["fomod/ModuleConfig.xml"] = "\n".join(x).encode("utf-8")
     core["fomod/info.xml"] = (f'<?xml version="1.0" encoding="UTF-8"?>\n<fomod>\n<Name>SkyVATS</Name>\n<Author>RetchERezzed</Author>\n<Version>{version}</Version>\n'
-                              "<Description>Tactical Combat Mod for Skyrim: AE</Description>\n</fomod>\n").encode("utf-8")
+                              "<Description>Tactical Combat Mod for Skyrim: AE. Requires SKSE64 and Address Library for SKSE Plugins.</Description>\n</fomod>\n").encode("utf-8")
     for picture in sorted(Path(images).iterdir()):
         core["fomod/images/" + picture.name] = picture.read_bytes()
     return core
@@ -200,9 +205,16 @@ def check(content, files):
 
     pages, _, out = advised(needed)
     assert out == files and len(pages) == 5, "the advice for a normal game must be exactly our defaults"
-    assert advised(set())[0][:2] == tuple(w[0] for w in WARNINGS)
-    for missing in needed:
-        assert len([p for p in advised(needed - {missing})[0] if "Requirements" in p]) == 1, missing
+    named = {plugin: name for _, _, mods in NEEDS for plugin, name in mods}
+    for count in range(5):
+        for gone in itertools.combinations(sorted(needed), count):
+            active = needed - set(gone)
+            shown = [page.find("optionalFileGroups/group/plugins/plugin/description").text for page in root.find("installSteps")
+                     if "Requirements" in page.get("name") and true(page.find("visible"), active, {})]
+            told = {plugin for plugin, name in named.items() if any("- " + name + "\n" in text for text in shown)}
+            assert told == set(gone) and len(shown) == len({plugin in CUTTING for plugin in gone}), (gone, shown)
+    for flags, _ in combinations():  # nobody is asked about something that has no effect
+        assert ("finisher" in flags) == (flags["edition"] == "full" and flags["cutting"] != "none")
     for plugin in COMBAT:
         assert advised(needed | {plugin})[1]["edition"] == "lite", plugin
     for plugin in KILLS:

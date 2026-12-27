@@ -98,13 +98,16 @@ FEATURES = [
     ("Almost any weapon", "melee weapons, bows, crossbows, staffs, scrolls, fists and beast claws, in either hand"),
     ("Aimable spells", "every spell you can aim at an enemy, also from other mods, paid with magicka as always"),
     ("Cripple limbs", "a bad leg slows, a bad right arm hits weaker, a bad left arm cannot block"),
-    ("Cut limbs off", "aim the killing blow at a limb, or land a critical on a crippled one"),
+    ("Sever limbs", "kill with a blow to a limb that is already hurt, or land a critical on a crippled one, a head can always come off"),
+    ("Armor matters", "each piece protects the limb it covers, and the arm that holds a shield is the best protected one"),
+    ("Blunt weapons count", "maces and warhammers ignore 25% of the armor in VATS, and armor perks work on what is left"),
     ("Kill animations", "a killing melee strike can become one of Skyrim's own kill animations"),
     ("Finisher moment", "time slows as your blade is about to kill the last enemy, and you choose what comes off"),
     ("Critical meter", "fills as you hit, criticals never miss"),
     ("Grows with your skill", "a beginner manages two to four strikes, a master fills the queue"),
-    ("Damage before you strike", "the light part of a bar is what is left after your chosen strikes, the black part is gone"),
+    ("Damage before you strike", "the red part of a bar is what your chosen strikes should take, the black part is already gone, and a crippled limb gets a red box"),
     ("Resistances", "one short line tells you if the enemy is weak to, resists or is immune to your spell"),
+    ("Full or Lite", "the installer looks at your other mods and picks the best options for you"),
     ("Your colors", "silver, Fallout 4 green, amber, ice blue or your own"),
     ("Keyboard and gamepad", "both work at the same time, and every button can be changed"),
 ]
@@ -113,8 +116,8 @@ SETUPS = [
     ("First person fighter", "The same, plus Precision and Next-Gen Decapitations"),
     ("Third person with target lock", "The same, plus True Directional Movement and TrueHUD"),
     ("Perk overhaul", "Pick one, Ordinator or Adamant, not both"),
-    ("Combat overhaul", "Pick one, Wildcat or Blade and Blunt, not both, and lower Stamina Cost in the SkyVATS menu if strikes feel too expensive"),
-    ("Already using limb damage", "Turn off Limb Damage Multipliers and Limb Damage Outside VATS in the SkyVATS menu"),
+    ("Combat overhaul", "Pick one, Wildcat or Blade and Blunt, not both, let the installer pick Lite, and lower Stamina Cost in the SkyVATS menu if strikes feel too expensive"),
+    ("Already using limb damage", "SkyVATS finds the known limb damage mods and switches off its own, for any other one choose Lite"),
 ]
 NOTNEEDED = ["Nemesis, Pandora or FNIS, SkyVATS adds no animations", "The paid Anniversary Upgrade", "A new game", "A patch for any mod in the table"]
 STEPS = [
@@ -122,15 +125,26 @@ STEPS = [
     "Install Address Library",
     "Install Dismembering Framework, then its Official Humanoid Asset Pack",
     "Install SkyUI, then MCM Helper",
-    "Install SkyVATS and turn on SkyVATS.esp",
+    "Install SkyVATS, follow the installer and turn on SkyVATS.esp",
     "Start the game through SKSE, load a save and draw your weapon",
     "Look at an enemy and press V, or hold D-pad down",
 ]
+INSTALLER = [
+    ("Edition", "Full, or Lite when Wildcat, Smilodon, Blade and Blunt, Vigor, Ultimate Combat, Deadly Combat or Requiem is turned on"),
+    ("Dismemberment", "Standard, Realistic or Disabled"),
+    ("Combat Outside VATS", "Finisher Moment, or Standard Killmoves when VioLens is turned on"),
+    ("Time Control", "Slow Motion or Full Stop"),
+    ("Interface Color", "Silver, Fallout 4 Green, Amber or Ice Blue"),
+]
+LITE = ["The head damage bonus", "Armor for each limb", "Blunt weapons ignoring armor", "Limb damage outside VATS", "The Finisher Moment"]
+INSTALLER_TOP = "The installer looks at the mods you have turned on and picks the best options, so you can just press Next. It also tells you if a mod for severed limbs or the settings menu is missing."
+LITE_TOP = "Lite keeps every VATS feature and turns off the extra damage rules, for games where another mod balances combat. Off in Lite:"
+INSTALLER_END = "An installer can only see mods with an .esp or .esm file. It cannot check SKSE64 or Address Library, so make sure you have both. Everything can be changed later in the SkyVATS menu, and what you changed there stays when you install again."
 ORDER = ["Dismembering Framework.esm", "DF - Official Humanoid Pack.esp", "SkyVATS.esp"]
 SETTINGS = [
-    ("Fighting", "speed, hit chance, stamina cost, damage, limb health, who can be picked"),
+    ("Fighting", "time, hit chance, stamina cost, criticals, damage, armor, limb health, who can be picked"),
     ("Screen", "color, text size, camera, expected damage, sound (off by default)"),
-    ("Limbs and Kills", "cutting, realistic cutting, finisher moment, kill animations and how often they play"),
+    ("Limbs and Kills", "dismemberment, whether unhurt limbs stay on, finisher moment, kill animations and how often they play"),
     ("Controls", "every key and gamepad button"),
 ]
 LIMITS = [
@@ -145,7 +159,7 @@ LIMITS = [
 HELP = [
     ("VATS does not open", "Draw your weapon first and look at an enemy, and check that you started through SKSE"),
     ("No settings menu", "Install SkyUI and MCM Helper, then wait a moment after loading a save"),
-    ("Nothing gets cut off", "Install Dismembering Framework and its Humanoid Asset Pack, and leave Cut Limbs Off on"),
+    ("No limbs come off", "Install Dismembering Framework and its Humanoid Asset Pack, and leave Dismemberment on"),
     ("People who are not enemies", "Turn off Enemies Only to pick anyone except followers and children"),
     ("Strikes cost too much stamina", "Another combat mod may charge for the same swing, so lower Stamina Cost"),
     ("Something else", "Send the log file with your report, it lists the combat mods SkyVATS found"),
@@ -215,7 +229,7 @@ AVOID = [
 
 # Every other mod that is mentioned in a text becomes a link.
 LINKS = {n: u for _, rows in TABLE for n, u, *_ in rows} | {n: u for rows in (REQUIRED, CUTTING, MENU, GOOD) for n, u, *_ in rows} | {
-    "SKSE": N + "30379", "Address Library": N + "32444", "Humanoid Asset Pack": N + "126327", "Official Humanoid Asset Pack": N + "126327",
+    "SKSE": N + "30379",  "Address Library": N + "32444", "Humanoid Asset Pack": N + "126327", "Official Humanoid Asset Pack": N + "126327",
     "Nemesis": N + "60033", "Pandora": N + "133232", "FNIS": N + "3038", "Animation Motion Revolution": N + "50258",
     "Actor Value Generator": N + "84743", "Scrambled Bugs": N + "43532", "powerofthree's Tweaks": N + "51073",
     "Spell Perk Item Distributor": N + "36869", "Keyword Item Distributor": N + "55728",
@@ -268,13 +282,13 @@ def nexus():
     t += head("FEATURES") + "[size=3]" + items(f"{c(WHITE, b(n))}: {w}" for n, w in FEATURES) + "[/size]"
     t += head("WHAT TO INSTALL") + "[size=3]"
     t += sub("Required", GREEN) + "SkyVATS does not run without these two.\n" + mods(REQUIRED)
-    t += sub("Needed for cutting limbs off", BLUE) + "Without them you can still aim at limbs and cripple them.\n" + mods(CUTTING)
+    t += sub("Needed for severing limbs", BLUE) + "Without them you can still aim at limbs and cripple them.\n" + mods(CUTTING)
     t += sub("Needed for the settings menu", BLUE) + "Without them SkyVATS uses its default settings.\n" + mods(MENU)
     t += sub("Optional, good together", AMBER) + mods(GOOD)
     t += sub("Not needed", GREY) + items(map(bb, NOTNEEDED)) + "[/size]"
     t += head("WHICH SETUP IS YOURS?") + "[size=3]" + items(f"{c(WHITE, b(n))}: {bb(w)}" for n, w in SETUPS) + "[/size]"
     t += head("INSTALLATION") + "[size=3]" + bb("Use a mod manager such as Mod Organizer 2 or Vortex, and back up your save first.\n") + items(map(bb, STEPS), "=1")
-    t += "Load order:\n[code]" + "\n".join(ORDER) + "[/code]\nThere is no installer with options, because there is only one version. SkyVATS checks which combat mods are running each time the game starts.[/size]\n"
+    t += "Load order:\n[code]" + "\n".join(ORDER) + "[/code]\n" + bb(INSTALLER_TOP) + "\n" + items(f"{c(WHITE, b(n))}: {bb(w)}" for n, w in INSTALLER) + LITE_TOP + "\n" + items(LITE) + bb(INSTALLER_END) + "[/size]\n"
     t += head("CONTROLS") + "[size=3]" + items(f"{c(WHITE, b(a))}: {k}, or {c(GREEN, g)} on a gamepad" for a, k, g in CONTROLS) + "A short press on D-pad down still opens Favorites.[/size]\n"
     t += head("COMPATIBILITY") + table() + "[size=3]" + legend() + "Mods that only add armor, weapons, followers, quests, textures or weather should be fine.[/size]\n"
     t += head("TECHNICAL DETAILS") + "[size=3]" + technical() + "[/size]"
@@ -301,12 +315,12 @@ def readme():
     t += " · ".join(f"[{p}](#{p.lower().replace(' ', '-')})" for p in parts) + "\n\n"
     t += "## Features\n\n" + bullets(f"**{n}:** {w}" for n, w in FEATURES)
     t += "## What to install\n\n### \U0001F7E2 Required\n\nSkyVATS does not run without these two.\n\n" + linked(REQUIRED)
-    t += "### \U0001F535 Needed for cutting limbs off\n\nWithout them you can still aim at limbs and cripple them.\n\n" + linked(CUTTING)
+    t += "### \U0001F535 Needed for severing limbs\n\nWithout them you can still aim at limbs and cripple them.\n\n" + linked(CUTTING)
     t += "### \U0001F535 Needed for the settings menu\n\nWithout them SkyVATS uses its default settings.\n\n" + linked(MENU)
     t += "### \U0001F7E1 Optional, good together\n\n" + linked(GOOD) + "### Not needed\n\n" + bullets(map(md, NOTNEEDED))
     t += "## Which setup is yours\n\n" + grid(("You play with", "Do this"), [(f"**{n}**", md(w)) for n, w in SETUPS])
     t += "## Installation\n\n" + md("Use a mod manager such as Mod Organizer 2 or Vortex, and back up your save first.\n\n") + "".join(f"{i}. {md(s)}\n" for i, s in enumerate(STEPS, 1))
-    t += "\nLoad order:\n\n```\n" + "\n".join(ORDER) + "\n```\n\nThere is no installer with options, because there is only one version. SkyVATS checks which combat mods are running each time the game starts.\n\n"
+    t += "\nLoad order:\n\n```\n" + "\n".join(ORDER) + "\n```\n\n" + md(INSTALLER_TOP) + "\n\n" + grid(("Page", "Options"), [(f"**{n}**", md(w)) for n, w in INSTALLER]) + LITE_TOP + "\n\n" + bullets(LITE) + md(INSTALLER_END) + "\n\n"
     t += "## Controls\n\n" + grid(("Action", "Keyboard and mouse", "Gamepad"), CONTROLS) + "A short press on D-pad down still opens Favorites. Every button can be changed in the menu.\n\n"
     t += "## Compatibility\n\n" + grid(("Status", "Meaning"), [(word(s), w[0].upper() + w[1:]) for s, w in LEGEND])
     for group, rows in TABLE:
@@ -327,6 +341,7 @@ def readme():
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     pages = {ROOT / "README.md": readme(), OUT / "NEXUS_DESCRIPTION.bbcode": nexus(),
+             ROOT / f"release/SkyVATS_v{VERSION}/NEXUS_DESCRIPTION.bbcode": nexus(),
              OUT / "NEXUS_COMPATIBILITY_TABLE.bbcode": f"[size=5]{c(SILVER, b('COMPATIBILITY'))}[/size]\n[line]\n" + table() + "[size=3]" + legend() + "[/size]\n" + head("WHY OR WHY NOT") + "[size=3]" + technical() + "[/size]"}
     for path, text in pages.items():
         assert "\u2014" not in text and "\u2013" not in text, path
@@ -339,5 +354,6 @@ if __name__ == "__main__":
         bare = re.sub(r"\[url=.*?\[/url\]|\[code\].*?\[/code\]|```.*?```|`[^`\n]*`|\[[^\]\n]*\]\([^)\n]*\)", "", text, flags=re.S)
         missed = [m[0] for m in NAMES.finditer(bare)]
         assert not missed, (path.name, missed)
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8", newline="\n")
         print(path.relative_to(ROOT), len(text), "characters")

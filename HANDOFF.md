@@ -397,3 +397,10 @@ All 115 learnable spells (game, DLC, installed Creation Club) were checked with 
 - Repeat of 3 tests (2026-12-27 14:19), after the installer: greatsword from hiding passed (not noticed, -32; 20 became 40 damage), Vampire Lord claws passed (1 to 3 from the bone, one blow given by us). VATS refused three times first because the test put the bandit 420 away; now 320. Werewolf failed at 50 / 62 / 36, but its picture 0.35 s later shows the paw on the bandit: the game counts that blow before the paw arrives. Now the paw is followed for 0.3 s after the count and measured to the fingertip. The two claw tests are marked. NOT yet run.
 - Both claw tests passed (2026-12-27 14:23, build de54380): werewolf at most 17 from the bone, Vampire Lord at most 11. The first werewolf round was repeated because a menu opened. So all 49 tests have passed at least once, spread over four runs; not all 49 on the final build.
 - Release files rebuilt from the same DLL that passed, with the installer; Nexus text updated. NOT yet done: the installer in Mod Organizer, the new film and trailer. The owner was told not to upload before that.
+
+## Review of everything a player sees (2026-12-27)
+
+- Installer: Dismemberment comes before Combat Outside VATS, which is hidden in Lite and with Dismemberment off (the Finisher Moment needs it). The requirement pages name exactly what is missing or turned off. Lite no longer claims to change nothing (criticals and the damage taken in VATS stay).
+- Game menu, readme, Nexus page and installer use the same names (Dismemberment, Full Stop, Interface Color, Head Damage Bonus). `tools/make_pages.py` writes the readme and both copies of the Nexus page: never edit those by hand.
+- Installer pictures are placeholders from the test field. Owner: the new pictures come from the new trailer recording, for the installer and for Nexus.
+- 14:27: SkyVATS was removed from Mod Organizer (recycle bin) and not installed again.

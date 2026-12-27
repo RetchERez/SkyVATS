@@ -10,13 +10,13 @@
       "content": [
         {
           "type": "header",
-          "text": "Time"
+          "text": "Time Control"
         },
         {
           "id": "bStopTime:Time",
           "type": "toggle",
-          "text": "Stop Time Completely",
-          "help": "On: time stands still while you choose, like Fallout 3. Off: slow motion, like Fallout 4.",
+          "text": "Full Stop",
+          "help": "On: time stops completely while you choose, as in Fallout 3. Off: slow motion, as in Fallout 4.",
           "valueOptions": {
             "sourceType": "ModSettingBool"
           }
@@ -25,7 +25,7 @@
           "id": "fSlowSpeed:Time",
           "type": "slider",
           "text": "Slow Speed",
-          "help": "Game speed while you choose. At 0.10, people move at 4% of normal speed, as in Fallout 4.",
+          "help": "Game speed while you choose. Lower is slower. 0.10 feels like Fallout 4. Not used with Full Stop.",
           "valueOptions": {
             "min": 0.1,
             "max": 0.5,
@@ -38,7 +38,7 @@
           "id": "fRangedSpeed:Time",
           "type": "slider",
           "text": "Arrow Speed",
-          "help": "Game speed while an arrow flies. While you draw, the game runs at half speed and your target hardly moves.",
+          "help": "Game speed while an arrow or bolt flies. Lower is slower.",
           "valueOptions": {
             "min": 0.1,
             "max": 1,
@@ -51,7 +51,7 @@
           "id": "fMeleeSpeed:Time",
           "type": "slider",
           "text": "Swing Speed",
-          "help": "Game speed while you step in and swing. 0.50 is half speed. Your target moves slower still.",
+          "help": "Game speed while you step in and swing. 0.50 is half speed.",
           "valueOptions": {
             "min": 0.1,
             "max": 1,
@@ -62,13 +62,13 @@
         },
         {
           "type": "header",
-          "text": "Balance"
+          "text": "Strikes"
         },
         {
           "id": "fMaxChance:Balance",
           "type": "slider",
           "text": "Highest Hit Chance",
-          "help": "The best odds you can ever get, in percent.",
+          "help": "The best hit chance you can ever have, in percent.",
           "valueOptions": {
             "min": 50,
             "max": 100,
@@ -81,7 +81,7 @@
           "id": "fStaminaCost:Balance",
           "type": "slider",
           "text": "Stamina Cost",
-          "help": "1.0 is normal. 0 makes strikes free.",
+          "help": "1.0 is normal, 2.0 costs twice as much, 0 makes strikes free.",
           "valueOptions": {
             "min": 0,
             "max": 3,
@@ -93,8 +93,8 @@
         {
           "id": "fMaxStrikes:Balance",
           "type": "slider",
-          "text": "Most Strikes",
-          "help": "How many strikes you can choose in one round, if your stamina allows it.",
+          "text": "Maximum Strikes",
+          "help": "How many strikes you can queue in one round, if you have enough stamina.",
           "valueOptions": {
             "min": 1,
             "max": 5,
@@ -104,23 +104,10 @@
           }
         },
         {
-          "id": "fDamageDone:Balance",
-          "type": "slider",
-          "text": "VATS Damage",
-          "help": "1.0 is normal. Higher or lower changes the damage of every strike in VATS, to enemies and to their limbs.",
-          "valueOptions": {
-            "min": 0.25,
-            "max": 3,
-            "step": 0.25,
-            "formatString": "{2}",
-            "sourceType": "ModSettingFloat"
-          }
-        },
-        {
           "id": "fCriticalFill:Balance",
           "type": "slider",
           "text": "Critical Meter Speed",
-          "help": "100% is as in Fallout 4: each hit fills about 7% of the meter for a beginner and 20% for a master of the weapon.",
+          "help": "How fast the critical meter fills. 100% is as in Fallout 4.",
           "valueOptions": {
             "min": 0,
             "max": 500,
@@ -130,10 +117,45 @@
           }
         },
         {
+          "id": "bVatsSkills:Balance",
+          "type": "toggle",
+          "text": "VATS Skills",
+          "help": "Higher weapon skill lets you store more criticals, aim better at a limb you keep striking, and sometimes get stamina back on a kill.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        },
+        {
+          "id": "bOnlyEnemies:Balance",
+          "type": "toggle",
+          "text": "Enemies Only",
+          "help": "On: only enemies and wild animals can be targeted. Off: look straight at anyone to target them, except followers and children.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        },
+        {
+          "type": "header",
+          "text": "Damage"
+        },
+        {
+          "id": "fDamageDone:Balance",
+          "type": "slider",
+          "text": "VATS Damage",
+          "help": "Damage of every strike in VATS. 1.0 is normal.",
+          "valueOptions": {
+            "min": 0.25,
+            "max": 3,
+            "step": 0.25,
+            "formatString": "{2}",
+            "sourceType": "ModSettingFloat"
+          }
+        },
+        {
           "id": "fDamageTaken:Balance",
           "type": "slider",
           "text": "Damage You Take in VATS",
-          "help": "Share of a weapon blow you feel while VATS is open. 0.10 is 10%, like Fallout 4. 1.00 is full damage. Spells are not reduced.",
+          "help": "How much weapon damage you take while VATS is open. 0.10 is 10%, as in Fallout 4. 1.00 is full damage. Spells always do full damage.",
           "valueOptions": {
             "min": 0,
             "max": 1,
@@ -143,41 +165,10 @@
           }
         },
         {
-          "id": "bVatsSkills:Balance",
-          "type": "toggle",
-          "text": "VATS Skills",
-          "help": "As your weapon skill grows, you store more criticals, aim better with repeated strikes at one limb, and may get your stamina back on a kill.",
-          "valueOptions": {
-            "sourceType": "ModSettingBool"
-          }
-        },
-        {
-          "id": "fLimbHealth:Balance",
-          "type": "slider",
-          "text": "Limb Health",
-          "help": "Lower makes limbs easier to cripple.",
-          "valueOptions": {
-            "min": 0.25,
-            "max": 4,
-            "step": 0.25,
-            "formatString": "{2}x",
-            "sourceType": "ModSettingFloat"
-          }
-        },
-        {
           "id": "bDamageMultipliers:Balance",
           "type": "toggle",
-          "text": "Limb Damage Multipliers",
-          "help": "Head strikes in VATS do one and a half times the damage. Turned off by itself when a known limb damage mod is running; turn it off yourself if another mod does this.",
-          "valueOptions": {
-            "sourceType": "ModSettingBool"
-          }
-        },
-        {
-          "id": "bOnlyEnemies:Balance",
-          "type": "toggle",
-          "text": "Enemies Only",
-          "help": "VATS never picks people who are not your enemies. Wild animals can still be hunted. Off: look straight at anyone to pick them, except followers and children.",
+          "text": "Head Damage Bonus",
+          "help": "Strikes at the head do 50% more damage. Turns itself off when a known limb damage mod is running.",
           "valueOptions": {
             "sourceType": "ModSettingBool"
           }
@@ -186,7 +177,7 @@
           "id": "bLimbArmor:Balance",
           "type": "toggle",
           "text": "Armor for Each Limb",
-          "help": "A helmet protects the head, gauntlets the arms, boots the legs. The number by the shield is the value of the piece worn there; 0 is bare. Off: one armor rating for the whole enemy, as in normal Skyrim.",
+          "help": "Helmets protect the head, gauntlets and shields the arms, boots the legs. Off: one armor rating for the whole body, as in normal Skyrim.",
           "valueOptions": {
             "sourceType": "ModSettingBool"
           }
@@ -195,7 +186,7 @@
           "id": "fBluntPierce:Balance",
           "type": "slider",
           "text": "Blunt Weapons Ignore Armor",
-          "help": "In VATS, maces and warhammers ignore this much of the armor. Perks that do the same work on what is left. 0 turns it off.",
+          "help": "How much armor maces and warhammers ignore in VATS. Armor perks work on what is left. 0 turns it off.",
           "valueOptions": {
             "min": 0,
             "max": 100,
@@ -205,10 +196,27 @@
           }
         },
         {
+          "type": "header",
+          "text": "Limbs"
+        },
+        {
+          "id": "fLimbHealth:Balance",
+          "type": "slider",
+          "text": "Limb Health",
+          "help": "1.0 is normal. Lower makes limbs easier to cripple.",
+          "valueOptions": {
+            "min": 0.25,
+            "max": 4,
+            "step": 0.25,
+            "formatString": "{2}x",
+            "sourceType": "ModSettingFloat"
+          }
+        },
+        {
           "id": "bNormalHits:Balance",
           "type": "toggle",
           "text": "Limb Damage Outside VATS",
-          "help": "Your normal hits also wear down the limb they land on. Turned off by itself when a known limb damage mod is running.",
+          "help": "Your normal hits also hurt the limb they land on. Turns itself off when a known limb damage mod is running.",
           "valueOptions": {
             "sourceType": "ModSettingBool"
           }
@@ -227,7 +235,7 @@
           "id": "bShowDamage:Balance",
           "type": "toggle",
           "text": "Show Expected Damage",
-          "help": "The red part of a bar is what your chosen strikes should take, and one more at the limb you aim at, if they hit.",
+          "help": "The red part of a bar shows what your chosen strikes should take if they hit.",
           "valueOptions": {
             "sourceType": "ModSettingBool"
           }
@@ -248,8 +256,8 @@
         {
           "id": "iColor:Screen",
           "type": "enum",
-          "text": "Screen Color",
-          "help": "The color of the whole VATS screen. Silver matches Skyrim's own menus.",
+          "text": "Interface Color",
+          "help": "The color of the VATS screen. Silver matches Skyrim's own menus.",
           "valueOptions": {
             "options": [
               "Silver",
@@ -265,7 +273,7 @@
           "id": "fColorRed:Screen",
           "type": "slider",
           "text": "Your Own Color: Red",
-          "help": "Used when the screen color is set to Your Own.",
+          "help": "Only used when Interface Color is set to Your Own.",
           "valueOptions": {
             "min": 0,
             "max": 255,
@@ -278,7 +286,7 @@
           "id": "fColorGreen:Screen",
           "type": "slider",
           "text": "Your Own Color: Green",
-          "help": "Used when the screen color is set to Your Own.",
+          "help": "Only used when Interface Color is set to Your Own.",
           "valueOptions": {
             "min": 0,
             "max": 255,
@@ -291,7 +299,7 @@
           "id": "fColorBlue:Screen",
           "type": "slider",
           "text": "Your Own Color: Blue",
-          "help": "Used when the screen color is set to Your Own.",
+          "help": "Only used when Interface Color is set to Your Own.",
           "valueOptions": {
             "min": 0,
             "max": 255,
@@ -304,7 +312,7 @@
           "id": "iCamera:Screen",
           "type": "enum",
           "text": "Camera During Strikes",
-          "help": "Cinematic changes angle with every strike and follows your arrows. You get your own view back afterwards.",
+          "help": "Cinematic changes the angle with every strike and follows your arrows. Your own view returns afterwards.",
           "valueOptions": {
             "options": [
               "Your Own View",
@@ -335,13 +343,13 @@
       "content": [
         {
           "type": "header",
-          "text": "Slicing"
+          "text": "Dismemberment"
         },
         {
           "id": "bSlicing:Slicing",
           "type": "toggle",
-          "text": "Cut Limbs Off",
-          "help": "Needs Dismembering Framework and an asset pack.",
+          "text": "Dismemberment",
+          "help": "Limbs can be severed. Needs Dismembering Framework and its Official Humanoid Asset Pack.",
           "valueOptions": {
             "sourceType": "ModSettingBool"
           }
@@ -349,8 +357,8 @@
         {
           "id": "bSeverStrikes:Slicing",
           "type": "toggle",
-          "text": "Sever Strikes",
-          "help": "A critical on a crippled limb takes it off and kills. Bosses take heavy damage instead.",
+          "text": "Critical Severing",
+          "help": "A critical on a crippled limb severs it and kills. Bosses take heavy damage instead.",
           "valueOptions": {
             "sourceType": "ModSettingBool"
           }
@@ -359,7 +367,7 @@
           "id": "bKeepUnhurt:Slicing",
           "type": "toggle",
           "text": "Unhurt Limbs Stay On",
-          "help": "On: a killing blow only takes off an arm or leg that was already hurt. Off: it takes off whatever it hits. A head can always come off.",
+          "help": "On: a killing blow only severs an arm or leg that was already hurt. Off: it severs whatever it hits. A head can always come off.",
           "valueOptions": {
             "sourceType": "ModSettingBool"
           }
@@ -367,8 +375,8 @@
         {
           "id": "bRealisticCuts:Slicing",
           "type": "toggle",
-          "text": "Realistic Cutting",
-          "help": "On: only swords, axes and beast claws take limbs off. Daggers, arrows and bolts do not. Maces, warhammers and spells never do.",
+          "text": "Realistic Dismemberment",
+          "help": "On: only swords, axes and beast claws sever limbs. Off: daggers, arrows and bolts do too. Maces, warhammers and spells never do.",
           "valueOptions": {
             "sourceType": "ModSettingBool"
           }
@@ -376,8 +384,8 @@
         {
           "id": "bCutHigh:Slicing",
           "type": "toggle",
-          "text": "Cut at Shoulder and Hip",
-          "help": "Off: at the elbow and knee.",
+          "text": "Sever at Shoulder and Hip",
+          "help": "On: the whole arm or leg comes off. Off: at the elbow or knee.",
           "valueOptions": {
             "sourceType": "ModSettingBool"
           }
@@ -390,7 +398,7 @@
           "id": "bFinisher:Finisher",
           "type": "toggle",
           "text": "Finisher Moment",
-          "help": "When your blade is about to kill, time slows and you choose the limb. Replaces the game's own killmoves.",
+          "help": "Outside VATS, time slows just before a killing blow and you choose the limb. Replaces the standard killmoves. Needs Dismemberment.",
           "valueOptions": {
             "sourceType": "ModSettingBool"
           }
@@ -398,8 +406,8 @@
         {
           "id": "iFinisherWhen:Finisher",
           "type": "enum",
-          "text": "When",
-          "help": "Which kills give you a finisher moment.",
+          "text": "When It Happens",
+          "help": "Which kills get a Finisher Moment.",
           "valueOptions": {
             "options": [
               "Last Enemy",
@@ -412,8 +420,8 @@
         {
           "id": "fFinisherChance:Finisher",
           "type": "slider",
-          "text": "Chance",
-          "help": "Only used with By Chance.",
+          "text": "Finisher Chance",
+          "help": "How often it happens. Only used with By Chance.",
           "valueOptions": {
             "min": 0,
             "max": 100,
@@ -426,7 +434,7 @@
           "id": "fFinisherTime:Finisher",
           "type": "slider",
           "text": "Time to Choose",
-          "help": "Real seconds before it picks for you.",
+          "help": "Seconds you have to choose before it chooses for you.",
           "valueOptions": {
             "min": 1,
             "max": 5,
@@ -443,7 +451,7 @@
           "id": "bKillMoves:Finisher",
           "type": "toggle",
           "text": "Kill Animations",
-          "help": "A melee strike in VATS that will kill can become one of Skyrim's own kill animations or a beheading. Works on people and most creatures, with claws, and from behind. Off: always a normal swing.",
+          "help": "A killing melee strike in VATS can play one of Skyrim's own kill animations. Off: always a normal swing.",
           "valueOptions": {
             "sourceType": "ModSettingBool"
           }
@@ -451,8 +459,8 @@
         {
           "id": "fKillMoveChance:Finisher",
           "type": "slider",
-          "text": "Chance",
-          "help": "How often a killing strike becomes a kill animation. 100% is every time it is possible.",
+          "text": "Kill Animation Chance",
+          "help": "How often a killing strike plays a kill animation, when one fits.",
           "valueOptions": {
             "min": 0,
             "max": 100,
