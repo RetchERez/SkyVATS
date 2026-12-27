@@ -8,6 +8,8 @@
 #include "Session.h"
 #include "Slicing.h"
 
+#include <thread>
+
 namespace VATS::AutoTest
 {
 	namespace
@@ -42,6 +44,7 @@ namespace VATS::AutoTest
 			kBeast,     // as a werewolf or Vampire Lord; the weapon is the race
 			kArmor,     // its helmet is taken off: the head must be the weak spot
 			kResist,    // the screen must name the resistance, and the spell must do the damage that follows from it
+			kMenu,      // a menu opens while choosing: VATS must end, and must work again afterwards
 			kCuts       // the 20 cuts of SelfTest
 		};
 
@@ -67,16 +70,16 @@ namespace VATS::AutoTest
 			bool        again{ false };  // run this one; when none is marked, all are run
 			bool        left{ false };   // with the left hand
 			Pose        pose{ Pose::kFacing };
-			const char* line{ "" };  // what the screen must say about resistances
+			const char* line{ "" };  // what the screen must say about resistances, or the menu to open
 			RE::FormID  move{ 0 };   // this kill animation and no other
 		};
 
 		constexpr auto kAll = std::to_array<Test>({
 			{ "Enemy drops its weapon", kChief, kSword, 6, 0, Limb::kRightArm, Kind::kDrop },
-			{ "Critical takes an arm", 0x0003DE8A, kSword, 6, 1, Limb::kRightArm, Kind::kSever },
+			{ "Critical takes an arm", 0x0003DE8A, kSword, 6, 1, Limb::kRightArm, Kind::kSever, false, true },
 			{ "Critical takes a leg", 0x0003DE8A, kSword, 6, 1, Limb::kLeftLeg, Kind::kSever },
 			{ "Critical takes a head", 0x0003DE8A, kSword, 6, 1, Limb::kHead, Kind::kSever },
-			{ "Finisher moment", 0x0003DE8A, kSword, 6, 0, Limb::kLeftArm, Kind::kFinisher },
+			{ "Finisher moment", 0x0003DE8A, kSword, 6, 0, Limb::kLeftArm, Kind::kFinisher, false, true },
 			{ "Wolf", 0x00023ABE, kSword },
 			{ "Skeever", 0x00023AB7, kSword },
 			{ "Mudcrab", 0x000E4010, kSword, 5, 2, Limb::kRightArm },
@@ -144,7 +147,7 @@ namespace VATS::AutoTest
 			{ "Heal Other on the undead", 0x0005593B, 0x00012FD2, 6, 1, Limb::kTorso, Kind::kNothing, false },
 			{ "Hunting a deer", 0x000CF89D, kSword, 6, 1, Limb::kTorso, Kind::kFight, true },
 			{ "A friend is left alone", 0x00013BAB, kSword, 6, 0, Limb::kTorso, Kind::kFriend, true },
-			{ "Standing, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKillMove, false, false },
+			{ "Standing, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKillMove, false, true },
 			{ "Standing, dagger", kChief, 0x0001397E, 6, 1, Limb::kTorso, Kind::kKillMove, false, false },
 			{ "Standing, war axe", kChief, 0x00013790, 6, 1, Limb::kTorso, Kind::kKillMove, false, false },
 			{ "Standing, mace", kChief, 0x00013982, 6, 1, Limb::kTorso, Kind::kKillMove, false, false },
@@ -198,13 +201,13 @@ namespace VATS::AutoTest
 			{ "Kill animation K, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing, "", 0x0005570B },
 			{ "Kill animation L, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing, "", 0x0005570C },
 			{ "Kill animation M, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing, "", 0x0005570D },
-			{ "Standing, beheading, battleaxe, right name", kChief, 0x00013980, 6, 1, Limb::kHead, Kind::kKillMove, false, false, false, Pose::kFacing, "", 0x000E519C },
-			{ "Draugr, third animation", 0x0005593B, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing, "", 0x000BDA9F },
+			{ "Standing, beheading, battleaxe, right name", kChief, 0x00013980, 6, 1, Limb::kHead, Kind::kKillMove, false, true, false, Pose::kFacing, "", 0x000E519C },
+			{ "Draugr, third animation", 0x0005593B, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, true, false, Pose::kFacing, "", 0x000BDA9F },
 			{ "Ordinary kill, spriggan", 0x00023AB9, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kNoKill, false, true, false, Pose::kFacing, "", 0x00000000 },
-			{ "Kill animation, wolf", 0x00023ABE, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
+			{ "Kill animation, wolf", 0x00023ABE, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, true, false, Pose::kFacing },
 			{ "Kill animation, death hound", 0x02008D76, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
 			{ "Kill animation, bear", 0x00023A8A, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
-			{ "Kill animation, sabre cat", 0x00023AB5, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
+			{ "Kill animation, sabre cat", 0x00023AB5, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, true, false, Pose::kFacing },
 			{ "Kill animation, troll", 0x00023ABA, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
 			{ "Kill animation, giant", 0x00023AAE, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
 			{ "Kill animation, spider", 0x00023AAA, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
@@ -214,7 +217,7 @@ namespace VATS::AutoTest
 			{ "Kill animation, hagraven", 0x00023AB0, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
 			{ "Kill animation, spriggan", 0x00023AB9, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
 			{ "Kill animation, Dwarven centurion", 0x0010F9B9, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
-			{ "Kill animation, dragon", kDragon, 0x00012EB7, 0, 1, Limb::kRightArm, Kind::kKillMove, false, false, false, Pose::kFacing },
+			{ "Kill animation, dragon", kDragon, 0x00012EB7, 0, 1, Limb::kRightArm, Kind::kKillMove, false, true, false, Pose::kFacing },
 			{ "Kill animation, gargoyle", 0x0200A2CC, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
 			{ "Kill animation, chaurus hunter", 0x02005204, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
 			{ "Kill animation, Dwarven ballista", 0x04033251, 0x00012EB7, 0, 1, Limb::kTorso, Kind::kKillMove, false, false, false, Pose::kFacing },
@@ -247,6 +250,8 @@ namespace VATS::AutoTest
 			{ "First of three strikes kills", kChief, 0x00012EB7, 6, 3, Limb::kTorso, Kind::kFirst, false, false, false, Pose::kFacing },
 			{ "Werewolf claws", kChief, 0x000CDD84, 6, 3, Limb::kHead, Kind::kBeast, false },
 			{ "Vampire Lord claws", kChief, 0x0200283A, 6, 3, Limb::kRightArm, Kind::kBeast, false },
+			{ "Inventory opens during VATS", kChief, kSword, 6, 1, Limb::kTorso, Kind::kMenu, false, true, false, Pose::kFacing, "InventoryMenu" },
+			{ "Pause menu opens during VATS", kChief, kSword, 6, 1, Limb::kTorso, Kind::kMenu, false, true, false, Pose::kFacing, "Journal Menu" },
 			{ "Misses with a sword", kChief, 0x00012EB7, 6, 2, Limb::kHead, Kind::kMiss },
 			{ "Misses with a bow", kChief, 0x00013985, 6, 2, Limb::kHead, Kind::kMiss },
 		});
@@ -257,6 +262,7 @@ namespace VATS::AutoTest
 			kArrive,
 			kEnter,
 			kChoose,
+			kMenu,
 			kPlay,
 			kKill,
 			kDropped,
@@ -276,6 +282,7 @@ namespace VATS::AutoTest
 		bool                     repeated = false;  // this test already had its second chance
 		bool                     stripped = false;  // the hands have been emptied
 		bool                     shot = false;
+		bool                     menuDone = false;
 		float                    healthBefore = 0.0f;
 		RE::ActorHandle          enemy;
 		std::string              logCopy;
@@ -613,6 +620,27 @@ namespace VATS::AutoTest
 			SKSE::log::info("TEST   {}: health {:.0f}, armor {:.0f} stops {:.0f}%, limbs{}", Now().name, Game::Health(a_actor), Game::ArmorRating(a_actor), Game::ArmorStops(a_actor), where);
 		}
 
+		// The game may stand still while the menu is open, and this test with it. So a clock of its own closes it.
+		void OpenMenu()
+		{
+			auto* messages = RE::UIMessageQueue::GetSingleton();
+			if (!messages) {
+				return;
+			}
+			messages->AddMessage(Now().line, RE::UI_MESSAGE_TYPE::kShow, nullptr);
+			std::thread([name = std::string(Now().line)]() {
+				for (const auto how : { RE::UI_MESSAGE_TYPE::kHide, RE::UI_MESSAGE_TYPE::kForceHide }) {
+					std::this_thread::sleep_for(std::chrono::seconds(2));
+					auto* queue = RE::UIMessageQueue::GetSingleton();
+					auto* ui = RE::UI::GetSingleton();
+					if (queue && ui && ui->IsMenuOpen(name)) {
+						SKSE::log::info("TEST   {} was open, closing it", name);
+						queue->AddMessage(name, how, nullptr);
+					}
+				}
+			}).detach();
+		}
+
 		void Choose(RE::Actor* a_actor)
 		{
 			const auto now = Session::Now();
@@ -622,6 +650,11 @@ namespace VATS::AutoTest
 				return;
 			}
 			if (time < 0.9f) {
+				return;
+			}
+			if (Now().kind == Kind::kMenu && !menuDone) {
+				OpenMenu();
+				Go(Step::kMenu);
 				return;
 			}
 			if (added == 0 && now.left != Now().left) {
@@ -824,7 +857,7 @@ namespace VATS::AutoTest
 					return;
 				}
 				added = 0;
-				shot = false;
+				shot = menuDone = false;
 				text = std::format("Test {} of {}: {}", at + 1, tests.size(), Now().name);
 				SKSE::log::info("TEST START {}/{} {}", at + 1, tests.size(), Now().name);
 				Remember(at);
@@ -927,6 +960,24 @@ namespace VATS::AutoTest
 				break;
 			case Step::kChoose:
 				Choose(actor.get());
+				break;
+			case Step::kMenu:
+				if (time > 2.5f && !RE::UI::GetSingleton()->IsMenuOpen(Now().line)) {
+					menuDone = true;
+					if (const auto reason = Session::LastRound().reason; reason != "a menu opened") {
+						Wrong(std::format("the menu did not end VATS ({})", reason));
+						Session::Interrupt("test");
+						Go(Step::kAfter);
+						return;
+					}
+					SKSE::log::info("TEST   {}: the menu ended VATS, now opening VATS again", Now().name);
+					CheckNormal();
+					Go(Step::kEnter);
+				} else if (time > 12.0f) {
+					Wrong("the menu did not close");
+					Session::Interrupt("test");
+					Go(Step::kAfter);
+				}
 				break;
 			case Step::kPlay:
 				if (!shot && time > 1.3f) {

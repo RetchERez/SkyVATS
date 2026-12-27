@@ -363,3 +363,9 @@ All 115 learnable spells (game, DLC, installed Creation Club) were checked with 
 - The owner said "release it". Packaged in `release/SkyVATS_v1.0.0` (not in git): player zip, source zip (GPL), page text, pictures, upload steps. The Nexus upload is the owner's. No GitHub.
 - Player zip SHA-256 c173b306. No test tool in its menu or settings; the test zip still has it.
 - The player build is installed. Passed core tests and the load test, NOT run in the game: spriggan strike, SmoothCam, Improved Camera and menu changes are new since the last F10 run.
+
+## Pre-release test ready (2026-12-27), pkg43
+
+- 11 tests marked: arm cut, finisher, sword kill, battleaxe beheading, draugr, spriggan, wolf, sabre cat, dragon, and two new menu tests (`Kind::kMenu`: inventory and pause menu open during VATS, VATS must end and work again).
+- Test build installed in MO2, its DLL is the same file as in `release/SkyVATS_v1.0.0/SkyVATS-1.0.0.zip` (rebuilt, the older hash c173b306 is replaced). After a pass: install the player zip again.
+- Not covered: SmoothCam, Improved Camera, Skyrim Souls and the limb damage mods (not installed), and how it feels.
