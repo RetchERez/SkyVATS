@@ -306,3 +306,10 @@ All 115 learnable spells (game, DLC, installed Creation Club) were checked with 
 - A bare limb shows 0 when the enemy wears anything; an enemy without any armor shows no shield at all.
 - Spells: one line beside the health bar when the enemy resists the spell in hand, is weak or immune to it (`Game::ResistanceTo`). The expected damage now also counts weaknesses, and magic resistance on top of fire, frost and shock.
 - Four resistance tests (Kind::kResist): weak, resists, immune, and fire plus magic resistance together. Each compares the line on the screen and the expected with the real damage. 18 tests are marked now. Resistances come from the races in Skyrim.esm.
+
+## Other mods and the public pages (2026-12-27)
+
+- `src/Others.cpp`: at start it logs which known combat mods run. True Directional Movement (its API header is `src/TrueDirectionalMovementAPI.h`) is asked to switch off directional movement and target lock while VATS is not idle, and gets both back. A limb damage plugin (`accuracy.dll`, or "locational" in its name) turns off our limb multipliers and our limb damage outside VATS. None of this has run in the game yet.
+- Owner: do not force compatibility. Patch only when confident, otherwise list the mod as not compatible. Not compatible: Valhalla Combat 1.3.3, Kaputt 1.3.1, SmoothCam. No FOMOD: one version, detected at run time.
+- Not patched on purpose: Wildcat and Blade and Blunt can charge stamina for the same swing.
+- `README.md`, `docs/release/NEXUS_DESCRIPTION.bbcode` and `NEXUS_COMPATIBILITY_TABLE.bbcode` are written by `tools/make_pages.py`; change facts there. The Nexus table is fixed-width text with hard spaces. Update the statuses after real tests; a GIF and about 8 screenshots of the final screen are still missing.

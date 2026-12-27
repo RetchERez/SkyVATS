@@ -28,9 +28,9 @@ namespace VATS
 				SKSE::log::warn("{}: ignored setting: {}", path, line);
 			}
 		}
-		if (loaded.damageMultipliers && Others::LimbDamageMod()) {
-			loaded.damageMultipliers = false;
-			SKSE::log::info("another mod already changes the damage to limbs, so ours stays off");
+		if ((loaded.damageMultipliers || loaded.normalHits) && Others::LimbDamageMod()) {
+			loaded.damageMultipliers = loaded.normalHits = false;
+			SKSE::log::info("another mod already does limb damage, so our multipliers and our limb damage outside VATS stay off");
 		}
 		settings = loaded;
 		SKSE::log::info("settings: enter {} / {}, slow speed {:.2f}{}, slicing {}, finisher {}", Core::KeyName(settings.keyEnter),

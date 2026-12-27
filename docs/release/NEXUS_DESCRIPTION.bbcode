@@ -1,0 +1,204 @@
+[center][size=6][color=#BEC5CE][b]SKY[/b][/color][color=#5FD38D][b]VATS[/b][/color][/size]
+[size=4][color=#FFFFFF][b]Aim at limbs in slow motion, like V.A.T.S. in Fallout 4[/b][/color][/size]
+[size=3]By RetchERezzed*[/size]
+[size=3][color=#8A929C]Version 1.0.0 for Skyrim 1.7.104[/color][/size][/center]
+
+[size=3]Slow time, pick a limb, queue your strikes and watch them play out. SkyVATS brings the targeting of Fallout 4 to Skyrim and is balanced around Skyrim's own stamina, armor and skills.[/size]
+
+[size=5][color=#BEC5CE][b]FEATURES[/b][/color][/size]
+[line]
+[size=3][list]
+[*][color=#FFFFFF][b]Aim at limbs[/b][/color]: head, torso, arms and legs, each with its own hit chance, armor and limb health
+[*][color=#FFFFFF][b]Slow or stopped time[/b][/color]: very slow by default like Fallout 4, or a full stop like Fallout 3
+[*][color=#FFFFFF][b]Queue up to five strikes[/b][/color]: paid with stamina, on different limbs and different enemies
+[*][color=#FFFFFF][b]Almost any weapon[/b][/color]: melee weapons, bows, crossbows, staffs, scrolls, fists and beast claws, in either hand
+[*][color=#FFFFFF][b]Aimable spells[/b][/color]: every spell you can aim at an enemy, also from other mods, paid with magicka as always
+[*][color=#FFFFFF][b]Cripple limbs[/b][/color]: a bad leg slows, a bad right arm hits weaker, a bad left arm cannot block
+[*][color=#FFFFFF][b]Cut limbs off[/b][/color]: aim the killing blow at a limb, or land a critical on a crippled one
+[*][color=#FFFFFF][b]Kill animations[/b][/color]: a killing melee strike can become one of Skyrim's own kill animations
+[*][color=#FFFFFF][b]Finisher moment[/b][/color]: time slows as your blade is about to kill the last enemy, and you choose what comes off
+[*][color=#FFFFFF][b]Critical meter[/b][/color]: fills as you hit, criticals never miss
+[*][color=#FFFFFF][b]Grows with your skill[/b][/color]: a beginner manages two to four strikes, a master fills the queue
+[*][color=#FFFFFF][b]Damage before you strike[/b][/color]: the light part of a bar is what is left after your chosen strikes, the black part is gone
+[*][color=#FFFFFF][b]Resistances[/b][/color]: one short line tells you if the enemy is weak to, resists or is immune to your spell
+[*][color=#FFFFFF][b]Your colors[/b][/color]: silver, Fallout 4 green, amber, ice blue or your own
+[*][color=#FFFFFF][b]Keyboard and gamepad[/b][/color]: both work at the same time, and every button can be changed
+[/list]
+[/size]
+[size=5][color=#BEC5CE][b]WHAT TO INSTALL[/b][/color][/size]
+[line]
+[size=3][size=4][color=#5FD38D][b]Required[/b][/color][/size]
+SkyVATS does not run without these two.
+[list]
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/30379][b]SKSE64[/b][/url] 2.3.1, runs the mod, always start the game through it
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/32444][b]Address Library for SKSE Plugins[/b][/url] 13, lets the mod find its way in your game version
+[/list]
+[size=4][color=#7FB8E6][b]Needed for cutting limbs off[/b][/color][/size]
+Without them you can still aim at limbs and cripple them.
+[list]
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/126203][b]Dismembering Framework[/b][/url] 1.2.3, does the actual cutting
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/126327][b]DF - Official Humanoid Asset Pack[/b][/url] 1.0.1, the cut limbs for people
+[/list]
+[size=4][color=#7FB8E6][b]Needed for the settings menu[/b][/color][/size]
+Without them SkyVATS uses its default settings.
+[list]
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/12604][b]SkyUI[/b][/url], adds the mod settings menu to the pause menu
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/53000][b]MCM Helper[/b][/url] 1.6.3, shows and saves the SkyVATS settings
+[/list]
+[size=4][color=#F2B84B][b]Optional, good together[/b][/color][/size]
+[list]
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/72347][b]Precision[/b][/url] 2.0.6, more accurate melee hits
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/135254][b]Next-Gen Decapitations[/b][/url] 1.4.4, better looking severed heads
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/27839][b]Mysticism[/b][/url] 2.5.0, magic overhaul, its aimable spells work in VATS
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/1090][b]Apocalypse[/b][/url] 10.3.0, new spells, the aimable ones work in VATS
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/17230][b]SSE Engine Fixes[/b][/url] 7.0.21, fewer crashes in general
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/59818][b]Crash Logger[/b][/url] 1.27.0, makes a crash report you can send
+[/list]
+[size=4][color=#8A929C][b]Not needed[/b][/color][/size]
+[list]
+[*]Nemesis, Pandora or FNIS, SkyVATS adds no animations
+[*]The paid Anniversary Upgrade
+[*]A new game
+[*]A patch for any mod in the table
+[/list]
+[/size]
+[size=5][color=#BEC5CE][b]WHICH SETUP IS YOURS?[/b][/color][/size]
+[line]
+[size=3][list]
+[*][color=#FFFFFF][b]Close to vanilla[/b][/color]: Install the required mods, the cutting mods and the menu mods, and you are done
+[*][color=#FFFFFF][b]First person fighter[/b][/color]: The same, plus Precision and Next-Gen Decapitations
+[*][color=#FFFFFF][b]Third person with target lock[/b][/color]: The same, plus True Directional Movement and TrueHUD
+[*][color=#FFFFFF][b]Perk overhaul[/b][/color]: Pick one, Ordinator or Adamant, not both
+[*][color=#FFFFFF][b]Combat overhaul[/b][/color]: Pick one, Wildcat or Blade and Blunt, not both, and lower Stamina Cost in the SkyVATS menu if strikes feel too expensive
+[*][color=#FFFFFF][b]Already using limb damage[/b][/color]: Turn off Limb Damage Multipliers and Limb Damage Outside VATS in the SkyVATS menu
+[/list]
+[/size]
+[size=5][color=#BEC5CE][b]INSTALLATION[/b][/color][/size]
+[line]
+[size=3]Use a mod manager such as Mod Organizer 2 or Vortex, and back up your save first.
+[list=1]
+[*]Make sure Skyrim is version 1.7.104 and starts through SKSE
+[*]Install Address Library
+[*]Install Dismembering Framework, then its Official Humanoid Asset Pack
+[*]Install SkyUI, then MCM Helper
+[*]Install SkyVATS and turn on SkyVATS.esp
+[*]Start the game through SKSE, load a save and draw your weapon
+[*]Look at an enemy and press V, or hold D-pad down
+[/list]
+Load order:
+[code]Dismembering Framework.esm
+DF - Official Humanoid Pack.esp
+SkyVATS.esp[/code]
+There is no installer with options, because there is only one version. SkyVATS checks which combat mods are running each time the game starts.[/size]
+
+[size=5][color=#BEC5CE][b]CONTROLS[/b][/color][/size]
+[line]
+[size=3][list]
+[*][color=#FFFFFF][b]Open VATS, weapon drawn[/b][/color]: V, or [color=#5FD38D]Hold D-pad down[/color] on a gamepad
+[*][color=#FFFFFF][b]Choose a limb[/b][/color]: Mouse, or W / S, or [color=#5FD38D]Left stick[/color] on a gamepad
+[*][color=#FFFFFF][b]Switch enemy[/b][/color]: A / D, or [color=#5FD38D]Right stick[/color] on a gamepad
+[*][color=#FFFFFF][b]Add a strike[/b][/color]: Left click or V, or [color=#5FD38D]Right trigger[/color] on a gamepad
+[*][color=#FFFFFF][b]Undo the last strike[/b][/color]: Right click, or [color=#5FD38D]Left trigger[/color] on a gamepad
+[*][color=#FFFFFF][b]Use a critical[/b][/color]: Space, or [color=#5FD38D]X[/color] on a gamepad
+[*][color=#FFFFFF][b]Switch hand[/b][/color]: Q, or [color=#5FD38D]Y[/color] on a gamepad
+[*][color=#FFFFFF][b]Strike[/b][/color]: E, or [color=#5FD38D]A[/color] on a gamepad
+[*][color=#FFFFFF][b]Leave or stop[/b][/color]: Tab or Esc, or [color=#5FD38D]B[/color] on a gamepad
+[/list]
+A short press on D-pad down still opens Favorites.[/size]
+
+[size=5][color=#BEC5CE][b]COMPATIBILITY[/b][/color][/size]
+[line]
+[font=Courier New][size=2][color=#4A525C]──────────────────────────────────────────────────────────────────────────────────────────[/color]
+[color=#FFFFFF][b]Mod                           Version  Status         Good to know                        [/b][/color]
+[color=#4A525C]──────────────────────────────────────────────────────────────────────────────────────────[/color]
+[color=#BEC5CE][b]COMBAT[/b][/color]
+[url=https://www.nexusmods.com/skyrimspecialedition/mods/72347]Precision[/url]                     2.0.6    [color=#5FD38D][b]TESTED[/b][/color]         [color=#8A929C]Recommended[/color]
+[url=https://www.nexusmods.com/skyrimspecialedition/mods/51614]True Directional Movement[/url]     2.3.1    [color=#7FB8E6][b]BUILT IN[/b][/color]       [color=#8A929C]Asked to let go while VATS is open[/color]
+[url=https://www.nexusmods.com/skyrimspecialedition/mods/34549]Blade and Blunt[/url]               4.0.6    [color=#BEC5CE][b]SHOULD WORK[/b][/color]    [color=#8A929C]Strikes may cost extra stamina[/color]
+[url=https://www.nexusmods.com/skyrimspecialedition/mods/1368]Wildcat[/url]                       7.1.0    [color=#BEC5CE][b]SHOULD WORK[/b][/color]    [color=#8A929C]Strikes may cost extra stamina[/color]
+[url=https://www.nexusmods.com/skyrimspecialedition/mods/15309]TK Dodge AE[/url]                   3.2      [color=#BEC5CE][b]SHOULD WORK[/b][/color]    [color=#8A929C]Dodge before or after VATS[/color]
+[url=https://www.nexusmods.com/skyrimspecialedition/mods/175044]Attack - MCO|DXP[/url]              1.6.0.6  [color=#F2B84B][b]UNTESTED[/b][/color]       [color=#8A929C]Replaces the attacks VATS uses[/color]
+[url=https://www.nexusmods.com/skyrimspecialedition/mods/64741]Valhalla Combat[/url]               1.3.3    [color=#E8695E][b]NOT COMPATIBLE[/b][/color] [color=#8A929C]Plays its own executions, old file[/color]
+[color=#4A525C]──────────────────────────────────────────────────────────────────────────────────────────[/color]
+[color=#BEC5CE][b]KILL ANIMATIONS[/b][/color]
+[url=https://www.nexusmods.com/skyrimspecialedition/mods/135254]Next-Gen Decapitations[/url]        1.4.4    [color=#5FD38D][b]TESTED[/b][/color]         [color=#8A929C]Recommended[/color]
+[url=https://www.nexusmods.com/skyrimspecialedition/mods/668]VioLens[/url]                       2.30     [color=#F2B84B][b]UNTESTED[/b][/color]       [color=#8A929C]Changes rules of 27 kill animations[/color]
+[url=https://www.nexusmods.com/skyrimspecialedition/mods/78063]Kaputt[/url]                        1.3.1    [color=#E8695E][b]NOT COMPATIBLE[/b][/color] [color=#8A929C]Takes over the killing blow[/color]
+[color=#4A525C]──────────────────────────────────────────────────────────────────────────────────────────[/color]
+[color=#BEC5CE][b]ANIMATION AND CAMERA[/b][/color]
+[url=https://www.nexusmods.com/skyrimspecialedition/mods/92109]Open Animation Replacer[/url]       3.2.1    [color=#BEC5CE][b]SHOULD WORK[/b][/color]    
+[url=https://www.nexusmods.com/skyrimspecialedition/mods/82395]Animation Queue Fix[/url]           1.0.2    [color=#BEC5CE][b]SHOULD WORK[/b][/color]    
+[url=https://www.nexusmods.com/skyrimspecialedition/mods/99621]Paired Animation Improvements[/url] 1.0.3    [color=#F2B84B][b]UNTESTED[/b][/color]       [color=#8A929C]Touches the same kill animations[/color]
+[url=https://www.nexusmods.com/skyrimspecialedition/mods/93962]Improved Camera SE[/url]                     [color=#F2B84B][b]UNTESTED[/b][/color]       [color=#8A929C]Both use the camera[/color]
+[url=https://www.nexusmods.com/skyrimspecialedition/mods/41252]SmoothCam[/url]                     1.7      [color=#E8695E][b]NOT COMPATIBLE[/b][/color] [color=#8A929C]Fights over the strike camera[/color]
+[color=#4A525C]──────────────────────────────────────────────────────────────────────────────────────────[/color]
+[color=#BEC5CE][b]PERKS AND MAGIC[/b][/color]
+[url=https://www.nexusmods.com/skyrimspecialedition/mods/27839]Mysticism[/url]                     2.5.0    [color=#5FD38D][b]TESTED[/b][/color]         
+[url=https://www.nexusmods.com/skyrimspecialedition/mods/1090]Apocalypse[/url]                    10.3.0   [color=#5FD38D][b]TESTED[/b][/color]         
+[url=https://www.nexusmods.com/skyrimspecialedition/mods/1137]Ordinator[/url]                     9.35.0   [color=#BEC5CE][b]SHOULD WORK[/b][/color]    
+[url=https://www.nexusmods.com/skyrimspecialedition/mods/30191]Adamant[/url]                       6.0.9    [color=#BEC5CE][b]SHOULD WORK[/b][/color]    
+[color=#4A525C]──────────────────────────────────────────────────────────────────────────────────────────[/color]
+[color=#BEC5CE][b]SCREEN[/b][/color]
+[url=https://www.nexusmods.com/skyrimspecialedition/mods/12604]SkyUI[/url]                                  [color=#5FD38D][b]TESTED[/b][/color]         [color=#8A929C]Needed for the settings menu[/color]
+[url=https://www.nexusmods.com/skyrimspecialedition/mods/12688]moreHUD SE[/url]                    5.4.9    [color=#5FD38D][b]TESTED[/b][/color]         
+[url=https://www.nexusmods.com/skyrimspecialedition/mods/120075]QuickLoot IE[/url]                  4.1.3    [color=#5FD38D][b]TESTED[/b][/color]         
+[url=https://www.nexusmods.com/skyrimspecialedition/mods/62775]TrueHUD[/url]                       1.1.10   [color=#BEC5CE][b]SHOULD WORK[/b][/color]    [color=#8A929C]Its bars may show behind the boxes[/color]
+[color=#4A525C]──────────────────────────────────────────────────────────────────────────────────────────[/color]
+[color=#BEC5CE][b]LIMB DAMAGE[/b][/color]
+[url=https://www.nexusmods.com/skyrimspecialedition/mods/126203]Dismembering Framework[/url]        1.2.3    [color=#5FD38D][b]TESTED[/b][/color]         [color=#8A929C]Needed for cutting[/color]
+[url=https://www.nexusmods.com/skyrimspecialedition/mods/111351]Precision Locational Damage[/url]            [color=#F2B84B][b]UNTESTED[/b][/color]       [color=#8A929C]Use one limb damage system only[/color]
+[color=#4A525C]──────────────────────────────────────────────────────────────────────────────────────────[/color][/size][/font]
+[size=3][list]
+[*][color=#5FD38D][b]TESTED[/b][/color]: installed during the SkyVATS test runs
+[*][color=#7FB8E6][b]BUILT IN[/b][/color]: SkyVATS finds it and adjusts, not yet tried in game
+[*][color=#BEC5CE][b]SHOULD WORK[/b][/color]: files checked, no clash found, not yet tried in game
+[*][color=#F2B84B][b]UNTESTED[/b][/color]: could go either way, try it on a spare save
+[*][color=#E8695E][b]NOT COMPATIBLE[/b][/color]: do not use it together with SkyVATS
+[/list]
+Mods that only add armor, weapons, followers, quests, textures or weather should be fine.[/size]
+
+[size=5][color=#BEC5CE][b]SETTINGS[/b][/color][/size]
+[line]
+[size=3]Pause menu > Mod Configuration > SkyVATS
+[list]
+[*][color=#FFFFFF][b]Fighting[/b][/color]: speed, hit chance, stamina cost, damage, limb health, who can be picked
+[*][color=#FFFFFF][b]Screen[/b][/color]: color, text size, camera, expected damage, sound (off by default)
+[*][color=#FFFFFF][b]Limbs and Kills[/b][/color]: cutting, realistic cutting, finisher moment, kill animations and how often they play
+[*][color=#FFFFFF][b]Controls[/b][/color]: every key and gamepad button
+[/list]
+[/size]
+[size=5][color=#BEC5CE][b]KNOWN LIMITS[/b][/color][/size]
+[line]
+[size=3][list]
+[*]Only people can lose limbs, creatures can be targeted and crippled but not cut
+[*]With the shoulder and hip setting the whole limb disappears, but the piece that falls is the forearm or calf
+[*]Shouts, runes, summons, healing yourself, power attacks, bashes and horseback are outside VATS
+[*]Bosses take heavy damage from a critical on a crippled limb instead of dying at once
+[*]Skyrim VR is not supported
+[*]Other Skyrim versions than 1.7.104 have not been tested
+[/list]
+[/size]
+[size=5][color=#BEC5CE][b]HELP[/b][/color][/size]
+[line]
+[size=3][list]
+[*][color=#FFFFFF][b]VATS does not open[/b][/color]: Draw your weapon first and look at an enemy, and check that you started through SKSE
+[*][color=#FFFFFF][b]No settings menu[/b][/color]: Install SkyUI and MCM Helper, then wait a moment after loading a save
+[*][color=#FFFFFF][b]Nothing gets cut off[/b][/color]: Install Dismembering Framework and its Humanoid Asset Pack, and leave Cut Limbs Off on
+[*][color=#FFFFFF][b]People who are not enemies[/b][/color]: Turn off Enemies Only to pick anyone except followers and children
+[*][color=#FFFFFF][b]Strikes cost too much stamina[/b][/color]: Another combat mod may charge for the same swing, so lower Stamina Cost
+[*][color=#FFFFFF][b]Something else[/b][/color]: Send the log file with your report, it lists the combat mods SkyVATS found
+[/list]
+The log file:
+[code]Documents\My Games\Skyrim Special Edition\SKSE\SkyVATS.log[/code][/size]
+
+[size=5][color=#BEC5CE][b]CREDITS[/b][/color][/size]
+[line]
+[size=3][list]
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/126203]Seb263[/url] for Dismembering Framework and its interface
+[*][url=https://github.com/alandtse/CommonLibSSE-NG]alandtse and contributors[/url] for CommonLibSSE-NG
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/51614]Ershin[/url] for True Directional Movement and its interface
+[*][url=https://skse.silverlock.org/]The SKSE team[/url] for SKSE64
+[/list]
+SkyVATS is free software under GPL-3.0 with a modding exception. It is a fan project and is not connected to Bethesda Softworks.
+
+*AI-Directed by Retch[/size]

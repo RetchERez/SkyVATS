@@ -195,7 +195,7 @@
           "id": "bNormalHits:Balance",
           "type": "toggle",
           "text": "Limb Damage Outside VATS",
-          "help": "Your normal hits also wear down the limb they land on. Turn off if you use a locational damage mod.",
+          "help": "Your normal hits also wear down the limb they land on. Turned off by itself when a known limb damage mod is running.",
           "valueOptions": {
             "sourceType": "ModSettingBool"
           }
