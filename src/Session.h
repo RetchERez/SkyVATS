@@ -44,6 +44,9 @@ namespace VATS::Session
 		int         sneaks{ 0 };
 		float       spellExpected{ 0.0f };  // of the last spell that hit
 		float       spellWas{ -1.0f };
+		float       bladeAway{ -1.0f };  // of the last melee strike that landed: how close the blade came to the body
+		bool        blocked{ false };    // a blow was blocked
+		int         given{ 0 };          // touched, but the game did not count it, so we did
 	};
 
 	// How well the last cut fits its blow, in real seconds; below 0 when the limb was off before the blade was there.

@@ -96,6 +96,10 @@ namespace VATS::Session
 			bool            struck{ false };     // the blow landed
 			bool            heavy{ false };      // it killed, cut or crippled, or was a critical
 			float           staggered{ 0.0f };  // seconds spent off balance
+			Game::Blade     blade;               // where it was in the last picture
+			float           nearest{ 1e9f };     // the closest it came to the enemy's body in this swing
+			float           touchedAt{ -1.0f };  // when it did
+			bool            given{ false };      // we counted the blow because the game did not
 		};
 
 		// What became of each queued strike, for the list on the screen.
@@ -107,6 +111,9 @@ namespace VATS::Session
 		};
 		std::vector<Play> plays;
 		int               landed = 0;
+		float             bladeAway = -1.0f;  // these three as in Round
+		bool              blocked = false;
+		int               given = 0;
 
 		// Drawing a bow at normal speed gives the enemy too much time.
 		constexpr float kBowDrawSpeed = 0.5f;
@@ -436,10 +443,12 @@ namespace VATS::Session
 				const auto done = std::ranges::count_if(plays, [](const Play& a_play) { return !a_play.result.empty(); });
 				Say(std::format("{} of {} Strikes Hit", landed, done));
 				messageTime = 3.5f;
-				lastRound = { a_reason, static_cast<int>(done), landed, killMoves, sneaks, spellExpected, spellWas };
+				lastRound = { a_reason, static_cast<int>(done), landed, killMoves, sneaks, spellExpected, spellWas, bladeAway, blocked, given };
 			}
 			plays.clear();
-			landed = killMoves = sneaks = 0;
+			landed = killMoves = sneaks = given = 0;
+			bladeAway = -1.0f;
+			blocked = false;
 			spellExpected = 0.0f;
 			spellWas = -1.0f;
 			Game::CancelAttack(leftHand);
@@ -1486,6 +1495,21 @@ namespace VATS::Session
 			}
 		}
 
+		// Follows the blade through the swing: did it reach the enemy?
+		void FollowBlade(RE::Actor* a_target)
+		{
+			const float away = Game::BladeDistance(strike.held, leftHand, a_target, strike.blade);
+			if (away < 0.0f) {
+				return;
+			}
+			strike.nearest = std::min(strike.nearest, away);
+			// From the bone to the skin and what is worn on it; someone on their knees is easily passed over.
+			const float body = IsBig(a_target) ? 45.0f : KillMoves::IsDown(a_target) ? 30.0f : 18.0f;
+			if (strike.touchedAt < 0.0f && away <= body) {
+				strike.touchedAt = strike.game;
+			}
+		}
+
 		void UpdateMelee(RE::Actor* a_target, float a_delta)
 		{
 			const auto attack = Player()->AsActorState()->GetAttackState();
@@ -1512,6 +1536,9 @@ namespace VATS::Session
 						break;
 					}
 					strike.attacking = false;
+					strike.blade = {};
+					strike.nearest = 1e9f;
+					strike.touchedAt = -1.0f;
 					Game::StartAttack(leftHand);
 					SetPhase(Phase::kSwing);
 				}
@@ -1522,26 +1549,32 @@ namespace VATS::Session
 			case Phase::kSwing:
 				// Not the tail of the swing before this one.
 				strike.attacking |= attack == RE::ATTACK_STATE_ENUM::kDraw || attack == RE::ATTACK_STATE_ENUM::kSwing || attack == RE::ATTACK_STATE_ENUM::kHit;
+				if (swinging && attack != RE::ATTACK_STATE_ENUM::kDraw) {
+					FollowBlade(a_target);
+				}
 				if (strike.resolved) {
+					SetPhase(Phase::kAfter);
+				} else if (strike.hits && strike.touchedAt >= 0.0f && strike.game > strike.touchedAt + 0.08f) {
+					// The blade is at the body and the game has not counted it, so we do, now and not after the swing.
+					const auto  limb = strike.plan.limb;
+					const float health = Game::Health(a_target);
+					const float damage = Game::RawDamage(strike.held) * strike.bonus * Game::PlayerDamageMult() * (1.0f - Felt(Game::ArmorOf(a_target), limb, strike.weapon) / 100.0f);
+					SKSE::log::warn("the blade touched the body ({:.0f} from the bone) and the game did not count it; giving its {:.1f} damage", strike.nearest, damage);
+					strike.resolved = strike.given = true;
+					++given;
+					bladeAway = strike.nearest;
+					a_target->DoDamage(Land(a_target, damage, health, false), Player(), true);
 					SetPhase(Phase::kAfter);
 				} else if ((!strike.attacking && strike.game > 0.6f && strike.time > 0.6f) || (strike.attacking && !swinging) || strike.game > 4.0f) {
 					if (strike.attacking && !strike.hits) {
 						strike.resolved = true;
 						status = "Miss";
 						SetPhase(Phase::kAfter);
-					} else if (++strike.tries > 1 && Short(a_target, std::nullopt) <= 15.0f && Game::Visibility(Player(), a_target, Limb::kTorso) > 0.0f) {
-						// Close enough and nothing between us: a big swing can pass over someone on their knees.
-						const auto  limb = strike.plan.limb;
-						const float health = Game::Health(a_target);
-						const float damage = Game::RawDamage(strike.held) * strike.bonus * Game::PlayerDamageMult() * (1.0f - Felt(Game::ArmorOf(a_target), limb, strike.weapon) / 100.0f);
-						SKSE::log::warn("the swing passed the body; giving its {:.1f} damage ourselves", damage);
-						strike.resolved = true;
-						a_target->DoDamage(Land(a_target, damage, health, false), Player(), true);
-						SetPhase(Phase::kAfter);
-					} else if (strike.tries > 2) {
+					} else if (++strike.tries > 2) {
+						// The blade never reached the enemy, so nothing may happen to them.
 						Refund("The swing did not connect");
 					} else {
-						SKSE::log::info("swing did not connect, trying again; {:.0f} units away, {:.0f} too far", Range(a_target), Short(a_target, strike.plan.limb));
+						SKSE::log::info("swing did not connect, trying again; {:.0f} units away, {:.0f} too far, the blade came within {:.0f}", Range(a_target), Short(a_target, strike.plan.limb), strike.nearest);
 						SetPhase(Phase::kStep);
 					}
 				}
@@ -2233,6 +2266,10 @@ namespace VATS::Session
 			SKSE::log::info("{} stood in the way and is spared", a_target->GetName());
 			return true;
 		}
+		if (state == State::kPlaying && strike.given && strike.phase == Phase::kAfter && strike.target.get().get() == a_target) {
+			SKSE::log::info("the game counts the blow after all; it was already given");
+			return true;
+		}
 		if (state != State::kPlaying || strike.target.get().get() != a_target || strike.resolved || (strike.phase != Phase::kSwing && strike.phase != Phase::kFlight)) {
 			return false;
 		}
@@ -2268,6 +2305,12 @@ namespace VATS::Session
 			a_hit.physicalDamage *= strike.bonus;
 			a_hit.resistedPhysicalDamage *= strike.bonus;
 			a_hit.totalDamage *= strike.bonus;
+		}
+		blocked |= a_hit.flags.any(RE::HitData::Flag::kBlocked);
+		if (!Core::Info(strike.weapon).ranged) {
+			FollowBlade(a_target);
+			bladeAway = strike.nearest < 1e9f ? strike.nearest : -1.0f;
+			SKSE::log::info("the game counts a hit; the blade is {:.0f} from the nearest bone{}", bladeAway, a_hit.flags.any(RE::HitData::Flag::kBlocked) ? ", blocked" : "");
 		}
 		const float before = a_hit.totalDamage;
 		float       correction = Core::ArmorCorrection(armor.stops[Core::Index(limb)], Game::ArmorStops(a_target));

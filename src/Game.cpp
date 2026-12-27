@@ -547,6 +547,44 @@ namespace VATS::Game
 		return a_actor->GetPosition() + RE::NiPoint3{ 0.0f, 0.0f, 0.5f * a_actor->GetHeight() };
 	}
 
+	float BladeDistance(const Held& a_held, bool a_left, RE::Actor* a_target, Blade& a_last)
+	{
+		auto*       body = RE::PlayerCharacter::GetSingleton()->Get3D(false);
+		const auto* weapon = a_held.form ? a_held.form->As<RE::TESObjectWEAP>() : nullptr;
+		const bool  hand = !weapon || a_held.weapon == Core::Weapon::kFist || a_held.weapon == Core::Weapon::kClaws;
+		const auto* node = body ? body->GetObjectByName(hand ? (a_left ? "NPC L Hand [LHnd]" : "NPC R Hand [RHnd]") : a_left ? "SHIELD" : "WEAPON") : nullptr;
+		if (!node) {
+			return -1.0f;
+		}
+		const float length = hand ? 15.0f : std::clamp(static_cast<float>(weapon->boundData.boundMax.y), 25.0f, 130.0f);
+		Blade       now{ node->world.translate, node->world.translate + node->world.rotate * RE::NiPoint3{ 0.0f, length, 0.0f } * node->world.scale, true };
+		if (!a_last.known) {
+			a_last = now;
+		}
+		float      nearest = 1e9f;
+		const auto anatomy = AnatomyOf(a_target);
+		for (const auto* part : anatomy.parts) {
+			if (!part) {
+				continue;
+			}
+			for (const char* bone : part->bones) {
+				const auto* spot = bone ? a_target->GetNodeByName(bone) : nullptr;
+				if (!spot) {
+					continue;
+				}
+				for (int i = 1; i <= 6; ++i) {
+					const float share = static_cast<float>(i) / 6.0f;
+					const auto  grip = a_last.grip + (now.grip - a_last.grip) * share;
+					const auto  along = a_last.tip + (now.tip - a_last.tip) * share - grip;
+					const float at = std::clamp((spot->world.translate - grip).Dot(along) / std::max(1.0f, along.Dot(along)), 0.0f, 1.0f);
+					nearest = std::min(nearest, spot->world.translate.GetDistance(grip + along * at));
+				}
+			}
+		}
+		a_last = now;
+		return nearest < 1e9f ? nearest : -1.0f;
+	}
+
 	bool ClearLine(const RE::NiPoint3& a_from, const RE::NiPoint3& a_to, RE::Actor* a_one, RE::Actor* a_other)
 	{
 		auto*       tes = RE::TES::GetSingleton();

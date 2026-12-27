@@ -261,11 +261,11 @@ namespace VATS::AutoTest
 			{ "Sword kills, unhurt arm stays on", kChief, 0x00012EB7, 6, 1, Limb::kRightArm, Kind::kStays, false, true },
 			{ "Battleaxe kills, unhurt leg stays on", kChief, 0x00013980, 6, 1, Limb::kRightLeg, Kind::kStays, false, true },
 			{ "Sword kills, hurt arm comes off", kChief, 0x00012EB7, 6, 1, Limb::kRightArm, Kind::kGoes, false, true },
-			{ "Sword against armor", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kPierce, true, true },
-			{ "Warhammer against armor", kChief, 0x00013981, 6, 1, Limb::kTorso, Kind::kPierce, true, true },
-			{ "Mace against armor", kChief, 0x00013982, 6, 1, Limb::kTorso, Kind::kPierce, true, true },
-			{ "Mace, perk that ignores 25%", kChief, 0x00013982, 6, 1, Limb::kTorso, Kind::kPierce, true, true, false, Pose::kFacing, "", 0x0005F592 },
-			{ "Mace, perk that ignores 75%", kChief, 0x00013982, 6, 1, Limb::kTorso, Kind::kPierce, true, true, false, Pose::kFacing, "", 0x000C1E93 },
+			{ "Sword against armor", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kPierce, false, true },
+			{ "Warhammer against armor", kChief, 0x00013981, 6, 1, Limb::kTorso, Kind::kPierce, false, true },
+			{ "Mace against armor", kChief, 0x00013982, 6, 1, Limb::kTorso, Kind::kPierce, false, true },
+			{ "Mace, perk that ignores 25%", kChief, 0x00013982, 6, 1, Limb::kTorso, Kind::kPierce, false, true, false, Pose::kFacing, "", 0x0005F592 },
+			{ "Mace, perk that ignores 75%", kChief, 0x00013982, 6, 1, Limb::kTorso, Kind::kPierce, false, true, false, Pose::kFacing, "", 0x000C1E93 },
 		});
 
 		enum class Step
@@ -294,6 +294,7 @@ namespace VATS::AutoTest
 		float                    sinceCut = -1.0f;
 		float                    placeAt = 0.0f;  // how far off the enemy must still be put
 		int                      added = 0;
+		int                      blocks = 0;
 		bool                     repeated = false;  // this test already had its second chance
 		bool                     stripped = false;  // the hands have been emptied
 		bool                     shot = false;
@@ -347,6 +348,12 @@ namespace VATS::AutoTest
 		// away a moment later, and never deleted: this world is thrown away anyway.
 		void Remove()
 		{
+			auto* player = RE::PlayerCharacter::GetSingleton();
+			for (const RE::FormID id : { 0x0005F592, 0x000C1E93 }) {
+				if (auto* perk = Now().kind == Kind::kPierce ? RE::TESForm::LookupByID<RE::BGSPerk>(id) : nullptr; perk && player->HasPerk(perk)) {
+					player->RemovePerk(perk);
+				}
+			}
 			if (const auto actor = enemy.get()) {
 				actor->StopCombat();
 				actor->EnableAI(false);
@@ -570,6 +577,16 @@ namespace VATS::AutoTest
 		void Finish()
 		{
 			Session::Rig(std::nullopt);
+			// A live enemy may block, and then its armor cannot be measured: up to three more tries.
+			if (!wrong.empty() && Now().kind == Kind::kPierce && Session::LastRound().blocked && blocks < 3) {
+				++blocks;
+				SKSE::log::info("TEST   {}: it blocked, once more", Now().name);
+				wrong.clear();
+				Remove();
+				Go(Step::kPrepare);
+				return;
+			}
+			blocks = 0;
 			if (!wrong.empty() && Session::LastRound().reason == "a menu opened" && !std::exchange(repeated, true)) {
 				SKSE::log::info("TEST   {}: a menu got in the way, once more", Now().name);
 				wrong.clear();
@@ -793,11 +810,6 @@ namespace VATS::AutoTest
 			} else if (std::abs(a_lost - through(ignored)) > std::max(0.4f, through(ignored) * 0.03f)) {
 				Wrong(std::format("it lost {:.1f} instead of {:.1f}", a_lost, through(ignored)));
 			}
-			for (const RE::FormID id : { 0x0005F592, 0x000C1E93 }) {
-				if (auto* perk = RE::TESForm::LookupByID<RE::BGSPerk>(id); perk && player->HasPerk(perk)) {
-					player->RemovePerk(perk);
-				}
-			}
 		}
 
 		void CheckRound(RE::Actor* a_actor)
@@ -872,7 +884,16 @@ namespace VATS::AutoTest
 					Wrong(cut ? "an unhurt limb came off" : "the hurt limb did not come off");
 				}
 			}
-			if (Now().kind == Kind::kPierce) {
+			// Someone alive and moving: the blade must really have been at the body when the blow counted.
+			if (round.landed > 0 && round.killMoves == 0 && !Bow()) {
+				SKSE::log::info("TEST   {}: the blade was {:.0f} from the nearest bone when the blow counted, {} given by us{}", Now().name, round.bladeAway, round.given, round.blocked ? ", blocked" : "");
+				if (round.bladeAway > 45.0f) {
+					Wrong(std::format("the blow counted with the blade {:.0f} units away", round.bladeAway));
+				}
+			}
+			if (Now().kind == Kind::kPierce && round.blocked) {
+				Wrong("it blocked, so the armor could not be measured");
+			} else if (Now().kind == Kind::kPierce) {
 				CheckArmor(a_actor, healthBefore - after);
 			}
 			if (Now().kind == Kind::kSever && (!Slicing::IsCut(a_actor, Now().first) || !a_actor->IsDead())) {
@@ -963,7 +984,7 @@ namespace VATS::AutoTest
 					// It was made where we stand. Before it has a body, moving it can leave the solid part of it here.
 					actor->SetPosition(InFront(placeAt), true);
 					actor->SetHeading(player->data.angle.z + (Unaware() ? 0.0f : 3.1415927f));
-					if (Now().still || Unaware() || Now().kind == Kind::kSever) {
+					if (Now().still || Unaware()) {
 						actor->EnableAI(false);
 					}
 					placeAt = 0.0f;
@@ -990,7 +1011,7 @@ namespace VATS::AutoTest
 					if (Now().kind == Kind::kGoes) {
 						// Unhurt enemies heal their limbs at once.
 						actor->AsActorValueOwner()->SetActorValue(RE::ActorValue::kHealth, 3.0f);
-						actor->AsActorValueOwner()->DamageActorValue(RE::ActorValue::kHealth, 0.5f);
+						actor->AsActorValueOwner()->DamageActorValue(RE::ActorValue::kHealth, 1.0f);
 						LimbStore::SetLeft(actor.get(), Now().first, 0.9f);
 					}
 					if (auto* perk = Now().kind == Kind::kPierce && Now().move ? RE::TESForm::LookupByID<RE::BGSPerk>(Now().move) : nullptr) {
@@ -1002,14 +1023,14 @@ namespace VATS::AutoTest
 					}
 					if (Now().kind == Kind::kSever) {
 						// Unhurt enemies heal their limbs at once.
-						actor->AsActorValueOwner()->DamageActorValue(RE::ActorValue::kHealth, 1.0f);
+						actor->AsActorValueOwner()->DamageActorValue(RE::ActorValue::kHealth, std::max(1.0f, 0.3f * Game::Health(actor.get())));
 						LimbStore::SetLeft(actor.get(), Now().first, 0.0f);
 						LimbStore::AddCritical(100.0f, 1);
 					}
 					if (Now().enemy == kDragon) {
 						actor->AsActorState()->actorState2.allowFlying = 0;  // on the ground, where a sword can reach it
 					}
-					if (!Now().still && Now().kind != Kind::kSever && !Unaware()) {
+					if (!Now().still && !Unaware()) {
 						actor->StartCombat(player);
 					}
 					if (Now().kind == Kind::kArmor) {

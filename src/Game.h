@@ -56,6 +56,14 @@ namespace VATS::Game
 	float                Health(RE::Actor* a_actor);
 	float                MaxHealth(RE::Actor* a_actor);
 	float                ArmorRating(RE::Actor* a_actor);
+	// How far the weapon in that hand is from the nearest part of the body, by the picture on the screen; negative when
+	// it cannot be told. a_last keeps where the blade was, since it moves far between two pictures.
+	struct Blade
+	{
+		RE::NiPoint3 grip, tip;
+		bool         known{ false };
+	};
+	float                BladeDistance(const Held& a_held, bool a_left, RE::Actor* a_target, Blade& a_last);
 	float                ArmorStops(RE::Actor* a_actor);  // percent of weapon damage
 
 	struct LimbArmor
