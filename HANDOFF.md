@@ -274,3 +274,4 @@ All 115 learnable spells (game, DLC, installed Creation Club) were checked with 
 - Every kill animation was refused with "it is down": people this badly hurt kneel (life state kBleedout). They now get the game's animations for that, and a second one is tried if the first does not begin.
 - Greatsword and warhammer swings passed over kneeling enemies and the strike was cancelled. After two such swings from close by the damage is now given directly.
 - The tests now cover seven weapons against a standing enemy and four cases against a kneeling one.
+- Doubled on the owner's word: 11 weapon cases, each standing and kneeling (22). A test also fails if the enemy was not in the right pose. Beheading with dagger, war axe and battleaxe is not covered.

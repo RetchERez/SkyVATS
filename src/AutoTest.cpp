@@ -122,17 +122,28 @@ namespace VATS::AutoTest
 			{ "Heal Other on the undead", 0x0005593B, 0x00012FD2, 6, 1, Limb::kTorso, Kind::kNothing, false },
 			{ "Hunting a deer", 0x000CF89D, kSword, 6, 1, Limb::kTorso, Kind::kFight, true },
 			{ "A friend is left alone", 0x00013BAB, kSword, 6, 0, Limb::kTorso, Kind::kFriend, true },
-			{ "Kill animation, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKillMove, false, true },
-			{ "Kill animation, mace", kChief, 0x00013982, 6, 1, Limb::kTorso, Kind::kKillMove, false, true },
-			{ "Kill animation, greatsword", kChief, 0x0001359D, 6, 1, Limb::kTorso, Kind::kKillMove, false, true },
-			{ "Kill animation, warhammer", kChief, 0x00013981, 6, 1, Limb::kTorso, Kind::kKillMove, false, true },
-			{ "Kill animation, beheading", kChief, 0x00012EB7, 6, 1, Limb::kHead, Kind::kKillMove, false, true },
-			{ "Kill animation, two weapons", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKillMove, false, true, true },
-			{ "Kill animation, fists", kChief, 0, 6, 1, Limb::kTorso, Kind::kKillMove, false, true },
+			{ "Standing, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKillMove, false, true },
+			{ "Standing, dagger", kChief, 0x0001397E, 6, 1, Limb::kTorso, Kind::kKillMove, false, true },
+			{ "Standing, war axe", kChief, 0x00013790, 6, 1, Limb::kTorso, Kind::kKillMove, false, true },
+			{ "Standing, mace", kChief, 0x00013982, 6, 1, Limb::kTorso, Kind::kKillMove, false, true },
+			{ "Standing, greatsword", kChief, 0x0001359D, 6, 1, Limb::kTorso, Kind::kKillMove, false, true },
+			{ "Standing, battleaxe", kChief, 0x00013980, 6, 1, Limb::kTorso, Kind::kKillMove, false, true },
+			{ "Standing, warhammer", kChief, 0x00013981, 6, 1, Limb::kTorso, Kind::kKillMove, false, true },
+			{ "Standing, fists", kChief, 0, 6, 1, Limb::kTorso, Kind::kKillMove, false, true },
+			{ "Standing, two weapons", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKillMove, false, true, true },
+			{ "Standing, beheading, sword", kChief, 0x00012EB7, 6, 1, Limb::kHead, Kind::kKillMove, false, true },
+			{ "Standing, beheading, greatsword", kChief, 0x0001359D, 6, 1, Limb::kHead, Kind::kKillMove, false, true },
 			{ "Kneeling, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKneel, false, true },
-			{ "Kneeling, beheading", kChief, 0x00012EB7, 6, 1, Limb::kHead, Kind::kKneel, false, true },
+			{ "Kneeling, dagger", kChief, 0x0001397E, 6, 1, Limb::kTorso, Kind::kKneel, false, true },
+			{ "Kneeling, war axe", kChief, 0x00013790, 6, 1, Limb::kTorso, Kind::kKneel, false, true },
+			{ "Kneeling, mace", kChief, 0x00013982, 6, 1, Limb::kTorso, Kind::kKneel, false, true },
 			{ "Kneeling, greatsword", kChief, 0x0001359D, 6, 1, Limb::kTorso, Kind::kKneel, false, true },
+			{ "Kneeling, battleaxe", kChief, 0x00013980, 6, 1, Limb::kTorso, Kind::kKneel, false, true },
 			{ "Kneeling, warhammer", kChief, 0x00013981, 6, 1, Limb::kTorso, Kind::kKneel, false, true },
+			{ "Kneeling, fists", kChief, 0, 6, 1, Limb::kTorso, Kind::kKneel, false, true },
+			{ "Kneeling, two weapons", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKneel, false, true, true },
+			{ "Kneeling, beheading, sword", kChief, 0x00012EB7, 6, 1, Limb::kHead, Kind::kKneel, false, true },
+			{ "Kneeling, beheading, greatsword", kChief, 0x0001359D, 6, 1, Limb::kHead, Kind::kKneel, false, true },
 			{ "Werewolf claws", kChief, 0x000CDD84, 6, 3, Limb::kHead, Kind::kBeast, false },
 			{ "Vampire Lord claws", kChief, 0x0200283A, 6, 3, Limb::kRightArm, Kind::kBeast, false },
 			{ "Misses with a sword", kChief, 0x00012EB7, 6, 2, Limb::kHead, Kind::kMiss },
@@ -557,6 +568,9 @@ namespace VATS::AutoTest
 				if (Now().kind == Kind::kKneel) {
 					// It has healed a little since.
 					a_actor->AsActorValueOwner()->DamageActorValue(RE::ActorValue::kHealth, std::max(0.0f, Game::Health(a_actor) - 1.0f));
+				}
+				if (KillTest() && (a_actor->AsActorState()->GetLifeState() == RE::ACTOR_LIFE_STATE::kBleedout) != (Now().kind == Kind::kKneel)) {
+					Wrong(Now().kind == Kind::kKneel ? "the enemy was not kneeling" : "the enemy was kneeling");
 				}
 				Input::Press(Input::Action::kExecute);
 				Go(Step::kPlay);
