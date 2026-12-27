@@ -49,6 +49,8 @@ namespace VATS::AutoTest
 			kDies,      // kills with an ordinary strike
 			kGoes,      // the same with one that was hurt before: it must come off
 			kPierce,    // one strike against armor, which maces and warhammers partly ignore; "move" is a perk to have
+			kFly,       // a dragon that may take off: the arrows must catch it
+			kGone,      // it gets out of range after the strikes were chosen: VATS must give up at once
 			kCuts       // the 20 cuts of SelfTest
 		};
 
@@ -117,6 +119,8 @@ namespace VATS::AutoTest
 			{ "Dwarven sphere", 0x0010EC89, kSword },
 			{ "Dwarven centurion", 0x0010F9B9, kSword, 6, 2, Limb::kRightLeg },
 			{ "Dragon, with a bow", kDragon, kBow, 6, 2, Limb::kRightArm, Kind::kFight, true },
+			{ "Dragon that may fly off, with a bow", kDragon, kBow, 6, 2, Limb::kHead, Kind::kFly, false, true },
+			{ "Dragon out of range", kDragon, kBow, 6, 2, Limb::kHead, Kind::kGone, true, true },
 			{ "Dragon, with a sword", kDragon, kSword, 6, 2, Limb::kRightArm, Kind::kFight, false, false },
 			{ "Twenty cuts", 0, 0, 0, 0, Limb::kHead, Kind::kCuts },
 			{ "Sword on a bandit chief", kChief, 0x00012EB7, 6, 3, Limb::kRightArm },
@@ -126,7 +130,7 @@ namespace VATS::AutoTest
 			{ "Greatsword", kChief, 0x0001359D, 6, 2, Limb::kLeftLeg, Kind::kFight, false, false },
 			{ "Battleaxe", kChief, 0x00013980, 6, 2, Limb::kTorso, Kind::kFight, false, false },
 			{ "Warhammer", kChief, 0x00013981, 6, 2, Limb::kRightArm, Kind::kFight, false, false },
-			{ "Bow", kChief, 0x00013985, 6, 3, Limb::kHead, Kind::kFight, false, false },
+			{ "Bow", kChief, 0x00013985, 6, 3, Limb::kHead, Kind::kFight, false, true },
 			{ "Crossbow", kChief, 0x02000801, 6, 2, Limb::kHead, Kind::kFight, false },
 			{ "Firebolt", kChief, 0x00012FD0, 6, 2, Limb::kHead, Kind::kFight, false, false },
 			{ "Ice Spike", kChief, 0x0002B96C, 6, 2, Limb::kRightLeg, Kind::kFight, false },
@@ -261,12 +265,12 @@ namespace VATS::AutoTest
 			{ "Left hand only", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kDies, false, false, true, Pose::kLeftOnly },
 			{ "An enemy that cannot die", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kImmortal, false, false, false, Pose::kFacing },
 			{ "First of three strikes kills", kChief, 0x00012EB7, 6, 3, Limb::kTorso, Kind::kFirst, false, false, false, Pose::kFacing },
-			{ "Werewolf claws", kChief, 0x000CDD84, 6, 3, Limb::kHead, Kind::kBeast, false, true },
-			{ "Vampire Lord claws", kChief, 0x0200283A, 6, 3, Limb::kRightArm, Kind::kBeast, false, true },
+			{ "Werewolf claws", kChief, 0x000CDD84, 6, 3, Limb::kHead, Kind::kBeast, false, false },
+			{ "Vampire Lord claws", kChief, 0x0200283A, 6, 3, Limb::kRightArm, Kind::kBeast, false, false },
 			{ "Inventory opens during VATS", kChief, kSword, 6, 1, Limb::kTorso, Kind::kMenu, false, false, false, Pose::kFacing, "InventoryMenu" },
 			{ "Pause menu opens during VATS", kChief, kSword, 6, 1, Limb::kTorso, Kind::kMenu, false, false, false, Pose::kFacing, "Journal Menu" },
 			{ "Misses with a sword", kChief, 0x00012EB7, 6, 2, Limb::kHead, Kind::kMiss, false, false },
-			{ "Misses with a bow", kChief, 0x00013985, 6, 2, Limb::kHead, Kind::kMiss },
+			{ "Misses with a bow", kChief, 0x00013985, 6, 2, Limb::kHead, Kind::kMiss, false, true },
 		});
 
 		enum class Step
@@ -794,6 +798,9 @@ namespace VATS::AutoTest
 					a_actor->EnableAI(true);  // it stood still only so that it would not turn round before
 				}
 				Input::Press(Input::Action::kExecute);
+				if (Now().kind == Kind::kGone) {
+					a_actor->SetPosition(InFront(1100.0f) + RE::NiPoint3{ 0.0f, 0.0f, 5500.0f }, true);
+				}
 				Go(Step::kPlay);
 			}
 		}
@@ -843,6 +850,24 @@ namespace VATS::AutoTest
 					Wrong("the spell did not hit");
 				} else if (std::abs(round.spellWas - round.spellExpected) > std::max(1.0f, round.spellExpected * 0.1f)) {
 					Wrong(std::format("the spell did {:.1f} damage instead of {:.1f}", round.spellWas, round.spellExpected));
+				}
+				return;
+			}
+			if (Now().kind == Kind::kGone) {
+				if (round.reason != "strikes done" || round.landed != 0 || after < healthBefore - 0.5f) {
+					Wrong("it was still shot at: " + round.reason);
+				} else if (time > 8.0f) {
+					Wrong(std::format("VATS took {:.0f} s to give up", time));
+				}
+				return;
+			}
+			if (Now().kind == Kind::kFly) {
+				const float away = RE::PlayerCharacter::GetSingleton()->GetPosition().GetDistance(a_actor->GetPosition());
+				SKSE::log::info("TEST   {}: flying: {}, {:.0f} units away at the end", Now().name, a_actor->AsActorState()->IsFlying(), away);
+				if (round.reason != "strikes done" || round.landed == 0 || after >= healthBefore) {
+					Wrong("the arrows did not catch it: " + round.reason);
+				} else if (round.landed < round.done && away < 4000.0f) {
+					Wrong(std::format("only {} of {} strikes landed although it was in range", round.landed, round.done));
 				}
 				return;
 			}
@@ -1062,7 +1087,7 @@ namespace VATS::AutoTest
 						LimbStore::SetLeft(actor.get(), Now().first, 0.0f);
 						LimbStore::AddCritical(100.0f, 1);
 					}
-					if (Now().enemy == kDragon) {
+					if (Now().enemy == kDragon && Now().kind != Kind::kFly) {
 						actor->AsActorState()->actorState2.allowFlying = 0;  // on the ground, where a sword can reach it
 					}
 					if (!Now().still && !Unaware()) {

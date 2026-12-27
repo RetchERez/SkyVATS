@@ -22,6 +22,7 @@ namespace VATS::Session
 	namespace
 	{
 		constexpr float kMaxRange = 60.0f * Game::kUnitsPerMetre;
+		constexpr float kGone = kMaxRange * 1.15f;  // it got away while the strikes were under way
 		constexpr float kStepIn = 2.5f * Game::kUnitsPerMetre;
 		constexpr float kLookEvery = 0.1f;
 
@@ -1086,6 +1087,10 @@ namespace VATS::Session
 		// Somebody stepped in front, or a summoned creature did: one more try before the strike is given up.
 		void Blocked()
 		{
+			if (const auto target = strike.target.get(); target && Range(target.get()) > kGone) {
+				Refund("Too Far Away");
+				return;
+			}
 			if (strike.again || strike.held.scroll) {
 				Refund("Something was in the way");
 				return;
@@ -1326,7 +1331,7 @@ namespace VATS::Session
 					strike.resolved = true;
 					status = "Miss";
 					SetPhase(Phase::kAfter);
-				} else if (strike.hits && (strike.game > 2.0f || (strike.arrowPassed && strike.game > 0.4f))) {
+				} else if (strike.hits && (strike.game > std::clamp(Range(a_target) / std::max(strike.arrowSpeed, 1000.0f) + 1.0f, 2.0f, 4.0f) || (strike.arrowPassed && strike.game > 0.4f))) {
 					Blocked();
 				}
 				break;
@@ -1736,6 +1741,11 @@ namespace VATS::Session
 			}
 			if (!target || (target->IsDead() && !strike.resolved && !strike.touched && strike.phase != Phase::kKill)) {
 				Refund("Already Down");
+				return;
+			}
+			// A dragon that flies off is not shot at until it is a dot in the sky.
+			if (Core::Info(strike.weapon).ranged && (strike.phase == Phase::kTurn || strike.phase == Phase::kDraw) && !strike.flowing && Range(target.get()) > kGone) {
+				Refund("Too Far Away");
 				return;
 			}
 			if (strike.spray) {
@@ -2474,6 +2484,9 @@ namespace VATS::Session
 				strike.power = std::exchange(data.power, 1.0f);
 				strike.weak = data.weaponDamage;
 				data.weaponDamage /= strike.power;
+				// The same for its speed, or anything that flies outruns it.
+				strike.arrowSpeed = std::max(strike.arrowSpeed, std::min(strike.arrowSpeed / strike.power, 3600.0f));
+				SKSE::log::info("arrow at full strength: speed {:.0f}", strike.arrowSpeed);
 			}
 		} else if (beam || strike.cone || id != strike.arrow || strike.arrowPassed || strike.resolved) {
 			return;
