@@ -177,10 +177,10 @@ static void Weaknesses()
 	const std::set<std::string> wolf{ "Canine_Head", "Canine_Ribcage", "Canine_RFrontLeg2", "Canine_LFrontLeg2", "Canine_RBackLeg2", "Canine_LBackLeg2" };
 	const auto                  canine = AnatomyOf([&](const char* a_bone) { return wolf.contains(a_bone); });
 	const auto spider = AnatomyOf([](std::string_view a_name) { return a_name == "[body]" || a_name == "NPC Head [Head]" || a_name.starts_with("Leg_") || a_name.starts_with("Arm"); });
-	CHECK(spider.body == Body::kSpider && LimbName(spider.body, Limb::kRightArm) == "Front right legs" && LimbName(spider.body, Limb::kLeftLeg) == "Back left legs");
+	CHECK(spider.body == Body::kSpider && LimbName(spider.body, Limb::kRightArm) == "Front Right Legs" && LimbName(spider.body, Limb::kLeftLeg) == "Back Left Legs");
 	CHECK(std::string_view(spider.parts[Index(Limb::kRightArm)]->bones[0]) == "Leg_R[02]");
-	CHECK(LimbName(Body::kCrab, Limb::kLeftArm) == "Left claw" && LimbName(Body::kSeal, Limb::kRightArm) == "Front right flipper" && LimbName(Body::kOther, Limb::kHead) == "Head");
-	CHECK(canine.body == Body::kBeast && canine.Has(Limb::kLeftLeg) && LimbName(canine.body, Limb::kRightArm) == "Front right leg");
+	CHECK(LimbName(Body::kCrab, Limb::kLeftArm) == "Left Claw" && LimbName(Body::kSeal, Limb::kRightArm) == "Front Right Flipper" && LimbName(Body::kOther, Limb::kHead) == "Head");
+	CHECK(canine.body == Body::kBeast && canine.Has(Limb::kLeftLeg) && LimbName(canine.body, Limb::kRightArm) == "Front Right Leg");
 	CHECK(!AnatomyOf([](const char*) { return false; }).Has(Limb::kTorso));
 }
 

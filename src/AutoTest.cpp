@@ -13,11 +13,14 @@ namespace VATS::AutoTest
 	{
 		using Core::Limb;
 
-		constexpr RE::FormID kTestRoom = 0x00032AE7;  // QASmoke
+		// A flat, empty field in daylight that the makers of the game left behind: cell TestCWRiverwood.
+		constexpr RE::FormID   kTestField = 0x0001B44A;  // CWTestHold
+		constexpr RE::NiPoint3 kMiddle{ 7450.0f, 4600.0f, 10.0f };  // level all around; west of it is a hill
 		constexpr RE::FormID kArrow = 0x0001397D;
 		constexpr RE::FormID kSword = 0x000139B1;     // ebony, so the tougher ones feel it
 		constexpr RE::FormID kBow = 0x000139AD;
 		constexpr RE::FormID kChief = 0x0003DF09;
+		constexpr RE::FormID kDragon = 0x0001CA03;
 
 		enum class Kind
 		{
@@ -71,8 +74,8 @@ namespace VATS::AutoTest
 			{ "Dwarven spider", 0x0010EC86, kSword },
 			{ "Dwarven sphere", 0x0010EC89, kSword },
 			{ "Dwarven centurion", 0x0010F9B9, kSword, 6, 2, Limb::kRightLeg },
-			{ "Dragon, with a bow", 0x0001CA03, kBow, 6, 2, Limb::kRightArm, Kind::kFight, true },
-			{ "Dragon, with a sword", 0x0001CA03, kSword, 6, 2, Limb::kHead, Kind::kFight, true },
+			{ "Dragon, with a bow", kDragon, kBow, 6, 2, Limb::kRightArm, Kind::kFight, true },
+			{ "Dragon, with a sword", kDragon, kSword, 6, 2, Limb::kHead, Kind::kFight, true },
 			{ "Twenty cuts", 0, 0, 0, 0, Limb::kHead, Kind::kCuts },
 			{ "Sword on a bandit chief", kChief, 0x00012EB7, 6, 3, Limb::kRightArm },
 			{ "War axe", kChief, 0x00013790, 6, 2, Limb::kLeftArm },
@@ -111,8 +114,6 @@ namespace VATS::AutoTest
 		bool                     shot = false;
 		float                    healthBefore = 0.0f;
 		RE::ActorHandle          enemy;
-		RE::NiPoint3             spot;  // every test starts here, or the fights wander into the walls
-		RE::NiPoint3             spotAngle;
 		std::string              logCopy;
 		std::vector<std::pair<RE::ActorHandle, float>> leaving;  // and the seconds until they go
 		std::string              text;
@@ -208,8 +209,9 @@ namespace VATS::AutoTest
 		void BackToSpot()
 		{
 			auto* player = RE::PlayerCharacter::GetSingleton();
-			player->SetPosition(spot, true);
-			player->SetHeading(spotAngle.z);
+			// Each test a few steps further, away from what the last ones left on the ground.
+			player->SetPosition(kMiddle + RE::NiPoint3{ (static_cast<float>(at % 5) - 2.0f) * 200.0f, (static_cast<float>(at / 5 % 5) - 2.0f) * 200.0f, 0.0f }, true);
+			player->SetHeading(0.0f);
 			player->SetLooking(0.0f);
 		}
 
@@ -262,7 +264,10 @@ namespace VATS::AutoTest
 				Wrong("the enemy could not be brought in");
 				return;
 			}
-			actor->SetPosition(InFront(Bow() ? 700.0f : 220.0f), true);
+			// The head of a dragon is 400 in front of its middle.
+			const bool dragon = Now().enemy == kDragon;
+			actor->SetPosition(InFront(Bow() ? (dragon ? 1100.0f : 700.0f) : dragon ? 600.0f : 220.0f), true);
+			actor->SetHeading(player->data.angle.z + 3.1415927f);
 			if (Now().still || Now().kind == Kind::kSever) {
 				actor->EnableAI(false);
 			}
@@ -285,7 +290,6 @@ namespace VATS::AutoTest
 			}
 			wrong.clear();
 			Remove();
-			BackToSpot();
 			KeepLog();
 			if (++at >= kTests.size()) {
 				std::string all;
@@ -437,6 +441,10 @@ namespace VATS::AutoTest
 		{
 			time += a_delta;
 			since += a_delta;
+			// Two minutes without a key and the game starts its idle camera, which does not let go again.
+			if (auto* camera = RE::PlayerCamera::GetSingleton()) {
+				camera->GetRuntimeData2().idleTimer = 0.0f;
+			}
 			auto*      player = RE::PlayerCharacter::GetSingleton();
 			const auto actor = enemy.get();
 			const bool needsEnemy = step == Step::kEnter || step == Step::kChoose || step == Step::kPlay || step == Step::kKill || step == Step::kFinish || step == Step::kDropped;
@@ -456,10 +464,12 @@ namespace VATS::AutoTest
 				SKSE::log::info("TEST START {}/{} {}", at + 1, kTests.size(), Now().name);
 				Remember(at);
 				if (Now().kind == Kind::kCuts) {
+					BackToSpot();
 					SelfTest::Toggle();
 					Go(Step::kCuts);
 					return;
 				}
+				BackToSpot();
 				Prepare();
 				Bring();
 				if (!enemy) {
@@ -618,14 +628,15 @@ namespace VATS::AutoTest
 			return;
 		}
 		// Anywhere else it would litter someone's real game.
-		const auto* cell = RE::PlayerCharacter::GetSingleton()->GetParentCell();
-		if (!cell || cell->GetFormID() != kTestRoom) {
-			text = "The tests only run in the test room. In the main menu, open the console and type: coc qasmoke";
+		const auto* world = RE::PlayerCharacter::GetSingleton()->GetWorldspace();
+		if (!world || world->GetFormID() != kTestField) {
+			text = "The tests only run in the test field. In the main menu, open the console and type: coc testcwriverwood";
 			return;
 		}
 		running = true;
-		spot = RE::PlayerCharacter::GetSingleton()->GetPosition();
-		spotAngle = RE::PlayerCharacter::GetSingleton()->data.angle;
+		// Noon and a clear sky, so the screenshots show something.
+		Command("set gamehour to 12");
+		Command("fw 81a");
 		logCopy = std::format("SkyVATS-run-{}.log", std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count());
 		Input::OnlyPress(true);
 		at = passed = 0;

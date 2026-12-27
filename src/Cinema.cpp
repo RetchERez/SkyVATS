@@ -37,6 +37,20 @@ namespace VATS::Cinema
 		std::optional<Pose> pose;
 		bool                checked = false;
 
+		// How far a big body reaches beyond that of a person, so the camera is not put inside it.
+		float Bulk(RE::Actor* a_target)
+		{
+			const auto anatomy = Game::AnatomyOf(a_target);
+			float      most = 0.0f;
+			for (std::size_t i = 0; i < Core::kLimbCount; ++i) {
+				if (anatomy.Has(static_cast<Core::Limb>(i))) {
+					const auto out = Game::LimbPosition(a_target, static_cast<Core::Limb>(i)) - a_target->GetPosition();
+					most = std::max(most, std::hypot(out.x, out.y));
+				}
+			}
+			return std::clamp(most - 45.0f, 0.0f, 400.0f);
+		}
+
 		std::optional<View> Place(const Scene& a_scene, Angle a_angle, float a_side)
 		{
 			const auto   player = a_scene.player->GetPosition();
@@ -52,6 +66,7 @@ namespace VATS::Cinema
 			const RE::NiPoint3 right{ way.y * a_side, -way.x * a_side, 0.0f };
 			const RE::NiPoint3 up{ 0.0f, 0.0f, 1.0f };
 			const float        drift = std::min(time, 6.0f) * 6.0f;  // never quite still
+			const float        bulk = Bulk(a_scene.target.get());
 
 			switch (a_angle) {
 			case Angle::kShoulder:
@@ -60,16 +75,16 @@ namespace VATS::Cinema
 				if (distance > 700.0f) {
 					return std::nullopt;  // both would be tiny
 				}
-				return View{ (player + target) * 0.5f + right * (std::max(185.0f, distance * 0.75f) - drift) - way * 40.0f + up * 60.0f, (player + target) * 0.5f + up * 90.0f };
+				return View{ (player + target) * 0.5f + right * (std::max(185.0f + bulk, distance * 0.75f) - drift) - way * 40.0f + up * 60.0f, (player + target) * 0.5f + up * 90.0f };
 			case Angle::kHero:
 				if (distance < 260.0f) {
 					return std::nullopt;  // the enemy stands there
 				}
 				return View{ player + way * (170.0f - drift) + right * 70.0f + up * 60.0f, player + up * 100.0f };
 			case Angle::kVictim:
-				return View{ target + way * (95.0f - drift) + right * 60.0f + up * 80.0f, player + up * 100.0f };
+				return View{ target + way * (95.0f + bulk - drift) + right * (60.0f + bulk * 0.8f) + up * (80.0f + bulk * 0.3f), player + up * 100.0f };
 			case Angle::kImpact:
-				return View{ limb - way * 45.0f + right * (105.0f - drift) + up * 25.0f, limb };
+				return View{ limb - way * 45.0f + right * (105.0f + bulk * 0.6f - drift) + up * 25.0f, limb };
 			case Angle::kArrow:
 				{
 					auto        line = limb - arrowAt;

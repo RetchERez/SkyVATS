@@ -430,7 +430,7 @@ namespace VATS::Screen
 			const float size = 18.0f * scale;
 			const float center = barTop + 3.5f;
 			DrawShield(middle + 164.0f, center - size * 0.5f, size, ink.base);
-			SetText(kArmor, a_view.armor == 0 ? Styled("No armor", ink.base, 14.0f) : Styled(std::format("Armor {}", a_view.armor), ink.bright, 14.0f) + Styled(std::format("   -{}% damage", a_view.armorStops), ink.base, 12.0f), middle + 168.0f + size, center - 2.0f - 8.0f * scale, 200.0f * scale, 26.0f * scale);
+			SetText(kArmor, a_view.armor == 0 ? Styled("No Armor", ink.base, 14.0f) : Styled(std::format("Armor {}", a_view.armor), ink.bright, 14.0f) + Styled(std::format("   -{}% Damage", a_view.armorStops), ink.base, 12.0f), middle + 168.0f + size, center - 2.0f - 8.0f * scale, 200.0f * scale, 26.0f * scale);
 		} else {
 			SetText(kArmor, "", 0.0f, 0.0f, 10.0f, 10.0f);
 		}
@@ -550,7 +550,7 @@ namespace VATS::Screen
 			SetText(kCritical, "", 0.0f, 0.0f, 10.0f, 10.0f);
 			return;
 		}
-		const auto  critical = a_view.criticalArmed ? std::string("Critical: next strike") : a_view.criticals > 1 ? std::format("Critical: {} ready", a_view.criticals) : std::string(a_view.criticals == 1 ? "Critical: ready" : "Critical");
+		const auto  critical = a_view.criticalArmed ? std::string("Critical: Next Strike") : a_view.criticals > 1 ? std::format("Critical: {} Ready", a_view.criticals) : std::string(a_view.criticals == 1 ? "Critical: Ready" : "Critical");
 		const int   criticalInk = a_view.criticalArmed || a_view.criticals > 0 ? ink.bright : ink.base;
 		const float nameWidth = 150.0f * scale;
 		const float barWidth = 200.0f;

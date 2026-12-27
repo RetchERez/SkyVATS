@@ -53,10 +53,10 @@ namespace VATS::Core
 	inline constexpr PerLimb<LimbInfo> kLimbs{ {
 		{ "Head", { "NPC Head [Head]", "NPC Neck [Neck]", nullptr }, { "NPC Head [Head]", "NPC Neck [Neck]", nullptr }, 40.0f, 0.20f, 1.5f },
 		{ "Torso", { nullptr, nullptr, nullptr }, { "NPC Spine2 [Spn2]", "NPC Spine1 [Spn1]", "NPC Pelvis [Pelv]" }, 70.0f, 0.0f, 1.0f },
-		{ "Right arm", { "NPC R UpperArm [RUar]", "NPC R Forearm [RLar]", "NPC R Hand [RHnd]" }, { "NPC R Forearm [RLar]", "NPC R UpperArm [RUar]", "NPC R Hand [RHnd]" }, 55.0f, 0.25f, 1.0f },
-		{ "Left arm", { "NPC L UpperArm [LUar]", "NPC L Forearm [LLar]", "NPC L Hand [LHnd]" }, { "NPC L Forearm [LLar]", "NPC L UpperArm [LUar]", "NPC L Hand [LHnd]" }, 55.0f, 0.25f, 1.0f },
-		{ "Right leg", { "NPC R Thigh [RThg]", "NPC R Calf [RClf]", "NPC R Foot [Rft ]" }, { "NPC R Calf [RClf]", "NPC R Thigh [RThg]", "NPC R Foot [Rft ]" }, 60.0f, 0.35f, 1.0f },
-		{ "Left leg", { "NPC L Thigh [LThg]", "NPC L Calf [LClf]", "NPC L Foot [Lft ]" }, { "NPC L Calf [LClf]", "NPC L Thigh [LThg]", "NPC L Foot [Lft ]" }, 60.0f, 0.35f, 1.0f },
+		{ "Right Arm", { "NPC R UpperArm [RUar]", "NPC R Forearm [RLar]", "NPC R Hand [RHnd]" }, { "NPC R Forearm [RLar]", "NPC R UpperArm [RUar]", "NPC R Hand [RHnd]" }, 55.0f, 0.25f, 1.0f },
+		{ "Left Arm", { "NPC L UpperArm [LUar]", "NPC L Forearm [LLar]", "NPC L Hand [LHnd]" }, { "NPC L Forearm [LLar]", "NPC L UpperArm [LUar]", "NPC L Hand [LHnd]" }, 55.0f, 0.25f, 1.0f },
+		{ "Right Leg", { "NPC R Thigh [RThg]", "NPC R Calf [RClf]", "NPC R Foot [Rft ]" }, { "NPC R Calf [RClf]", "NPC R Thigh [RThg]", "NPC R Foot [Rft ]" }, 60.0f, 0.35f, 1.0f },
+		{ "Left Leg", { "NPC L Thigh [LThg]", "NPC L Calf [LClf]", "NPC L Foot [Lft ]" }, { "NPC L Calf [LClf]", "NPC L Thigh [LThg]", "NPC L Foot [Lft ]" }, 60.0f, 0.35f, 1.0f },
 	} };
 
 	constexpr std::size_t     Index(Limb a_limb) { return static_cast<std::size_t>(a_limb); }

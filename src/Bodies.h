@@ -209,13 +209,13 @@ namespace VATS::Core
 	constexpr std::string_view LimbName(Body a_body, Limb a_limb)
 	{
 		constexpr std::array<PerLimb<std::string_view>, 7> names{ {
-			{ "Head", "Torso", "Right arm", "Left arm", "Right leg", "Left leg" },
-			{ "Head", "Body", "Front right leg", "Front left leg", "Back right leg", "Back left leg" },
-			{ "Head", "Body", "Right wing", "Left wing", "Right leg", "Left leg" },
-			{ "Head", "Body", "Right claw", "Left claw", "Right legs", "Left legs" },
-			{ "Head", "Body", "Front right legs", "Front left legs", "Back right legs", "Back left legs" },
-			{ "Head", "Body", "Front right flipper", "Front left flipper", "Back right flipper", "Back left flipper" },
-			{ "Head", "Body", "Right arm", "Left arm", "Right leg", "Left leg" },
+			{ "Head", "Torso", "Right Arm", "Left Arm", "Right Leg", "Left Leg" },
+			{ "Head", "Body", "Front Right Leg", "Front Left Leg", "Back Right Leg", "Back Left Leg" },
+			{ "Head", "Body", "Right Wing", "Left Wing", "Right Leg", "Left Leg" },
+			{ "Head", "Body", "Right Claw", "Left Claw", "Right Legs", "Left Legs" },
+			{ "Head", "Body", "Front Right Legs", "Front Left Legs", "Back Right Legs", "Back Left Legs" },
+			{ "Head", "Body", "Front Right Flipper", "Front Left Flipper", "Back Right Flipper", "Back Left Flipper" },
+			{ "Head", "Body", "Right Arm", "Left Arm", "Right Leg", "Left Leg" },
 		} };
 		return names[static_cast<std::size_t>(a_body)][Index(a_limb)];
 	}

@@ -180,9 +180,29 @@ namespace VATS::Session
 
 		float Range(RE::Actor* a_target) { return Player()->GetPosition().GetDistance(a_target->GetPosition()); }
 
+		// How much closer the player must come for a blow; nothing or less when close enough. The head
+		// of a dragon is far in front of its middle, and its body keeps us from walking to that middle.
+		float Short(RE::Actor* a_target, std::optional<Limb> a_limb)
+		{
+			float       gap = Range(a_target) - Reach(a_target);
+			const auto  bounds = a_target->GetBoundMax() - a_target->GetBoundMin();
+			if (0.5f * std::min(bounds.x, bounds.y) > 80.0f) {
+				const auto  anatomy = Game::AnatomyOf(a_target);
+				const float reach = std::clamp(Player()->GetReach(), 80.0f, 250.0f) * 0.8f;
+				for (std::size_t i = 0; i < Core::kLimbCount; ++i) {
+					const auto limb = static_cast<Limb>(i);
+					if (anatomy.Has(limb) && (!a_limb || *a_limb == limb)) {
+						const auto to = Game::LimbPosition(a_target, limb) - Player()->GetPosition();
+						gap = std::min(gap, std::hypot(to.x, to.y) - reach - 15.0f);
+					}
+				}
+			}
+			return gap;
+		}
+
 		bool InRange(RE::Actor* a_target, Core::Weapon a_weapon)
 		{
-			return Range(a_target) <= (Core::Info(a_weapon).ranged ? kMaxRange : Reach(a_target) + kStepIn);
+			return Core::Info(a_weapon).ranged ? Range(a_target) <= kMaxRange : Short(a_target, std::nullopt) <= kStepIn;
 		}
 
 		bool IsTarget(RE::Actor* a_actor)
@@ -301,7 +321,7 @@ namespace VATS::Session
 			}
 			if (state == State::kPlaying && !plays.empty()) {
 				const auto done = std::ranges::count_if(plays, [](const Play& a_play) { return !a_play.result.empty(); });
-				Say(std::format("{} of {} strikes hit", landed, done));
+				Say(std::format("{} of {} Strikes Hit", landed, done));
 				messageTime = 3.5f;
 				lastRound = { a_reason, static_cast<int>(done), landed };
 			}
@@ -426,7 +446,7 @@ namespace VATS::Session
 			case Core::Queue::Add::kOk:
 				criticalArmed = false;
 				status.clear();
-				SKSE::log::info("queued strike {}: {} {}%{}", queue.Size(), Game::LimbName(target.get(), selected), plan.chance, plan.critical ? " critical" : "");
+				SKSE::log::info("queued strike {}: {} {}%{}", queue.Size(), Game::LimbName(target.get(), selected), plan.chance, plan.critical ? " Critical" : "");
 				Sound::Play(plan.critical ? Sound::Cue::kCritical : Sound::Cue::kAdd);
 				break;
 			case Core::Queue::Add::kFull:
@@ -456,7 +476,9 @@ namespace VATS::Session
 
 		void Refund(const std::string& a_reason)
 		{
-			SKSE::log::info("strike cancelled ({}), stamina returned", a_reason);
+			if (const auto target = strike.target.get()) {
+				SKSE::log::info("strike cancelled ({}), stamina returned; {:.0f} units away, {:.0f} too far", a_reason, Range(target.get()), Short(target.get(), strike.plan.limb));
+			}
 			status = a_reason;
 			Game::CancelAttack();
 			Input::Walk(false);
@@ -489,7 +511,7 @@ namespace VATS::Session
 				strike.hits = rigged.value_or(plan->critical || Core::RollHits(plan->chance, roll));
 				player->AsActorValueOwner()->DamageActorValue(RE::ActorValue::kStamina, plan->cost);
 				SetPhase(Core::Info(weapon).ranged ? Phase::kTurn : Phase::kStep);
-				status = std::format("{} - {}%{}", NameOn(plan->target, plan->limb), plan->chance, plan->critical ? " critical" : "");
+				status = std::format("{} - {}%{}", NameOn(plan->target, plan->limb), plan->chance, plan->critical ? " Critical" : "");
 				Pace::Begin();
 				SKSE::log::info("strike at {:08X} {}: chance {}, roll {}, {}{}", plan->target, NameOn(plan->target, plan->limb), plan->chance, roll,
 					strike.hits ? "hit" : "miss", plan->critical ? ", critical" : "");
@@ -508,7 +530,7 @@ namespace VATS::Session
 			plays.clear();
 			landed = 0;
 			for (const auto& plan : queue.Strikes()) {
-				plays.push_back({ plan.target, std::format("{} {}%{}", NameOn(plan.target, plan.limb), plan.chance, plan.critical ? " critical" : ""), {} });
+				plays.push_back({ plan.target, std::format("{} {}%{}", NameOn(plan.target, plan.limb), plan.chance, plan.critical ? " Critical" : ""), {} });
 			}
 			state = State::kPlaying;
 			viewPitch = std::clamp(Player()->data.angle.x, -0.5f, 0.5f);
@@ -681,7 +703,7 @@ namespace VATS::Session
 			case Phase::kFlight:
 				if (strike.resolved || a_target->IsDead()) {
 					if (!strike.resolved) {
-						status = "Already down";
+						status = "Already Down";
 					}
 					SetPhase(Phase::kAfter);
 				} else if (!strike.hits && (strike.arrowPassed || strike.game > 1.5f)) {
@@ -703,7 +725,7 @@ namespace VATS::Session
 			const bool swinging = attack != RE::ATTACK_STATE_ENUM::kNone;
 			switch (strike.phase) {
 			case Phase::kStep:
-				if (Range(a_target) > Reach(a_target)) {
+				if (Short(a_target, strike.plan.limb) > 0.0f) {
 					Input::Walk(true);
 					if (strike.game > 2.5f) {
 						Refund("The way is blocked");
@@ -728,7 +750,7 @@ namespace VATS::Session
 					} else if (++strike.tries > 2) {
 						Refund("The swing did not connect");
 					} else {
-						SKSE::log::info("swing did not connect, trying again");
+						SKSE::log::info("swing did not connect, trying again; {:.0f} units away, {:.0f} too far", Range(a_target), Short(a_target, strike.plan.limb));
 						SetPhase(Phase::kStep);
 					}
 				}
@@ -791,7 +813,7 @@ namespace VATS::Session
 				strike.plan.critical = true;
 				strike.plan.chance = 100;
 				strike.hits = true;
-				status = std::format("{} - critical", NameOn(on, limb));
+				status = std::format("{} - Critical", NameOn(on, limb));
 			} else {
 				const auto next = std::ranges::find_if(queue.Strikes(), [](const Core::Strike& a_plan) { return !a_plan.critical; });
 				limb = next->limb;
@@ -801,7 +823,7 @@ namespace VATS::Session
 				queue.MakeNextCritical();
 			}
 			if (play != plays.end()) {
-				play->text = std::format("{} 100% critical", NameOn(on, limb));
+				play->text = std::format("{} 100% Critical", NameOn(on, limb));
 			}
 			SKSE::log::info("critical called for the {} strike: {}", alreadyOut ? "next" : "current", NameOn(on, limb));
 			Sound::Play(Sound::Cue::kCritical);
@@ -856,7 +878,7 @@ namespace VATS::Session
 				return;
 			}
 			if (!target || (target->IsDead() && !strike.resolved)) {
-				Refund("Already down");
+				Refund("Already Down");
 				return;
 			}
 			if (strike.phase != Phase::kFlight) {
@@ -976,14 +998,14 @@ namespace VATS::Session
 				view.armor = static_cast<int>(std::lround(Game::ArmorRating(target.get())));
 				view.armorStops = static_cast<int>(std::lround(Game::ArmorStops(target.get())));
 				for (const auto& plan : queue.Strikes()) {
-					view.queue.push_back(std::format("{} {}%{}", NameOn(plan.target, plan.limb), plan.chance, plan.critical ? " critical" : ""));
+					view.queue.push_back(std::format("{} {}%{}", NameOn(plan.target, plan.limb), plan.chance, plan.critical ? " Critical" : ""));
 				}
-				view.hints = std::string(Input::UsingGamepad() ? "[Left stick] Limb     " : "[Mouse, W/S] Limb     ") + Hint(settings.keyAdd, settings.padAdd, "Add strike") +
+				view.hints = std::string(Input::UsingGamepad() ? "[Left Stick] Limb     " : "[Mouse, W/S] Limb     ") + Hint(settings.keyAdd, settings.padAdd, "Add Strike") +
 				             (queue.Size() > 0 ? Hint(settings.keyUndo, settings.padUndo, "Undo") : std::string{}) +
 				             (CriticalsReady() > 0 || criticalArmed ? Hint(settings.keyCritical, settings.padCritical, "Critical") : std::string{}) +
 				             (queue.Size() > 0 ? Hint(settings.keyExecute, settings.padExecute, "Attack") : std::string{}) +
 				             (enemies.size() < 2 ? std::string{} :
-				                                   Input::UsingGamepad() ? std::string("[Right stick] Enemy     ") :
+				                                   Input::UsingGamepad() ? std::string("[Right Stick] Enemy     ") :
 				                                                           std::format("[{}/{}] Enemy     ", Core::KeyName(settings.keyPrevEnemy), Core::KeyName(settings.keyNextEnemy))) +
 				             Hint(settings.keyCancel, settings.padCancel, "Leave");
 				next = { Picture::Kind::kView, {}, std::move(view) };
@@ -1003,7 +1025,7 @@ namespace VATS::Session
 				view.showMeters = false;
 				view.selected = selected;
 				view.title = "Finisher";
-				view.status = "Choose what comes off";
+				view.status = "Choose What Comes Off";
 				view.health = 1.0f - finisher.time / settings.finisherTime;
 				view.hints = Hint(settings.keyAdd, settings.padAdd, "Cut") + Hint(settings.keyCancel, settings.padCancel, "Skip");
 				next = { Picture::Kind::kView, {}, std::move(view) };
@@ -1079,7 +1101,7 @@ namespace VATS::Session
 			if (hit.damage < hit.health && out.limbLeft < hit.limbLeft) {
 				hurt.push_back({ a_target->GetHandle(), *limb, out.limbLeft });
 				if (out.cripples) {
-					Say(std::format("{} crippled", Game::LimbName(a_target, *limb)));
+					Say(std::format("{} Crippled", Game::LimbName(a_target, *limb)));
 				}
 			}
 		}
@@ -1089,9 +1111,15 @@ namespace VATS::Session
 			const auto& settings = GetSettings();
 			auto*       player = Player();
 			const auto  weapon = Game::HeldWeapon(player);
-			if (!settings.finisher || !settings.slicing || !a_hit.flags.any(RE::HitData::Flag::kMeleeAttack) || a_hit.flags.any(RE::HitData::Flag::kBash) ||
-				a_hit.weapon != Game::HeldWeaponForm(player) || !Core::Info(weapon).cutsOnKill || !IsTarget(a_target) || player->IsInKillMove() || a_target->IsInKillMove() ||
-				a_hit.totalDamage * Game::PlayerDamageMult() < Game::Health(a_target) || !Core::Near(RE::BSTimer::QGlobalTimeMultiplierTarget(), 1.0f)) {
+			if (!settings.finisher || !settings.slicing || !Core::Info(weapon).cutsOnKill || !IsTarget(a_target) || a_hit.totalDamage * Game::PlayerDamageMult() < Game::Health(a_target)) {
+				return;
+			}
+			// Only blades get here, so the weapon in hand is enough to know it was a blow; the game does
+			// not always mark it as one.
+			if (a_hit.flags.any(RE::HitData::Flag::kBash) || a_hit.weapon != Game::HeldWeaponForm(player) || player->IsInKillMove() || a_target->IsInKillMove() ||
+				!Core::Near(RE::BSTimer::QGlobalTimeMultiplierTarget(), 1.0f)) {
+				SKSE::log::info("no finisher moment: flags {:08X}, weapon in hand {}, kill move {}/{}, game speed {:.2f}", static_cast<std::uint32_t>(a_hit.flags.underlying()),
+					a_hit.weapon == Game::HeldWeaponForm(player), player->IsInKillMove(), a_target->IsInKillMove(), RE::BSTimer::QGlobalTimeMultiplierTarget());
 				return;
 			}
 			if (!std::ranges::any_of(Cuttable(a_target), std::identity{})) {
@@ -1106,7 +1134,7 @@ namespace VATS::Session
 			if (when == Core::FinisherWhen::kChance && std::uniform_real_distribution<float>{ 0.0f, 100.0f }(dice) >= settings.finisherChance) {
 				return;
 			}
-			SKSE::log::info("finisher moment on {:08X}", a_target->GetFormID());
+			SKSE::log::info("finisher moment on {:08X}, flags {:08X}", a_target->GetFormID(), static_cast<std::uint32_t>(a_hit.flags.underlying()));
 			Slicing::HoldFramework(settings.finisherTime + 2.0f);
 			finisher = { a_target->GetHandle(), NearestLimb(a_target, a_hit.hitPosition), 0.0f, true };
 			state = State::kFinisher;
@@ -1325,7 +1353,7 @@ namespace VATS::Session
 		}
 		strike.heavy = out.kills || out.sever || out.cuts || out.cripples || strike.plan.critical;
 		const std::string name(Game::LimbName(a_target, limb));
-		status = out.sever ? name + " severed" : out.cuts ? name + " cut off" : out.kills ? "Killed" : out.cripples ? name + " crippled" : name + " hit";
+		status = out.sever ? name + " Severed" : out.cuts ? name + " Cut Off" : out.kills ? "Killed" : out.cripples ? name + " Crippled" : name + " Hit";
 		if ((out.kills || out.sever) && std::uniform_int_distribution<int>{ 0, 99 }(dice) < Core::SecondWindChance(SkillForExtras())) {
 			auto*       values = Player()->AsActorValueOwner();
 			const float missing = values->GetPermanentActorValue(RE::ActorValue::kStamina) - values->GetActorValue(RE::ActorValue::kStamina);
