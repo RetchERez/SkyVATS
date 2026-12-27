@@ -17,32 +17,32 @@ KILLS = ("VioLens SE.esp",)
 # step, flag, options: value, name, text, picture, what it changes in settings.ini, plugins that make it the advice.
 # The first option is the advice when none of those plugins is there.
 STEPS = [
-    ("Choose Your Edition", "edition", [
-        ("full", "Full", "Best for most players. Works with perk mods.\n\n"
-         "- Head strikes hurt more\n- Armor protects the limb it covers\n- Maces and warhammers ignore some armor\n- Normal hits hurt limbs too", "full.jpg", {}, ()),
-        ("lite", "Lite", "Best with a combat overhaul such as Wildcat or Requiem.\n\n"
-         "Same VATS, but your other mod decides the damage. No limb damage or Finisher Moment in normal fights.", "lite.jpg",
+    ("Edition", "edition", [
+        ("full", "Full", "The complete experience, balanced for vanilla Skyrim. Recommended for most players.\n\n"
+         "- Increased headshot damage\n- Armor protection for each limb\n- Armor penetration for blunt weapons\n- Limb damage in all combat", "full.jpg", {}, ()),
+        ("lite", "Lite", "All VATS features, without changes to damage balance. Recommended with combat overhauls such as Wildcat or Requiem.\n\n"
+         "Normal combat is left unchanged.", "lite.jpg",
          {"bDamageMultipliers": "0", "bLimbArmor": "0", "fBluntPierce": "0", "bNormalHits": "0", "bFinisher": "0"}, COMBAT)]),
-    ("Normal Fights", "finisher", [
-        ("on", "Finisher Moment", "Time slows before a killing blow, and you choose the limb. Replaces the game's own killmoves.", "finisher.jpg", {}, ()),
-        ("off", "Leave Normal Fights Alone", "No Finisher Moment outside VATS. Best with VioLens.", "leave.jpg", {"bFinisher": "0"}, KILLS)]),
-    ("While You Choose a Limb", "time", [
-        ("slow", "Slow Motion", "Time slows to 10%, as in Fallout 4.", "slow.jpg", {}, ()),
-        ("stop", "Full Stop", "Time stands still, as in Fallout 3.", "stop.jpg", {"bStopTime": "1"}, ())]),
-    ("Cutting Limbs Off", "cutting", [
-        ("normal", "Every Blade and Arrow", "All blades, claws, arrows and bolts can cut limbs off.",
+    ("Combat Outside VATS", "finisher", [
+        ("on", "Finisher Moment", "Time slows just before a killing blow, letting you choose which limb to strike. Replaces the standard killmoves.", "finisher.jpg", {}, ()),
+        ("off", "Standard Killmoves", "Keeps the standard killmoves outside VATS. Recommended with VioLens.", "leave.jpg", {"bFinisher": "0"}, KILLS)]),
+    ("Time Control", "time", [
+        ("slow", "Slow Motion", "Time slows to 10% while you select your targets, as in Fallout 4.", "slow.jpg", {}, ()),
+        ("stop", "Full Stop", "Time stops completely while you select your targets, as in Fallout 3.", "stop.jpg", {"bStopTime": "1"}, ())]),
+    ("Dismemberment", "cutting", [
+        ("normal", "Standard", "Blades, claws, arrows and bolts can sever limbs.",
          "cutting.jpg", {}, ()),
-        ("real", "Realistic", "Only swords, axes and beast claws can cut limbs off.", "realistic.jpg", {"bRealisticCuts": "1"}, ()),
-        ("none", "No Cutting", "Limbs can be crippled but not cut off. Also turns off the Finisher Moment.", "nocut.jpg", {"bSlicing": "0"}, ())]),
-    ("Screen Color", "color", [
-        ("silver", "Silver", "Matches Skyrim's own menus.", "silver.jpg", {}, ()),
-        ("green", "Fallout 4 Green", "The green of Fallout 4.", "green.jpg", {"iColor": "1"}, ()),
-        ("amber", "Amber", "A warm amber. The picture only shows the color.", "amber.png", {"iColor": "2"}, ()),
-        ("ice", "Ice Blue", "A cold blue. The picture only shows the color.", "ice.png", {"iColor": "3"}, ())]),
+        ("real", "Realistic", "Only swords, axes and beast claws can sever limbs.", "realistic.jpg", {"bRealisticCuts": "1"}, ()),
+        ("none", "Disabled", "Limbs can be crippled but never severed. Also disables the Finisher Moment.", "nocut.jpg", {"bSlicing": "0"}, ())]),
+    ("Interface Color", "color", [
+        ("silver", "Silver", "Designed to match Skyrim's own interface.", "silver.jpg", {}, ()),
+        ("green", "Fallout 4 Green", "The classic look of Fallout 4.", "green.jpg", {"iColor": "1"}, ()),
+        ("amber", "Amber", "A warm amber interface. Color sample shown.", "amber.png", {"iColor": "2"}, ()),
+        ("ice", "Ice Blue", "A cool blue interface. Color sample shown.", "ice.png", {"iColor": "3"}, ())]),
 ]
 WARNINGS = [
-    ("Limb Cutting Mods Not Found", CUTTING, "Limbs cannot be cut off without both of these:\n\n- Dismembering Framework\n- DF - Official Humanoid Asset Pack\n\nYou can add them later."),
-    ("Settings Menu Mods Not Found", MENU, "The in-game settings menu needs both of these:\n\n- SkyUI\n- MCM Helper\n\nYou can add them later."),
+    ("Dismemberment Requirements", CUTTING, "Severing limbs requires both of these mods:\n\n- Dismembering Framework\n- DF - Official Humanoid Asset Pack\n\nThey can be installed at any time."),
+    ("Settings Menu Requirements", MENU, "The in-game settings menu requires both of these mods:\n\n- SkyUI\n- MCM Helper\n\nThey can be installed at any time."),
 ]
 
 
@@ -202,7 +202,7 @@ def check(content, files):
     assert out == files and len(pages) == 5, "the advice for a normal game must be exactly our defaults"
     assert advised(set())[0][:2] == tuple(w[0] for w in WARNINGS)
     for missing in needed:
-        assert len([p for p in advised(needed - {missing})[0] if "Not Found" in p]) == 1, missing
+        assert len([p for p in advised(needed - {missing})[0] if "Requirements" in p]) == 1, missing
     for plugin in COMBAT:
         assert advised(needed | {plugin})[1]["edition"] == "lite", plugin
     for plugin in KILLS:

@@ -112,10 +112,10 @@ The installer looks at the mods you have turned on and picks the best options fo
 | Page | Options |
 | --- | --- |
 | **Edition** | Full, or Lite when Wildcat, Smilodon, Blade and Blunt, Vigor, Ultimate Combat, Deadly Combat or Requiem is turned on |
-| **Normal Fights** | Finisher Moment, or off when VioLens is turned on |
-| **Time** | Slow Motion or Full Stop |
-| **Cutting** | Every Blade and Arrow, Realistic or No Cutting |
-| **Color** | Silver, Fallout 4 Green, Amber or Ice Blue |
+| **Combat Outside VATS** | Finisher Moment, or Standard Killmoves when VioLens is turned on |
+| **Time Control** | Slow Motion or Full Stop |
+| **Dismemberment** | Standard, Realistic or Disabled |
+| **Interface Color** | Silver, Fallout 4 Green, Amber or Ice Blue |
 
 Lite keeps VATS but leaves damage to your other mods. These are off in Lite:
 
