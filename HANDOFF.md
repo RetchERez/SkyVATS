@@ -283,3 +283,8 @@ All 115 learnable spells (game, DLC, installed Creation Club) were checked with 
 - Fixed before it was ever seen: VATS stopped itself ("a kill move started") as soon as an animation of ours would have begun.
 - Sneak attacks: the forecast counts the game's own bonus for the first strike and the screen says "Sneak Attack: 3x Damage". A shot from hiding that should kill flies slower (0.6 of the arrow speed).
 - 86 tests are marked. Claws: only against people, as in the game. Creatures from behind, and war axe or mace from behind, have none and get an ordinary strike.
+
+## Run 13 (2026-12-26 20:15) and the boxes
+
+- The first kill animation seen in the game: sword on a standing bandit (ScreenShot375). The owner closed the game himself after it, no crash.
+- Owner: "-30" read as negative armor. Boxes now show a shield with "Armor N" (0 is bare) and no damage number; the dark part of the bars is the damage to come, for the chosen strikes and one more at the limb aimed at. The top says "Your Strikes: N Damage" and "Blocks N%".

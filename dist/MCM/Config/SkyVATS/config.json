@@ -214,7 +214,7 @@
           "id": "bShowDamage:Balance",
           "type": "toggle",
           "text": "Show Expected Damage",
-          "help": "Shows how much health a strike on each limb should take, and marks on the bars what all your chosen strikes would do if they hit.",
+          "help": "The dark part of each bar is what your chosen strikes, and one more at the limb you aim at, should take if they hit.",
           "valueOptions": {
             "sourceType": "ModSettingBool"
           }

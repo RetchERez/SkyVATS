@@ -1609,6 +1609,10 @@ namespace VATS::Session
 			}
 			a_view.total = static_cast<int>(std::lround(total));
 			a_view.kills = total > 0.0f && after.health <= 0.0f && !a_target->IsEssential();
+			// The bars also show what one more strike at the chosen limb would do.
+			if (a_view.limbs[Core::Index(selected)].damage > 0 && queue.Size() < MostStrikes()) {
+				Core::Expect(after, hit(selected, leftHand, criticalArmed, queue.Size() == 0), settings);
+			}
 			a_view.healthAfter = after.health / Game::MaxHealth(a_target);
 			for (std::size_t i = 0; i < Core::kLimbCount; ++i) {
 				a_view.limbs[i].after = after.limbs[i];

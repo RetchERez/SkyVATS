@@ -34,7 +34,7 @@ namespace VATS::Screen
 		bool                     showMeters{ true };
 		bool                     playing{ false };  // the strikes are running; only the list of them is shown
 		float                    health{ 0.0f };    // shares, 0 to 1
-		float                    healthAfter{ 2.0f };  // if every chosen strike hits
+		float                    healthAfter{ 2.0f };  // if every chosen strike hits, and one more at the selected limb
 		int                      total{ 0 };           // and the damage they do
 		bool                     kills{ false };
 		float                    critical{ 0.0f };

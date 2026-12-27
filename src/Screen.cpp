@@ -262,6 +262,15 @@ namespace VATS::Screen
 			DrawSymbol(shield, false, a_x, a_y, a_size, a_color);
 		}
 
+		// The damage of a strike.
+		void DrawSword(float a_x, float a_y, float a_size, int a_color)
+		{
+			static const Symbol sword{
+				{ { { 23, 1 }, { 22, 6.5f }, { 10.5f, 18 }, { 6, 13.5f }, { 17.5f, 2 } }, { { 3.2f, 11.6f }, { 5.2f, 9.6f }, { 14.4f, 18.8f }, { 12.4f, 20.8f } }, { { 5.6f, 15.4f }, { 8.6f, 18.4f }, { 3.6f, 23.4f }, { 0.6f, 20.4f } } }, {}, false
+			};
+			DrawSymbol(sword, false, a_x, a_y, a_size, a_color);
+		}
+
 		// Darkens the edge of the screen softly, so text stays readable over snow and sky.
 		void Shade(float a_x, float a_edge, float a_width, float a_depth)
 		{
@@ -283,9 +292,8 @@ namespace VATS::Screen
 				Box(a_x, a_y, a_width * after, a_height, a_color, 100.0f);
 			}
 			if (share - after > 0.001f) {
-				// What the chosen strikes should take pulses slowly.
-				const std::chrono::duration<float> time = std::chrono::steady_clock::now().time_since_epoch() % std::chrono::seconds(60);
-				Box(a_x + a_width * after, a_y, a_width * (share - after), a_height, a_color, 38.0f + 14.0f * std::sin(time.count() * 6.2831853f));
+				// Dark: what is about to be lost.
+				Box(a_x + a_width * after, a_y, a_width * (share - after), a_height, a_color, 36.0f);
 			}
 		}
 
@@ -436,8 +444,9 @@ namespace VATS::Screen
 
 		// On the other side of the bar: what the chosen strikes should do together.
 		if (a_view.total > 0) {
-			SetText(kDamage, std::format("<p align='right'>{}</p>", Styled(a_view.kills ? std::string("Kills") : std::format("{} Damage", a_view.total), ink.bright, 14.0f) + Styled("  If All Hit", ink.base, 12.0f)),
-				middle - 164.0f - 270.0f * scale, barTop + 1.5f - 8.0f * scale, 270.0f * scale, 26.0f * scale);
+			DrawSword(middle - 164.0f - 18.0f * scale, barTop + 3.5f - 9.0f * scale, 18.0f * scale, ink.base);
+			SetText(kDamage, std::format("<p align='right'>{}</p>", Styled(a_view.kills ? std::string("Your Strikes: Kill") : std::format("Your Strikes: {} Damage", a_view.total), ink.bright, 14.0f) + Styled("  If All Hit", ink.base, 12.0f)),
+				middle - 168.0f - 288.0f * scale, barTop + 1.5f - 8.0f * scale, 270.0f * scale, 26.0f * scale);
 		} else {
 			SetText(kDamage, "", 0.0f, 0.0f, 10.0f, 10.0f);
 		}
@@ -447,7 +456,7 @@ namespace VATS::Screen
 			const float size = 18.0f * scale;
 			const float center = barTop + 3.5f;
 			DrawShield(middle + 164.0f, center - size * 0.5f, size, ink.base);
-			SetText(kArmor, a_view.armor == 0 ? Styled(a_view.limbArmor ? std::format("{}: No Armor", Core::LimbName(a_view.body, a_view.selected)) : std::string("No Armor"), ink.base, 14.0f) : Styled(a_view.limbArmor ? std::format("{}: Armor {}", Core::LimbName(a_view.body, a_view.selected), a_view.armor) : std::format("Armor {}", a_view.armor), ink.bright, 14.0f) + Styled(std::format("   -{}% Damage", a_view.armorStops), ink.base, 12.0f), middle + 168.0f + size, center - 2.0f - 8.0f * scale, 270.0f * scale, 26.0f * scale);
+			SetText(kArmor, a_view.armor == 0 ? Styled(a_view.limbArmor ? std::format("{}: No Armor", Core::LimbName(a_view.body, a_view.selected)) : std::string("No Armor"), ink.base, 14.0f) : Styled(a_view.limbArmor ? std::format("{}: Armor {}", Core::LimbName(a_view.body, a_view.selected), a_view.armor) : std::format("Armor {}", a_view.armor), ink.bright, 14.0f) + Styled(std::format("   Blocks {}%", a_view.armorStops), ink.base, 12.0f), middle + 168.0f + size, center - 2.0f - 8.0f * scale, 270.0f * scale, 26.0f * scale);
 		} else {
 			SetText(kArmor, "", 0.0f, 0.0f, 10.0f, 10.0f);
 		}
@@ -458,7 +467,8 @@ namespace VATS::Screen
 			points[i] = { frame.left + a_view.limbs[i].point.x * width, frame.top + a_view.limbs[i].point.y * height };
 		}
 		const float labelWidth = 130.0f * scale;
-		const float labelHeight = 54.0f * scale;
+		const bool  stats = a_view.showChances && a_view.limbArmor;  // a row for the armor
+		const float labelHeight = (stats ? 71.0f : 54.0f) * scale;
 		// Keep clear of the strike list, unless the text is so large that there is no room left.
 		const float listEnd = a_view.showMeters && scale <= 1.7f ? 24.0f + 190.0f * scale : 0.0f;
 		labels = Core::FitLabels(Core::LabelLayout(points, scale), { frame.left + listEnd + labelWidth * 0.5f + 12.0f, statusTop + 25.0f * scale + labelHeight * 0.5f + 6.0f },
@@ -505,21 +515,21 @@ namespace VATS::Screen
 
 			// How much the limb can still take; the torso shows the enemy's own health. Once it is crippled, say so there.
 			const float lowTop = y + labelHeight - 15.0f * scale;
-			// Bottom left: the armor on this limb. Then its health or its state.
-			const float lead = a_view.limbArmor && a_view.showChances ? 36.0f * scale : 0.0f;
-			if (lead > 0.0f) {
-				DrawShield(x + 7.0f * scale, lowTop + 0.5f * scale, 11.0f * scale, color);
-				SetText(kFirstArmor + i, Styled(std::format("{}", limb.armor), color, 11.0f), x + 17.0f * scale, lowTop - 3.5f * scale, 30.0f * scale, 20.0f * scale);
+			// Above that: a shield with the armor on this limb, 0 when it is bare.
+			if (stats) {
+				const float statTop = lowTop - 17.5f * scale;
+				DrawShield(x + 14.0f * scale, statTop, 14.0f * scale, color);
+				SetText(kFirstArmor + i, Styled(std::format("Armor {}", limb.armor), color, 13.0f), x + 32.0f * scale, statTop - 3.0f * scale, 90.0f * scale, 24.0f * scale);
 			} else {
 				SetText(kFirstArmor + i, "", 0.0f, 0.0f, 10.0f, 10.0f);
 			}
 			if (limb.severs || limb.crippled) {
-				const float tagWidth = labelWidth - 16.0f * scale - lead;
-				Box(x + 8.0f * scale + lead, lowTop, tagWidth, 12.0f * scale, color, limb.severs ? 100.0f : 80.0f);
-				SetText(kFirstTag + i, std::format("<p align='center'>{}</p>", Styled(limb.severs ? "SEVER" : "CRIPPLED", kBlack, 10.0f)), x + 8.0f * scale + lead, lowTop - 2.0f - 0.2f * scale, tagWidth, 18.0f * scale);
+				const float tagWidth = labelWidth - 16.0f * scale;
+				Box(x + 8.0f * scale, lowTop, tagWidth, 12.0f * scale, color, limb.severs ? 100.0f : 80.0f);
+				SetText(kFirstTag + i, std::format("<p align='center'>{}</p>", Styled(limb.severs ? "SEVER" : "CRIPPLED", kBlack, 10.0f)), x + 8.0f * scale, lowTop - 2.0f - 0.2f * scale, tagWidth, 18.0f * scale);
 			} else {
 				SetText(kFirstTag + i, "", 0.0f, 0.0f, 10.0f, 10.0f);
-				Bar(x + 10.0f * scale + lead, lowTop + 4.0f * scale, labelWidth - 20.0f * scale - lead, 4.0f * scale, static_cast<Core::Limb>(i) == Core::Limb::kTorso ? a_view.health : limb.left, color,
+				Bar(x + 10.0f * scale, lowTop + 4.0f * scale, labelWidth - 20.0f * scale, 4.0f * scale, static_cast<Core::Limb>(i) == Core::Limb::kTorso ? a_view.health : limb.left, color,
 					static_cast<Core::Limb>(i) == Core::Limb::kTorso ? a_view.healthAfter : limb.after);
 			}
 
@@ -532,8 +542,8 @@ namespace VATS::Screen
 				Box(x + labelWidth - 6.0f * scale - size, y + (6.0f + 7.8f * static_cast<float>(n)) * scale, size, size, ink.bright, 100.0f);
 			}
 			const std::string below = a_view.showChances ? std::string(Core::LimbName(a_view.body, static_cast<Core::Limb>(i))) : std::string{};
-			SetText(kFirstLimb + i, std::format("<p align='center'>{}<br>{}</p>", Styled(head, color, 18.0f) + (a_view.showChances && limb.damage > 0 ? Styled(std::format("  -{}", limb.damage), color, 12.0f) : std::string{}), Styled(below, color, 11.0f)),
-				x + symbol + 8.0f * scale, y - 3.0f + 2.0f * scale, labelWidth - symbol - 10.0f * scale, labelHeight + 6.0f);
+			SetText(kFirstLimb + i, std::format("<p align='center'>{}<br>{}</p>", Styled(head, color, 18.0f), Styled(below, color, 11.0f)),
+				x + symbol + 8.0f * scale, y - 3.0f + 2.0f * scale, labelWidth - symbol - 10.0f * scale, 60.0f * scale);
 		}
 
 		SetText(kHints, std::format("<p align='center'>{}</p>", Hints(a_view.hints.substr(0, a_view.hints.find_last_not_of(' ') + 1))), frame.left + 20.0f, hintsTop, width - 40.0f, 24.0f * scale);
