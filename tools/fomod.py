@@ -18,8 +18,8 @@ KILLS = ("VioLens SE.esp",)
 # The first option is the advice when none of those plugins is there.
 STEPS = [
     ("Edition", "edition", [
-        ("full", "Full", "The complete experience, balanced for vanilla Skyrim. Recommended for most players.\n\n"
-         "- Increased headshot damage\n- Armor protection for each limb\n- Armor penetration for blunt weapons\n- Limb damage in all combat", "full.jpg", {}, ()),
+        ("full", "Full", "The complete experience. Recommended for most players.\n\n"
+         "- Increased damage to the head\n- Armor protection for each limb\n- Armor-piercing blunt weapons\n- Limb damage in all combat", "full.jpg", {}, ()),
         ("lite", "Lite", "All VATS features, without changes to damage balance. Recommended with combat overhauls such as Wildcat or Requiem.\n\n"
          "Normal combat is left unchanged.", "lite.jpg",
          {"bDamageMultipliers": "0", "bLimbArmor": "0", "fBluntPierce": "0", "bNormalHits": "0", "bFinisher": "0"}, COMBAT)]),
