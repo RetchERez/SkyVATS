@@ -96,7 +96,7 @@ namespace VATS::AutoTest
 			{ "Crossbow", kChief, 0x02000801, 6, 2, Limb::kHead, Kind::kFight, false },
 			{ "Firebolt", kChief, 0x00012FD0, 6, 2, Limb::kHead, Kind::kFight, false },
 			{ "Ice Spike", kChief, 0x0002B96C, 6, 2, Limb::kRightLeg, Kind::kFight, false },
-			{ "Lightning Bolt", kChief, 0x0002DD29, 6, 2, Limb::kLeftArm, Kind::kFight, false, true },
+			{ "Lightning Bolt", kChief, 0x0002DD29, 6, 2, Limb::kLeftArm, Kind::kFight, false },
 			{ "Misses with a spell", kChief, 0x00012FD0, 6, 2, Limb::kHead, Kind::kMiss, false },
 			{ "Flames", kChief, 0x00012FCD, 6, 2, Limb::kHead, Kind::kFight, false },
 			{ "Frostbite", kChief, 0x0002B96B, 6, 2, Limb::kRightLeg, Kind::kFight, false },
@@ -118,13 +118,15 @@ namespace VATS::AutoTest
 			{ "Ice Storm", kChief, 0x00045F9C, 6, 2, Limb::kTorso, Kind::kFight, false },
 			{ "Armor on each limb", kChief, kSword, 6, 2, Limb::kHead, Kind::kArmor, true },
 			{ "Banish Daedra", 0x00023AA6, 0x0006D22C, 6, 1, Limb::kTorso, Kind::kNothing, false },
-			{ "Heal Other on the undead", 0x0005593B, 0x00012FD2, 6, 1, Limb::kTorso, Kind::kNothing, false, true },
+			{ "Heal Other on the undead", 0x0005593B, 0x00012FD2, 6, 1, Limb::kTorso, Kind::kNothing, false },
 			{ "Hunting a deer", 0x000CF89D, kSword, 6, 1, Limb::kTorso, Kind::kFight, true },
 			{ "A friend is left alone", 0x00013BAB, kSword, 6, 0, Limb::kTorso, Kind::kFriend, true },
 			{ "Kill animation, sword", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKillMove, false, true },
 			{ "Kill animation, mace", kChief, 0x00013982, 6, 1, Limb::kTorso, Kind::kKillMove, false, true },
 			{ "Kill animation, greatsword", kChief, 0x0001359D, 6, 1, Limb::kTorso, Kind::kKillMove, false, true },
 			{ "Kill animation, warhammer", kChief, 0x00013981, 6, 1, Limb::kTorso, Kind::kKillMove, false, true },
+			{ "Kill animation, beheading", kChief, 0x00012EB7, 6, 1, Limb::kHead, Kind::kKillMove, false, true },
+			{ "Kill animation, two weapons", kChief, 0x00012EB7, 6, 1, Limb::kTorso, Kind::kKillMove, false, true, true },
 			{ "Kill animation, fists", kChief, 0, 6, 1, Limb::kTorso, Kind::kKillMove, false, true },
 			{ "Werewolf claws", kChief, 0x000CDD84, 6, 3, Limb::kHead, Kind::kBeast, false, true },
 			{ "Vampire Lord claws", kChief, 0x0200283A, 6, 3, Limb::kRightArm, Kind::kBeast, false, true },
@@ -546,6 +548,10 @@ namespace VATS::AutoTest
 				if (Now().kind == Kind::kArmor && armor.stops[Core::Index(Limb::kHead)] >= armor.stops[Core::Index(Limb::kTorso)]) {
 					Wrong("the bare head is not weaker than the body");
 				}
+				if (Now().kind == Kind::kKillMove) {
+					// It has healed a little since.
+					a_actor->AsActorValueOwner()->DamageActorValue(RE::ActorValue::kHealth, std::max(0.0f, Game::Health(a_actor) - 1.0f));
+				}
 				Input::Press(Input::Action::kExecute);
 				Go(Step::kPlay);
 			}
@@ -571,6 +577,9 @@ namespace VATS::AutoTest
 			}
 			if (Now().kind == Kind::kKillMove && (round.killMoves != 1 || !a_actor->IsDead())) {
 				Wrong("no kill animation was played");
+			}
+			if (Now().kind == Kind::kKillMove && Now().first == Limb::kHead && !Slicing::IsCut(a_actor, Limb::kHead)) {
+				Wrong("the head did not come off");
 			}
 			if (round.landed == 0) {
 				Wrong("no strike landed");

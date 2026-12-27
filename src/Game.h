@@ -39,7 +39,7 @@ namespace VATS::Game
 	bool DropWeapon(RE::Actor* a_actor);  // lets go of what is in the right hand
 	void                 SideDamage(RE::MagicItem* a_spell, RE::Actor* a_target, float a_damage);  // the magicka or stamina that goes with it
 	bool                 CanPlayKill(RE::Actor* a_target);
-	bool                 PlayKill(RE::Actor* a_target, Core::Weapon a_weapon, std::uint32_t a_pick);
+	bool                 PlayKill(RE::Actor* a_target, bool a_behead, std::uint32_t a_pick);  // with what the player holds
 	float                RawDamage(const Held& a_held);  // of one strike, before armor and difficulty
 	void                 LearnDamage(const Held& a_held, float a_real);  // what the game made of it
 	float                WeaponSkill(RE::Actor* a_actor, const Held& a_held);

@@ -261,3 +261,8 @@ All 115 learnable spells (game, DLC, installed Creation Club) were checked with 
 - Two passes proved less than they should: both claws tests ran with plain fists (`setrace` takes no form id; now `SwitchRace`, and the test checks for claws), and Heal Other was never cast ("Could not cast"; now led to its target like Banish Daedra).
 - Lightning is drawn but rarely registers as a hit; the fallback gives the damage, now also the magicka or stamina drain.
 - New: `fKillMoveChance` (25 %): the last strike of a round plays a kill animation (paired idle, `Game::PlayKill`) when it surely kills a standing person in melee, right hand, and no limb comes off. If the animation does not begin, the normal swing follows. Five tests, never run yet.
+
+## Run 10 (2026-12-26 18:17, stopped by the owner at 5 of 9)
+
+- No kill animation was even tried: the test enemy healed to 6 to 10 health, so the strike was not sure to kill. The animations themselves are still unproven.
+- Owner's rule now: any melee strike that will kill may become a kill animation in place of the swing (`fKillMoveChance` 50 %), not only the last one, also with two weapons, and a strike at the head can behead. Every refusal is logged ("no kill animation: ...").

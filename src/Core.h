@@ -150,7 +150,7 @@ namespace VATS::Core
 		bool         finisher{ true };
 		std::int32_t finisherWhen{ 0 };
 		float        finisherChance{ 50.0f };
-		float        killMoveChance{ 25.0f };  // a last strike that kills plays one of Skyrim's kill animations
+		float        killMoveChance{ 50.0f };  // a killing strike is one of Skyrim's kill animations instead of a swing
 		float        finisherTime{ 2.5f };
 
 		float textSize{ 1.25f };

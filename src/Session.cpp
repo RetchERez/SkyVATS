@@ -60,6 +60,7 @@ namespace VATS::Session
 			float power = 1.0f;  // how far the game thought the bow was drawn
 			bool            plain = false;  // no kill animation for this one
 			bool            killing = false;  // it has really begun
+			bool            behead = false;
 			float           weak = 0.0f;   // and the damage it gave the arrow for that
 			bool            arrowPassed{ false };
 			int             bends{ 0 };          // times the arrow was turned to another part of the body
@@ -1201,22 +1202,36 @@ namespace VATS::Session
 			hit.cutAllowed = Slicing::CanCut(a_target, hit.limb);
 			hit.essential = a_target->IsEssential();
 			hit.boss = Game::IsBoss(a_target);
-			hit.damage *= 0.9f;  // only when it is sure to kill
 			return Core::Resolve(hit, settings);
 		}
 
-		// The last strike, and it kills, and no limb comes off: now and then the game's own way to end it.
+		// This strike will kill. Now and then the game's own way to end it takes the place of the swing.
 		bool WantsKill(RE::Actor* a_target)
 		{
-			if (strike.plain || !strike.hits || leftHand || queue.Size() > 0 || !Game::CanPlayKill(a_target)) {
+			if (strike.plain || !strike.hits) {
 				return false;
 			}
 			strike.plain = true;  // asked once
 			const auto out = Likely(a_target);
-			if (!out.kills || out.cuts || out.sever) {
+			if ((!out.kills && !(rigged && rigKill)) || !Game::CanPlayKill(a_target)) {
 				return false;
 			}
-			return rigged ? rigKill : std::uniform_real_distribution<float>{ 0.0f, 100.0f }(dice) < GetSettings().killMoveChance;
+			strike.behead = strike.plan.limb == Limb::kHead && (out.cuts || out.sever);
+			const float roll = std::uniform_real_distribution<float>{ 0.0f, 100.0f }(dice);
+			SKSE::log::info("this strike should kill; kill animation roll {:.0f} of {:.0f}{}", roll, GetSettings().killMoveChance, strike.behead ? ", beheading" : "");
+			return rigged ? rigKill : roll < GetSettings().killMoveChance;
+		}
+
+		// The blow of the animation has fallen.
+		void LandKill(RE::Actor* a_target)
+		{
+			strike.resolved = true;
+			++killMoves;
+			Land(a_target, strike.healthSeen, strike.healthSeen, true);
+			if (strike.behead && !Slicing::IsCut(a_target, Limb::kHead)) {
+				Slicing::Request(a_target, Limb::kHead, false, GetSettings().cutHigh);
+				status = std::string(Game::LimbName(a_target, Limb::kHead)) + " Cut Off";
+			}
 		}
 
 		void UpdateKill(RE::Actor* a_target)
@@ -1227,9 +1242,7 @@ namespace VATS::Session
 				SKSE::log::info("the kill animation runs");
 			}
 			if (a_target->IsDead() && !strike.resolved) {
-				strike.resolved = true;
-				++killMoves;
-				Land(a_target, strike.healthSeen, strike.healthSeen, true);
+				LandKill(a_target);
 			}
 			if (!strike.resolved) {
 				strike.healthSeen = Game::Health(a_target);
@@ -1242,9 +1255,7 @@ namespace VATS::Session
 					// It ended without the blow that counts.
 					SKSE::log::warn("the kill animation did not kill; doing it ourselves");
 					a_target->DoDamage(Game::Health(a_target) + 10.0f, Player(), true);
-					strike.resolved = true;
-					++killMoves;
-					Land(a_target, strike.healthSeen, strike.healthSeen, a_target->IsDead());
+					LandKill(a_target);
 				}
 				SetPhase(Phase::kAfter);
 			}
@@ -1270,7 +1281,7 @@ namespace VATS::Session
 					}
 				} else if (!swinging || strike.game > 1.5f) {
 					Input::Walk(false);
-					if (WantsKill(a_target) && Game::PlayKill(a_target, strike.weapon, static_cast<std::uint32_t>(dice()))) {
+					if (WantsKill(a_target) && Game::PlayKill(a_target, strike.behead, static_cast<std::uint32_t>(dice()))) {
 						Slicing::HoldFramework(1.5f);
 						SetPhase(Phase::kKill);
 						break;

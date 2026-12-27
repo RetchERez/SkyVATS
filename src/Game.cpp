@@ -256,34 +256,61 @@ namespace VATS::Game
 		auto*       player = RE::PlayerCharacter::GetSingleton();
 		const auto* person = RE::TESForm::LookupByID<RE::BGSKeyword>(0x00013794);
 		const auto* theirs = a_target->AsActorState();
-		return person && a_target->HasKeyword(person) && !a_target->IsEssential() && !a_target->IsDead() && !IsBeast(player) && !player->IsOnMount() && !a_target->IsOnMount() &&
-		       theirs->GetKnockState() == RE::KNOCK_STATE_ENUM::kNormal && theirs->GetSitSleepState() == RE::SIT_SLEEP_STATE::kNormal && theirs->GetLifeState() == RE::ACTOR_LIFE_STATE::kAlive &&
-		       !a_target->IsInKillMove() && std::fabs(a_target->GetPositionZ() - player->GetPositionZ()) < 25.0f;
+		const char* why = !person || !a_target->HasKeyword(person)                                 ? "it is not a person" :
+		                  a_target->IsEssential() || a_target->IsDead()                            ? "it cannot die" :
+		                  IsBeast(player)                                                          ? "you are a beast" :
+		                  player->IsOnMount() || a_target->IsOnMount()                             ? "someone rides" :
+		                  theirs->GetKnockState() != RE::KNOCK_STATE_ENUM::kNormal                 ? "it is falling" :
+		                  theirs->GetSitSleepState() != RE::SIT_SLEEP_STATE::kNormal               ? "it is sitting or lying" :
+		                  theirs->GetLifeState() != RE::ACTOR_LIFE_STATE::kAlive                   ? "it is down" :
+		                  a_target->IsInKillMove()                                                 ? "it is in another one" :
+		                  std::fabs(a_target->GetPositionZ() - player->GetPositionZ()) >= 40.0f    ? "the ground is not level" :
+		                                                                                             nullptr;
+		if (why) {
+			SKSE::log::info("no kill animation: {}", why);
+		}
+		return !why;
 	}
 
-	bool PlayKill(RE::Actor* a_target, Core::Weapon a_weapon, std::uint32_t a_pick)
+	bool PlayKill(RE::Actor* a_target, bool a_behead, std::uint32_t a_pick)
 	{
-		// None of these cuts a head off; that is for our own rules to decide. All are in Skyrim.esm or Update.esm.
+		// All are in Skyrim.esm or Update.esm.
 		static constexpr std::array<RE::FormID, 2> kBlade{ 0x000F469B, 0x000F469D };
 		static constexpr std::array<RE::FormID, 2> kHeavy{ 0x000F469A, 0x000F469C };
+		static constexpr std::array<RE::FormID, 2> kDual{ 0x000F469F, 0x0100082E };
 		static constexpr std::array<RE::FormID, 3> kLong{ 0x000F4687, 0x01000828, 0x01000829 };
 		static constexpr std::array<RE::FormID, 2> kGreatHeavy{ 0x01000824, 0x01000825 };
 		static constexpr std::array<RE::FormID, 4> kFists{ 0x000F4698, 0x000F9958, 0x01000821, 0x01000822 };
+		static constexpr std::array<RE::FormID, 1> kBeheadKnife{ 0x000F465E };
+		static constexpr std::array<RE::FormID, 1> kBeheadBlade{ 0x000DEEE0 };
+		static constexpr std::array<RE::FormID, 1> kBeheadAxe{ 0x000DEEE2 };
+		static constexpr std::array<RE::FormID, 1> kBeheadLong{ 0x000F4680 };
+		static constexpr std::array<RE::FormID, 1> kBeheadGreatAxe{ 0x000F4690 };
 		using enum Core::Weapon;
+		auto*      player = RE::PlayerCharacter::GetSingleton();
+		const auto weapon = InHand(player, false).weapon;  // the animations strike with the right hand
+		const auto other = InHand(player, true).weapon;
+		const bool dual = !a_behead && (weapon == kSword || weapon == kWarAxe || weapon == kMace) && (other == kSword || other == kWarAxe || other == kMace);
 		std::span<const RE::FormID> moves;
-		switch (a_weapon) {
+		switch (weapon) {
 		case kDagger:
+			moves = a_behead ? std::span<const RE::FormID>(kBeheadKnife) : kBlade;
+			break;
 		case kSword:
-			moves = kBlade;
+			moves = a_behead ? std::span<const RE::FormID>(kBeheadBlade) : dual ? std::span<const RE::FormID>(kDual) : kBlade;
 			break;
 		case kWarAxe:
+			moves = a_behead ? std::span<const RE::FormID>(kBeheadAxe) : dual ? std::span<const RE::FormID>(kDual) : kHeavy;
+			break;
 		case kMace:
-			moves = kHeavy;
+			moves = dual ? std::span<const RE::FormID>(kDual) : kHeavy;
 			break;
 		case kGreatsword:
-			moves = kLong;
+			moves = a_behead ? std::span<const RE::FormID>(kBeheadLong) : kLong;
 			break;
 		case kBattleaxe:
+			moves = a_behead ? std::span<const RE::FormID>(kBeheadGreatAxe) : kGreatHeavy;
+			break;
 		case kWarhammer:
 			moves = kGreatHeavy;
 			break;
@@ -291,15 +318,21 @@ namespace VATS::Game
 			moves = kFists;
 			break;
 		default:
+			SKSE::log::info("no kill animation: none for what is in the right hand");
 			return false;
 		}
-		auto*      player = RE::PlayerCharacter::GetSingleton();
-		auto*      process = player->GetActorRuntimeData().currentProcess;
-		const auto id = moves[a_pick % moves.size()];
-		auto*      idle = RE::TESForm::LookupByID<RE::TESIdleForm>(id);
-		const bool plays = process && idle && process->PlayIdle(player, idle, a_target);
-		SKSE::log::info("kill animation {:08X} {}: {}", id, idle ? idle->GetFormEditorID() : "missing", plays ? "starts" : "does not start");
-		return plays;
+		auto* process = player->GetActorRuntimeData().currentProcess;
+		// If one does not start, another may.
+		for (std::size_t i = 0; process && i < moves.size(); ++i) {
+			const auto id = moves[(a_pick + i) % moves.size()];
+			auto*      idle = RE::TESForm::LookupByID<RE::TESIdleForm>(id);
+			const bool plays = idle && process->PlayIdle(player, idle, a_target);
+			SKSE::log::info("kill animation {:08X} {}: {}, {:.0f} units away", id, idle ? "found" : "missing", plays ? "starts" : "does not start", player->GetPosition().GetDistance(a_target->GetPosition()));
+			if (plays) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	void EndSpell(RE::MagicItem* a_spell, RE::Actor* a_target)
