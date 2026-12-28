@@ -5,6 +5,7 @@ import re
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs/release"
 N = "https://www.nexusmods.com/skyrimspecialedition/mods/"
+TRAILER = "hW9bc52fRMw"  # on YouTube
 VERSION = "1.0.0"
 SILVER, WHITE, GREEN, BLUE, AMBER, RED, GREY = "#BEC5CE", "#FFFFFF", "#5FD38D", "#7FB8E6", "#F2B84B", "#E8695E", "#8A929C"
 
@@ -279,7 +280,7 @@ def technical():
 
 def nexus():
     t = f"[center][size=6]{c(SILVER, b('SKY'))}{c(GREEN, b('VATS'))}[/size]\n[size=4]{c(WHITE, b('Aim at limbs in slow motion, like V.A.T.S. in Fallout 4'))}[/size]\n"
-    t += f"[size=3]By RetchERezzed*[/size]\n[size=3]{c(GREY, f'Version {VERSION} for Skyrim 1.7.104')}[/size][/center]\n\n[size=3]{INTRO}[/size]\n"
+    t += f"[size=3]By RetchERezzed*[/size]\n[size=3]{c(GREY, f'Version {VERSION} for Skyrim 1.7.104')}[/size]\n\n[youtube]{TRAILER}[/youtube][/center]\n\n[size=3]{INTRO}[/size]\n"
     t += head("FEATURES") + "[size=3]" + items(f"{c(WHITE, b(n))}: {w}" for n, w in FEATURES) + "[/size]"
     t += head("WHAT TO INSTALL") + "[size=3]"
     t += sub("Required", GREEN) + "SkyVATS does not run without these two.\n" + mods(REQUIRED)
