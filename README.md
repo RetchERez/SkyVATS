@@ -356,6 +356,8 @@ The zips appear in `build/release`. This page and the Nexus page are written by 
 - **Real footage:** every screenshot and the trailer were recorded in the game with the mod running
 - **Built with:** the open source library CommonLibSSE-NG and the public plugin interfaces of [Dismembering Framework](https://www.nexusmods.com/skyrimspecialedition/mods/126203), [True Directional Movement](https://www.nexusmods.com/skyrimspecialedition/mods/51614) and [SmoothCam](https://www.nexusmods.com/skyrimspecialedition/mods/41252), see the credits
 
+The full record is in [ORIGIN.md](ORIGIN.md).
+
 ## Credits and license
 
 - [Seb263](https://www.nexusmods.com/skyrimspecialedition/mods/126203) for [Dismembering Framework](https://www.nexusmods.com/skyrimspecialedition/mods/126203) and its interface

@@ -333,7 +333,7 @@ def nexus():
     t += head("SETTINGS") + "[size=3]Pause menu > Mod Configuration > SkyVATS\n" + items(f"{c(WHITE, b(n))}: {w}" for n, w in SETTINGS) + "[/size]"
     t += head("KNOWN LIMITS") + "[size=3]" + items(map(bb, LIMITS)) + "[/size]"
     t += head("HELP") + "[size=3]" + items(f"{c(WHITE, b(n))}: {bb(w)}" for n, w in HELP) + f"The log file:\n[code]{LOG}[/code][/size]\n"
-    t += head("HOW IT WAS MADE") + "[size=3]" + items(f"{c(WHITE, b(n))}: {bb(w)}" for n, w in MADE) + "[/size]"
+    t += head("HOW IT WAS MADE") + "[size=3]" + items(f"{c(WHITE, b(n))}: {bb(w)}" for n, w in MADE) + f"The full record is on [url={SOURCE}/blob/main/ORIGIN.md]GitHub[/url].\n[/size]"
     t += head("CREDITS") + "[size=3]" + items(f"[url={u}]{n}[/url] for {bb(w)}" for n, u, w in CREDITS)
     t += f"Copyright (C) 2026 RetchERezzed. SkyVATS is free software under the [url=https://www.gnu.org/licenses/gpl-3.0.html]GNU General Public License v3.0[/url] with a modding exception. You may change it and share it under the same license. The full source code is on [url={SOURCE}]GitHub[/url]. It is a fan project and is not connected to Bethesda Softworks.\n\n*AI-Directed by Retch[/size]\n"
     return t
@@ -374,7 +374,7 @@ def readme():
     t += "## Settings\n\nPause menu > Mod Configuration > SkyVATS\n\n" + grid(("Page", "What you can change"), SETTINGS)
     t += "## Known limits\n\n" + bullets(map(md, LIMITS)) + "## Help\n\n" + grid(("Problem", "Try this"), [(n, md(w)) for n, w in HELP]) + f"The log file is `{LOG}`.\n\n"
     t += "## Building it yourself\n\nYou need Visual Studio 2022 with C++ and [xmake](https://xmake.io/).\n\n```\ngit clone https://github.com/alandtse/CommonLibSSE-NG extern/CommonLibSSE-NG\ngit -C extern/CommonLibSSE-NG checkout cb625a9064b9354a417568b11f32667c282ed0bd\ngit -C extern/CommonLibSSE-NG submodule update --init --recursive\nxmake build SkyVATS\npython tools/package.py\n```\n\nThe zips appear in `build/release`. This page and the Nexus page are written by `python tools/make_pages.py`.\n\n"
-    t += "## How it was made\n\n" + bullets(f"**{n}:** {md(w)}" for n, w in MADE)
+    t += "## How it was made\n\n" + bullets(f"**{n}:** {md(w)}" for n, w in MADE) + "The full record is in [ORIGIN.md](ORIGIN.md).\n\n"
     t += "## Credits and license\n\n" + bullets(f"[{n}]({u}) for {md(w)}" for n, u, w in CREDITS)
     t += "Copyright (C) 2026 RetchERezzed. SkyVATS is free software under the [GNU General Public License v3.0](LICENSE) with the modding exception in `EXCEPTIONS`. `src/TrueDirectionalMovementAPI.h` and `src/SmoothCamAPI.h` come from the authors of those mods. Notices of the libraries in the plugin are in `THIRD_PARTY.txt`.\n\nSkyVATS is a fan project and is not connected to Bethesda Softworks.\n"
     return t
