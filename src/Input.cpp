@@ -3,6 +3,9 @@
 #include "Session.h"
 #include "Settings.h"
 
+#include <Windows.h>
+#undef PlaySound
+
 namespace VATS::Input
 {
 	namespace
@@ -390,6 +393,16 @@ namespace VATS::Input
 	void OnlyPress(bool a_on) { onlyPress = a_on; }
 
 	bool UsingGamepad() { return gamepad; }
+
+	std::string KeyLabel(std::int32_t a_key)
+	{
+		if (a_key >= 16 && a_key <= 50) {  // the rows of letters
+			if (const auto sign = MapVirtualKeyW(static_cast<UINT>(a_key), MAPVK_VSC_TO_VK); sign >= 'A' && sign <= 'Z') {
+				return std::string(1, static_cast<char>(sign));
+			}
+		}
+		return T(Core::KeyName(a_key));
+	}
 
 	void Walk(bool a_forward) { walking = a_forward; }
 

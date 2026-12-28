@@ -1915,7 +1915,7 @@ namespace VATS::Session
 
 		std::string Hint(std::int32_t a_key, std::int32_t a_pad, std::string_view a_what)
 		{
-			return std::format("[{}] {}     ", T(Core::KeyName(Input::UsingGamepad() ? a_pad : a_key)), a_what);
+			return std::format("[{}] {}     ", Input::KeyLabel(Input::UsingGamepad() ? a_pad : a_key), a_what);
 		}
 
 		// The window for looting a body would lie over the limbs.
@@ -1981,14 +1981,14 @@ namespace VATS::Session
 				for (const auto& plan : queue.Strikes()) {
 					view.queue.push_back(Planned(" ", NameOn(plan.target, plan.limb), plan.chance, plan.critical));
 				}
-				view.hints = std::format("[{}] {}     ", T(Input::UsingGamepad() ? "Left Stick" : "Mouse, W/S"), T("Limb")) + Hint(settings.keyAdd, settings.padAdd, T("Add Strike")) +
+				view.hints = std::format("[{}] {}     ", Input::UsingGamepad() ? T("Left Stick") : T("Mouse, {}/{}", Input::KeyLabel(17), Input::KeyLabel(31)), T("Limb")) + Hint(settings.keyAdd, settings.padAdd, T("Add Strike")) +
 				             (queue.Size() > 0 ? Hint(settings.keyUndo, settings.padUndo, T("Undo")) : std::string{}) +
 				             (CriticalsReady() > 0 || criticalArmed ? Hint(settings.keyCritical, settings.padCritical, T("Critical")) : std::string{}) +
 				             (Game::InHand(Player(), !leftHand).weapon != Core::Weapon::kNone ? Hint(settings.keyHand, settings.padHand, T(leftHand ? "Right Hand" : "Left Hand")) : std::string{}) +
 				             (queue.Size() > 0 ? Hint(settings.keyExecute, settings.padExecute, T("Attack")) : std::string{}) +
 				             (enemies.size() < 2 ? std::string{} :
 				                                   Input::UsingGamepad() ? std::format("[{}] {}     ", T("Right Stick"), T("Enemy")) :
-				                                                           std::format("[{}/{}] {}     ", T(Core::KeyName(settings.keyPrevEnemy)), T(Core::KeyName(settings.keyNextEnemy)), T("Enemy"))) +
+				                                                           std::format("[{}/{}] {}     ", Input::KeyLabel(settings.keyPrevEnemy), Input::KeyLabel(settings.keyNextEnemy), T("Enemy"))) +
 				             Hint(settings.keyCancel, settings.padCancel, T("Leave"));
 				next = { Picture::Kind::kView, {}, std::move(view) };
 			} else if (state == State::kFinisher && !finisher.waiting) {

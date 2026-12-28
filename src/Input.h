@@ -35,6 +35,10 @@ namespace VATS::Input
 	void Capture(bool a_on);
 	bool UsingGamepad();
 
+	// What is printed on a key of this keyboard, in the player's language: Skyrim counts keys by their place, and
+	// a French keyboard has Z where an English one has W.
+	std::string KeyLabel(std::int32_t a_key);
+
 	// Walks the player forward, through the game's normal controls.
 	void Walk(bool a_forward);
 
