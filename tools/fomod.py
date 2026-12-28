@@ -37,8 +37,8 @@ STEPS = [
     ("Interface Color", "color", [
         ("silver", "Silver", "Designed to match Skyrim's own interface.", "silver.jpg", {}, ()),
         ("green", "Fallout 4 Green", "The classic look of Fallout 4.", "green.jpg", {"iColor": "1"}, ()),
-        ("amber", "Amber", "A warm amber interface. Color sample shown.", "amber.png", {"iColor": "2"}, ()),
-        ("ice", "Ice Blue", "A cool blue interface. Color sample shown.", "ice.png", {"iColor": "3"}, ())]),
+        ("amber", "Amber", "A warm amber interface.", "amber.jpg", {"iColor": "2"}, ()),
+        ("ice", "Ice Blue", "A cool blue interface.", "ice.jpg", {"iColor": "3"}, ())]),
 ]
 # title, what it is for, mods: plugin and name
 NEEDS = [
