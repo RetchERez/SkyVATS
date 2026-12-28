@@ -19,6 +19,7 @@ built = root / "build/windows/x64/releasedbg"
 out = root / "build/release"
 out.mkdir(parents=True, exist_ok=True)
 version = re.search(r'set_version\("([\d.]+)"\)', (root / "xmake.lua").read_text(encoding="utf-8"))[1]
+version = re.sub(r"^(\d+\.\d+)\.0$", r"\1", version)  # players see v1.1, not 1.1.0
 menu = "MCM/Config/SkyVATS/"
 SOURCE = "https://github.com/RetchERez/skyrim-vats"
 
@@ -58,7 +59,7 @@ def write(name, content):
 
 
 assert ini.count("bTestTools = 1") == 1
-write(f"SkyVATS-{version}-test.zip", files | {menu + "config.json": keyed(json.loads(text)), "SKSE/Plugins/SkyVATS.pdb": (built / "SkyVATS.pdb").read_bytes()})
+write(f"SkyVATS-v{version}-test.zip", files | {menu + "config.json": keyed(json.loads(text)), "SKSE/Plugins/SkyVATS.pdb": (built / "SkyVATS.pdb").read_bytes()})
 
 # Players get no test tool at all: neither in the menu nor in the settings. Without the line it is off.
 tools = ("bTestTools", "iKeySelfTest")
@@ -78,7 +79,7 @@ content |= {f"{name}.txt": (root / name).read_bytes() for name in ("LICENSE", "E
 content["THIRD_PARTY.txt"] = (root / "THIRD_PARTY.txt").read_bytes()
 for name in ("CHANGELOG", "ORIGIN"):
     content[f"{name}.txt"] = (root / f"{name}.md").read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
-content["README.txt"] = (f"""SkyVATS {version}
+content["README.txt"] = (f"""SkyVATS v{version}
 Tactical combat mod for Skyrim: AE
 
 Copyright (C) 2026 RetchERezzed
@@ -105,13 +106,13 @@ Notices of all libraries in the plugin are in THIRD_PARTY.txt.
 Install this zip with a mod manager such as Mod Organizer 2 or Vortex.
 SkyVATS is a fan project and is not connected to Bethesda Softworks.
 """).replace("\n", "\r\n").encode("utf-8")
-write(f"SkyVATS-{version}.zip", content)
+write(f"SkyVATS-v{version}.zip", content)
 
 # GPL-3.0: whoever gets the mod must be able to get its source too.
 source = {}
 for name in subprocess.run(["git", "ls-files"], cwd=root, capture_output=True, text=True, check=True).stdout.splitlines():
     if name.split("/")[0] in ("src", "tests", "tools", "dist", "installer", "lang") or name in ("LICENSE", "EXCEPTIONS", "THIRD_PARTY.txt", "CHANGELOG.md", "ORIGIN.md", "README.md", "xmake.lua", ".gitmodules"):
-        source[f"SkyVATS-{version}-source/{name}"] = (root / name).read_bytes()
+        source[f"SkyVATS-v{version}-source/{name}"] = (root / name).read_bytes()
 private = [n for n, d in source.items() if re.search(rb"(?i)c:[\\/]+users[\\/]+\w|@[g]mail", d)]
 assert not private, private
-write(f"SkyVATS-{version}-source.zip", source)
+write(f"SkyVATS-v{version}-source.zip", source)

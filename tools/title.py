@@ -13,8 +13,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 W, H = 1920, 1080
-OUT = ROOT / "release/SkyVATS_v1.1.0/images"
-SHOT = ROOT / "release/SkyVATS_v1.1.0/images-4K/01-choose-a-limb.jpg"
+OUT = ROOT / "release/SkyVATS_v1.1/images"
+SHOT = ROOT / "release/SkyVATS_v1.1/images-4K/01-choose-a-limb.jpg"
 INFO = ["Slow time, aim at limbs", "Queue your strikes", "Cripple or sever", "Melee, bows and spells", "Keyboard and gamepad"]
 SMALL = "Skyrim Special Edition 1.7.104"
 
