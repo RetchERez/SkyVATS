@@ -113,7 +113,7 @@ namespace VATS::Game
 			if (a_actor && !a_left) {
 				const bool beast = IsBeast(a_actor);
 				held.weapon = beast ? Core::Weapon::kClaws : Core::Weapon::kFist;
-				held.name = beast ? "Claws" : "Fists";
+				held.name = T(beast ? "Claws" : "Fists");
 			}
 			return held;
 		}
@@ -211,7 +211,7 @@ namespace VATS::Game
 			return {};
 		}
 		const auto by = main->data.resistVariable;
-		return Core::ResistText(by == Value::kResistFire ? "Fire" : by == Value::kResistFrost ? "Frost" : by == Value::kResistShock ? "Shock" : by == Value::kPoisonResist ? "Poison" : "Magic", ShareOf(main, a_target));
+		return Core::ResistText(T(by == Value::kResistFire ? "Fire" : by == Value::kResistFrost ? "Frost" : by == Value::kResistShock ? "Shock" : by == Value::kPoisonResist ? "Poison" : "Magic"), ShareOf(main, a_target));
 	}
 
 	float SpellDamage(RE::MagicItem* a_spell, RE::Actor* a_target)

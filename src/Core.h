@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Words.h"
+
 // Game-independent logic. Nothing in here touches Skyrim, so tests/ can run it anywhere.
 
 #include <format>
@@ -519,7 +521,7 @@ namespace VATS::Core
 	inline std::string ResistText(std::string_view a_what, float a_share)
 	{
 		const int percent = static_cast<int>(std::lround((1.0f - a_share) * 100.0f));
-		return percent >= 100 ? std::format("Immune to {}", a_what) : percent > 0 ? std::format("Resists {} {}%", a_what, percent) : percent < 0 ? std::format("Weak to {} {}%", a_what, -percent) : std::string{};
+		return percent >= 100 ? T("Immune to {}", a_what) : percent > 0 ? T("Resists {} {}%", a_what, percent) : percent < 0 ? T("Weak to {} {}%", a_what, -percent) : std::string{};
 	}
 
 	// What the screen shows: the value of the piece itself, as in the inventory. The shield belongs to the

@@ -11,6 +11,18 @@ namespace VATS
 
 	const Core::Settings& GetSettings() { return settings; }
 
+	// In the language the game is set to. Without a file for it, the English text in the code stays.
+	void LoadWords()
+	{
+		auto*       list = RE::INISettingCollection::GetSingleton();
+		const auto* setting = list ? list->GetSetting("sLanguage:General") : nullptr;
+		const char* language = setting ? setting->GetString() : nullptr;
+		const auto  path = std::format("Data/Interface/Translations/SkyVATS_{}.txt", language && *language ? language : "ENGLISH");
+		std::ifstream     file(path, std::ios::binary);
+		const std::string bytes{ std::istreambuf_iterator<char>(file), {} };
+		SKSE::log::info("{}: {} texts", path, ReadWords(bytes));
+	}
+
 	// The first file holds our defaults. MCM Helper writes the second one, with only the
 	// settings the player has changed in the menu.
 	void LoadSettings()

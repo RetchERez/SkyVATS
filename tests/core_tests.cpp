@@ -472,6 +472,23 @@ static void Forecast()
 	CHECK(Expect(outlook, hit, settings) == 50.0f && outlook.health == 0.0f);
 }
 
+static void Languages()
+{
+	using namespace VATS;
+	CHECK(WordKey("Too Far Away") == "$SkyVATS_TooFarAway" && WordKey("{} Crippled") == "$SkyVATS_NCrippled" && WordKey("Skyrim's own") == "$SkyVATS_SkyrimsOwn" && WordKey("{:.2g}x Damage") == "$SkyVATS_NXDamage");
+	CHECK(WordKey(std::string(200, 'a')).size() == 69);
+	CHECK(T("Miss") == "Miss" && T("{} of {} Strikes Hit", 2, 3) == "2 of 3 Strikes Hit");
+	std::string file{ "\xFF\xFE" };
+	for (const char16_t c : std::u16string(u"$SkyVATS_Miss\tПромах\r\n$SkyVATS_NCrippled\t損傷：{}\r\nnothing\r\n$SkyVATS_NOfNStrikesHit\t{1}/{0}\n$SkyVATS_NHit\t{} {} {\r\n$SkyVATS_Head\t\U0001F600")) {
+		file += { static_cast<char>(c & 0xFF), static_cast<char>(c >> 8) };
+	}
+	CHECK(ReadWords(file) == 5);
+	CHECK(T("Miss") == "Промах" && T("{} Crippled", "X") == "損傷：X" && T("{} of {} Strikes Hit", 2, 3) == "3/2" && T("Head") == "\xF0\x9F\x98\x80");
+	CHECK(T("{} Hit", "X") == "X Hit");  // a broken translation falls back to English
+	CHECK(Letters("abc") == 3.0f && Letters("損傷") == 4.0f && Fit(10.0f, "abcd", 2.0f) == 5.0f && Fit(10.0f, "ab", 2.0f) == 10.0f);
+	CHECK(ReadWords("") == 0 && T("Miss") == "Miss");
+}
+
 int main()
 {
 	Forecast();
@@ -484,6 +501,7 @@ int main()
 	Time();
 	SettingsFile();
 	Cuts();
+	Languages();
 	std::cout << (failures ? "FAILED: " + std::to_string(failures) : std::string("all core tests passed")) << "\n";
 	return failures ? 1 : 0;
 }

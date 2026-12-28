@@ -244,6 +244,7 @@ namespace
 		switch (a_message->type) {
 		case SKSE::MessagingInterface::kDataLoaded:
 			VATS::Others::Find();
+			VATS::LoadWords();
 			VATS::LoadSettings();
 			VATS::Sound::Prepare();
 			HudHook::Install();

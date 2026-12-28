@@ -515,7 +515,8 @@ namespace VATS::Screen
 					// Completely red, whatever the colour of the rest (owner).
 					Box(x + 8.0f * scale, lowTop, tagWidth, 12.0f * scale, kRed, 100.0f);
 				}
-				SetText(kFirstTag + i, std::format("<p align='center'>{}</p>", Styled(limb.severs ? "Sever" : "Crippled", kBlack, 10.0f)), x + 8.0f * scale, lowTop - 2.0f - 0.2f * scale, tagWidth, 18.0f * scale);
+				const auto tag = T(limb.severs ? "Sever" : "Crippled");
+				SetText(kFirstTag + i, std::format("<p align='center'>{}</p>", Styled(tag, kBlack, Fit(10.0f, tag, 24.0f))), x + 8.0f * scale, lowTop - 2.0f - 0.2f * scale, tagWidth, 18.0f * scale);
 			} else {
 				SetText(kFirstTag + i, "", 0.0f, 0.0f, 10.0f, 10.0f);
 				Bar(x + 10.0f * scale, lowTop + 4.0f * scale, labelWidth - 20.0f * scale, 4.0f * scale, static_cast<Core::Limb>(i) == Core::Limb::kTorso ? a_view.health : limb.left, limb.usable ? ink.base : color,
@@ -524,14 +525,15 @@ namespace VATS::Screen
 
 			const float symbol = 27.0f * scale;
 			DrawLimb(a_view.body, static_cast<Core::Limb>(i), onLeft(static_cast<Core::Limb>(i)), x + 8.0f * scale, y + 6.0f * scale, symbol, color);
-			std::string head = a_view.showChances ? limb.usable ? std::format("{}%", limb.chance) : std::string("--") : std::string(Core::LimbName(a_view.body, static_cast<Core::Limb>(i)));
+			const std::string name = T(Core::LimbName(a_view.body, static_cast<Core::Limb>(i)));
+			std::string       head = a_view.showChances ? limb.usable ? std::format("{}%", limb.chance) : std::string("--") : name;
 			// One square for each strike on this limb, like the squares in the list of strikes.
 			for (std::size_t n = 0; n < std::min(limb.queued, Core::Queue::kMax); ++n) {
 				const float size = 5.0f * scale;
 				Box(x + labelWidth - 6.0f * scale - size, y + (6.0f + 7.8f * static_cast<float>(n)) * scale, size, size, ink.bright, 100.0f);
 			}
-			const std::string below = a_view.showChances ? std::string(Core::LimbName(a_view.body, static_cast<Core::Limb>(i))) : std::string{};
-			SetText(kFirstLimb + i, std::format("<p align='center'>{}<br>{}</p>", Styled(head, color, 18.0f), Styled(below, color, 11.0f)),
+			const std::string below = a_view.showChances ? name : std::string{};
+			SetText(kFirstLimb + i, std::format("<p align='center'>{}<br>{}</p>", Styled(head, color, a_view.showChances ? 18.0f : Fit(18.0f, head, 12.0f)), Styled(below, color, Fit(11.0f, below, 19.0f))),
 				x + symbol + 8.0f * scale, y - 3.0f + 2.0f * scale, labelWidth - symbol - 10.0f * scale, 60.0f * scale);
 		}
 
@@ -539,12 +541,13 @@ namespace VATS::Screen
 
 		// The strikes, on the left.
 		if (a_view.showMeters || a_view.playing) {
-			std::string queue = Styled("Strikes", ink.bright, 15.0f);
+			std::string queue = Styled(T("Strikes"), ink.bright, 15.0f);
 			for (std::size_t i = 0; i < a_view.queue.size(); ++i) {
 				const auto& line = a_view.queue[i];
 				const bool  now = line.starts_with("> ");
-				const int   color = !a_view.playing || now ? ink.bright : line.ends_with(": Miss") ? ink.dim : line.find(": ") != std::string::npos ? ink.base : ink.mid;
-				queue += "<br>" + Styled(Escape(std::format("{}  {}", i + 1, now ? line.substr(2) : line)), color, 13.0f);
+				const int   color = !a_view.playing || now ? ink.bright : line.ends_with(": " + T("Miss")) ? ink.dim : line.find(": ") != std::string::npos ? ink.base : ink.mid;
+				const auto  row = std::format("{}  {}", i + 1, now ? line.substr(2) : line);
+				queue += "<br>" + Styled(Escape(row), color, Fit(13.0f, row, a_view.playing ? 60.0f : 36.0f));
 			}
 			const float left = frame.left + 24.0f;
 			const float top = frame.top + height * 0.32f - 6.0f;
@@ -576,12 +579,12 @@ namespace VATS::Screen
 			SetText(kCritical, "", 0.0f, 0.0f, 10.0f, 10.0f);
 			return;
 		}
-		const auto  critical = a_view.criticalArmed ? std::string("Critical: Next Strike") : a_view.criticals > 1 ? std::format("Critical: {} Ready", a_view.criticals) : std::string(a_view.criticals == 1 ? "Critical: Ready" : "Critical");
+		const auto  critical = a_view.criticalArmed ? T("Critical: Next Strike") : a_view.criticals > 1 ? T("Critical: {} Ready", a_view.criticals) : T(a_view.criticals == 1 ? "Critical: Ready" : "Critical");
 		const int   criticalInk = a_view.criticalArmed || a_view.criticals > 0 ? ink.bright : ink.base;
 		const float nameWidth = 150.0f * scale;
 		const float barWidth = 200.0f;
 		const float left = middle - barWidth * 0.5f - 12.0f - nameWidth;
-		SetText(kCritical, std::format("<p align='right'>{}</p>", Styled(critical, criticalInk, 13.0f)), left, footTop, nameWidth, 24.0f * scale);
+		SetText(kCritical, std::format("<p align='right'>{}</p>", Styled(critical, criticalInk, Fit(13.0f, critical, 24.0f))), left, footTop, nameWidth, 24.0f * scale);
 		Bar(left + nameWidth + 12.0f, footTop + 2.0f + 7.3f * scale - 3.5f, barWidth, 7.0f, a_view.critical, criticalInk);
 	}
 
@@ -598,7 +601,7 @@ namespace VATS::Screen
 		clip.SetMember("_alpha", 100.0);
 		const auto  frame = a_movie->GetVisibleFrameRect();
 		const float middle = (frame.left + frame.right) * 0.5f;
-		SetText(kTitle, std::format("<p align='center'>{}</p>", Styled(Escape(a_text), ink.bright, 20.0f)), middle - 400.0f, frame.top + 112.0f, 800.0f, 36.0f * GetSettings().textSize);
+		SetText(kTitle, std::format("<p align='center'>{}</p>", Styled(Escape(a_text), ink.bright, Fit(20.0f, a_text, 95.0f))), middle - 400.0f, frame.top + 112.0f, 800.0f, 36.0f * GetSettings().textSize);
 	}
 
 	void Hide()

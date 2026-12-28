@@ -2,7 +2,9 @@
 
 # SkyVATS
 
-**Aim at limbs in slow motion, like V.A.T.S. in Fallout 4.** Version 1.0.0 for Skyrim Special Edition 1.7.104.
+**Aim at limbs in slow motion, like V.A.T.S. in Fallout 4.** Version 1.1.0 for Skyrim Special Edition 1.7.104.
+
+( LOCALIZED · LOCALISÉ · LOKALISIERT · LOCALIZZATO · LOCALIZADO · ZLOKALIZOWANY · ЛОКАЛИЗОВАНО · ローカライズ済み · 已本地化 )
 
 > **Status:** candidate for 1.0, not released yet.
 
@@ -30,6 +32,7 @@ Slow time, pick a limb, queue your strikes and watch them play out. SkyVATS brin
 - **Full or Lite:** the installer looks at your other mods and picks the best options for you
 - **Your colors:** silver, Fallout 4 green, amber, ice blue or your own
 - **Keyboard and gamepad:** both work at the same time, and every button can be changed
+- **In your language:** English, French, German, Italian, Spanish, Polish, Russian, Japanese and Traditional Chinese, picked from the language of your game
 
 ## What to install
 
@@ -291,6 +294,7 @@ Pause menu > Mod Configuration > SkyVATS
 
 ## Known limits
 
+- The installer is in English, the mod itself speaks every language of the game
 - Only people can lose limbs, creatures can be targeted and crippled but not cut
 - With the shoulder and hip setting the whole limb disappears, but the piece that falls is the forearm or calf
 - Shouts, runes, summons, healing yourself, power attacks, bashes and horseback are outside VATS

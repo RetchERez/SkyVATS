@@ -6,7 +6,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs/release"
 N = "https://www.nexusmods.com/skyrimspecialedition/mods/"
 TRAILER = "hW9bc52fRMw"  # on YouTube
-VERSION = "1.0.0"
+VERSION = "1.1.0"
+LOCALIZED = "( LOCALIZED · LOCALISÉ · LOKALISIERT · LOCALIZZATO · LOCALIZADO · ZLOKALIZOWANY · ЛОКАЛИЗОВАНО · ローカライズ済み · 已本地化 )"
+LANGUAGES = "English, French, German, Italian, Spanish, Polish, Russian, Japanese and Traditional Chinese"
 SILVER, WHITE, GREEN, BLUE, AMBER, RED, GREY = "#BEC5CE", "#FFFFFF", "#5FD38D", "#7FB8E6", "#F2B84B", "#E8695E", "#8A929C"
 
 REQUIRED = [
@@ -111,6 +113,7 @@ FEATURES = [
     ("Full or Lite", "the installer looks at your other mods and picks the best options for you"),
     ("Your colors", "silver, Fallout 4 green, amber, ice blue or your own"),
     ("Keyboard and gamepad", "both work at the same time, and every button can be changed"),
+    ("In your language", f"{LANGUAGES}, picked from the language of your game"),
 ]
 SETUPS = [
     ("Close to vanilla", "Install the required mods, the cutting mods and the menu mods, and you are done"),
@@ -149,6 +152,7 @@ SETTINGS = [
     ("Controls", "every key and gamepad button"),
 ]
 LIMITS = [
+    "The installer is in English, the mod itself speaks every language of the game",
     "Only people can lose limbs, creatures can be targeted and crippled but not cut",
     "With the shoulder and hip setting the whole limb disappears, but the piece that falls is the forearm or calf",
     "Shouts, runes, summons, healing yourself, power attacks, bashes and horseback are outside VATS",
@@ -280,7 +284,7 @@ def technical():
 
 def nexus():
     t = f"[center][size=6]{c(SILVER, b('SKY'))}{c(GREEN, b('VATS'))}[/size]\n[size=4]{c(WHITE, b('Aim at limbs in slow motion, like V.A.T.S. in Fallout 4'))}[/size]\n"
-    t += f"[size=3]By RetchERezzed*[/size]\n[size=3]{c(GREY, f'Version {VERSION} for Skyrim 1.7.104')}[/size]\n\n[youtube]{TRAILER}[/youtube][/center]\n\n[size=3]{INTRO}[/size]\n"
+    t += f"[size=3]By RetchERezzed*[/size]\n[size=3]{c(GREY, f'Version {VERSION} for Skyrim 1.7.104')}[/size]\n\n[size=3]{c(WHITE, b(LOCALIZED))}[/size]\n\n[youtube]{TRAILER}[/youtube][/center]\n\n[size=3]{INTRO}[/size]\n"
     t += head("FEATURES") + "[size=3]" + items(f"{c(WHITE, b(n))}: {w}" for n, w in FEATURES) + "[/size]"
     t += head("WHAT TO INSTALL") + "[size=3]"
     t += sub("Required", GREEN) + "SkyVATS does not run without these two.\n" + mods(REQUIRED)
@@ -311,7 +315,7 @@ def bullets(rows): return "".join(f"- {r}\n" for r in rows) + "\n"
 def readme():
     dot = {TESTED[0]: "\U0001F7E2", BUILTIN[0]: "\U0001F535", EXPECTED[0]: "\u26AA", UNTESTED[0]: "\U0001F7E1", NO[0]: "\U0001F534"}
     word = lambda s: f"{dot[s[0]]} {s[0].capitalize()}"
-    t = f"![SkyVATS: aim at limbs in slow motion](docs/release/banner.png)\n\n# SkyVATS\n\n**Aim at limbs in slow motion, like V.A.T.S. in Fallout 4.** Version {VERSION} for Skyrim Special Edition 1.7.104.\n\n"
+    t = f"![SkyVATS: aim at limbs in slow motion](docs/release/banner.png)\n\n# SkyVATS\n\n**Aim at limbs in slow motion, like V.A.T.S. in Fallout 4.** Version {VERSION} for Skyrim Special Edition 1.7.104.\n\n{LOCALIZED}\n\n"
     t += "> **Status:** candidate for 1.0, not released yet.\n\n" + INTRO + "\n\n"
     parts = ["Features", "What to install", "Which setup is yours", "Installation", "Controls", "Compatibility", "Technical details", "Settings", "Known limits", "Help", "Building it yourself", "Credits and license"]
     t += " · ".join(f"[{p}](#{p.lower().replace(' ', '-')})" for p in parts) + "\n\n"
