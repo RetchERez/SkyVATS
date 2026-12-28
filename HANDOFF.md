@@ -410,3 +410,11 @@ All 115 learnable spells (game, DLC, installed Creation Club) were checked with 
 - F10 film run: 12 of 12 scenes passed, the camera saw every fight all the time, bow and dragon tests passed in the run before (20261227-150853). Limb labels are named by the enemy's own side as in Fallout4.esm; the owner agreed.
 - Trailer: 51.3 s, `tools/trailer.py` on `showcase`, from film/20261227-154809.mkv. Arm, Firebolt, sabre cat, green battleaxe, each one take. Left out: dragon (white screen while choosing), sneak attack (too dark), greatsword (grass), bow on a mage (the first arrow was blocked), leg and left arm (much like the first). Older media are in film/older.
 - `release/SkyVATS_v1.0.0`: zip rebuilt from main with the arrow fix, normal-speed bow draw, new option names and installer pictures from the film (amber and ice blue are real pictures now); 13 pictures in images-4K. The player version is in Mod Organizer. Uploads are the owner's; no GitHub.
+
+## Nine languages, part of 1.0.0 (2026-12-27, evening)
+
+- Owner: languages belong in the final 1.0.0. Every text goes through `T("English text")` (`src/Words.h`); `lang/<language>.json` holds the translations, `tools/words.py` checks them and writes `Interface/Translations/SkyVATS_<LANGUAGE>.txt` (UTF-16, the usual format, `$SkyVATS_` keys), read by the settings menu and by the DLL (`LoadWords`, `sLanguage:General`). The config.json in dist stays English; package.py puts the keys in.
+- A new text needs an entry in all eight files, or package.py stops. Terms were checked against the official Skyrim and Fallout 4 strings in the game archives.
+- Key hints follow the player's keyboard layout (`Input::KeyLabel`). Long words get a smaller size (`Fit`).
+- NOT seen in game yet: any language, English after the change included. No native speaker has read the translations. The installer stays English.
+- Old English-only 1.0.0 files: `release/older-english-only`. Trailer is public work of the owner: https://youtu.be/hW9bc52fRMw (music 20% quieter).
