@@ -1,3 +1,12 @@
+# SkyVATS: aim at limbs in slow motion in Skyrim
+# Copyright (C) 2026 RetchERezzed
+#
+# This program is free software: you can redistribute it and/or modify it under the terms of the
+# GNU General Public License, version 3, as published by the Free Software Foundation, with the
+# additional permissions in the file EXCEPTIONS. It comes WITHOUT ANY WARRANTY. The full license
+# is in the file LICENSE and at <https://www.gnu.org/licenses/gpl-3.0.html>.
+# SPDX-License-Identifier: GPL-3.0-only
+
 # Lists every spell taught by a book and whether VATS takes it (the rule of Game::HeldSpell).
 import struct,zlib,os,glob,collections
 D=r'C:\Program Files (x86)\Steam\steamapps\common\Skyrim Special Edition\Data'

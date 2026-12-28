@@ -1,3 +1,12 @@
+# SkyVATS: aim at limbs in slow motion in Skyrim
+# Copyright (C) 2026 RetchERezzed
+#
+# This program is free software: you can redistribute it and/or modify it under the terms of the
+# GNU General Public License, version 3, as published by the Free Software Foundation, with the
+# additional permissions in the file EXCEPTIONS. It comes WITHOUT ANY WARRANTY. The full license
+# is in the file LICENSE and at <https://www.gnu.org/licenses/gpl-3.0.html>.
+# SPDX-License-Identifier: GPL-3.0-only
+
 """Writes README.md and the Nexus page in docs/release from one set of facts: python tools/make_pages.py"""
 import pathlib
 import re
@@ -170,6 +179,7 @@ HELP = [
     ("Too much slow motion", "Raise the speeds under Time Control in the menu, or press Tab to stop the strikes"),
     ("Something else", "Send the log file with your report, it lists the combat mods SkyVATS found"),
 ]
+SOURCE = "https://github.com/RetchERez/skyrim-vats"
 LOG = r"Documents\My Games\Skyrim Special Edition\SKSE\SkyVATS.log"
 CREDITS = [
     ("Seb263", N + "126203", "Dismembering Framework and its interface"),
@@ -302,7 +312,7 @@ def nexus():
     t += head("KNOWN LIMITS") + "[size=3]" + items(map(bb, LIMITS)) + "[/size]"
     t += head("HELP") + "[size=3]" + items(f"{c(WHITE, b(n))}: {bb(w)}" for n, w in HELP) + f"The log file:\n[code]{LOG}[/code][/size]\n"
     t += head("CREDITS") + "[size=3]" + items(f"[url={u}]{n}[/url] for {bb(w)}" for n, u, w in CREDITS)
-    t += "SkyVATS is free software under GPL-3.0 with a modding exception. The full source code is a separate download in the Files tab. It is a fan project and is not connected to Bethesda Softworks.\n\n*AI-Directed by Retch[/size]\n"
+    t += f"Copyright (C) 2026 RetchERezzed. SkyVATS is free software under the [url=https://www.gnu.org/licenses/gpl-3.0.html]GNU General Public License v3.0[/url] with a modding exception. You may change it and share it under the same license. The full source code is on [url={SOURCE}]GitHub[/url]. It is a fan project and is not connected to Bethesda Softworks.\n\n*AI-Directed by Retch[/size]\n"
     return t
 
 
@@ -316,7 +326,7 @@ def readme():
     dot = {TESTED[0]: "\U0001F7E2", BUILTIN[0]: "\U0001F535", EXPECTED[0]: "\u26AA", UNTESTED[0]: "\U0001F7E1", NO[0]: "\U0001F534"}
     word = lambda s: f"{dot[s[0]]} {s[0].capitalize()}"
     t = f"![SkyVATS: aim at limbs in slow motion](docs/release/banner.png)\n\n# SkyVATS\n\n**Aim at limbs in slow motion, like V.A.T.S. in Fallout 4.** Version {VERSION} for Skyrim Special Edition 1.7.104.\n\n{LOCALIZED}\n\n"
-    t += "> **Status:** candidate for 1.0, not released yet.\n\n" + INTRO + "\n\n"
+    t += INTRO + "\n\n"
     parts = ["Features", "What to install", "Which setup is yours", "Installation", "Controls", "Compatibility", "Technical details", "Settings", "Known limits", "Help", "Building it yourself", "Credits and license"]
     t += " · ".join(f"[{p}](#{p.lower().replace(' ', '-')})" for p in parts) + "\n\n"
     t += "## Features\n\n" + bullets(f"**{n}:** {w}" for n, w in FEATURES)
@@ -340,7 +350,7 @@ def readme():
     t += "## Known limits\n\n" + bullets(map(md, LIMITS)) + "## Help\n\n" + grid(("Problem", "Try this"), [(n, md(w)) for n, w in HELP]) + f"The log file is `{LOG}`.\n\n"
     t += "## Building it yourself\n\nYou need Visual Studio 2022 with C++ and [xmake](https://xmake.io/).\n\n```\ngit clone https://github.com/alandtse/CommonLibSSE-NG extern/CommonLibSSE-NG\ngit -C extern/CommonLibSSE-NG checkout cb625a9064b9354a417568b11f32667c282ed0bd\ngit -C extern/CommonLibSSE-NG submodule update --init --recursive\nxmake build SkyVATS\npython tools/package.py\n```\n\nThe zips appear in `build/release`. This page and the Nexus page are written by `python tools/make_pages.py`.\n\n"
     t += "## Credits and license\n\n" + bullets(f"[{n}]({u}) for {md(w)}" for n, u, w in CREDITS)
-    t += "GPL-3.0 with the modding exception in `EXCEPTIONS`. SkyVATS is a fan project and is not connected to Bethesda Softworks.\n"
+    t += "Copyright (C) 2026 RetchERezzed. SkyVATS is free software under the [GNU General Public License v3.0](LICENSE) with the modding exception in `EXCEPTIONS`. `src/TrueDirectionalMovementAPI.h` and `src/SmoothCamAPI.h` come from the authors of those mods. Notices of the libraries in the plugin are in `THIRD_PARTY.txt`.\n\nSkyVATS is a fan project and is not connected to Bethesda Softworks.\n"
     return t
 
 

@@ -1,3 +1,12 @@
+# SkyVATS: aim at limbs in slow motion in Skyrim
+# Copyright (C) 2026 RetchERezzed
+#
+# This program is free software: you can redistribute it and/or modify it under the terms of the
+# GNU General Public License, version 3, as published by the Free Software Foundation, with the
+# additional permissions in the file EXCEPTIONS. It comes WITHOUT ANY WARRANTY. The full license
+# is in the file LICENSE and at <https://www.gnu.org/licenses/gpl-3.0.html>.
+# SPDX-License-Identifier: GPL-3.0-only
+
 """The languages of the mod: python tools/words.py [LANGUAGE ...] checks lang/<language>.json; package.py packs them.
 
 The English text in the code and in dist/MCM/Config/SkyVATS/config.json is the source. lang/<language>.json has

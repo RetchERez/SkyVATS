@@ -6,8 +6,6 @@
 
 ( LOCALIZED · LOCALISÉ · LOKALISIERT · LOCALIZZATO · LOCALIZADO · ZLOKALIZOWANY · ЛОКАЛИЗОВАНО · ローカライズ済み · 已本地化 )
 
-> **Status:** candidate for 1.0, not released yet.
-
 Slow time, pick a limb, queue your strikes and watch them play out. SkyVATS brings the targeting of Fallout 4 to Skyrim and is balanced around Skyrim's own stamina, armor and skills.
 
 [Features](#features) · [What to install](#what-to-install) · [Which setup is yours](#which-setup-is-yours) · [Installation](#installation) · [Controls](#controls) · [Compatibility](#compatibility) · [Technical details](#technical-details) · [Settings](#settings) · [Known limits](#known-limits) · [Help](#help) · [Building it yourself](#building-it-yourself) · [Credits and license](#credits-and-license)
@@ -339,4 +337,6 @@ The zips appear in `build/release`. This page and the Nexus page are written by 
 - [mwilsnd](https://www.nexusmods.com/skyrimspecialedition/mods/41252) for [SmoothCam](https://www.nexusmods.com/skyrimspecialedition/mods/41252) and its interface
 - [The SKSE team](https://skse.silverlock.org/) for [SKSE64](https://www.nexusmods.com/skyrimspecialedition/mods/30379)
 
-GPL-3.0 with the modding exception in `EXCEPTIONS`. SkyVATS is a fan project and is not connected to Bethesda Softworks.
+Copyright (C) 2026 RetchERezzed. SkyVATS is free software under the [GNU General Public License v3.0](LICENSE) with the modding exception in `EXCEPTIONS`. `src/TrueDirectionalMovementAPI.h` and `src/SmoothCamAPI.h` come from the authors of those mods. Notices of the libraries in the plugin are in `THIRD_PARTY.txt`.
+
+SkyVATS is a fan project and is not connected to Bethesda Softworks.
