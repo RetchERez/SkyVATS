@@ -418,3 +418,4 @@ All 115 learnable spells (game, DLC, installed Creation Club) were checked with 
 - Key hints follow the player's keyboard layout (`Input::KeyLabel`). Long words get a smaller size (`Fit`).
 - NOT seen in game yet: any language, English after the change included. No native speaker has read the translations. The installer stays English.
 - Old English-only 1.0.0 files: `release/older-english-only`. Trailer is public work of the owner: https://youtu.be/hW9bc52fRMw (music 20% quieter).
+- Installer (owner, 16:31): first page "Required Mods" always shows, locked checkmarks for Dismembering Framework, its Humanoid Asset Pack, SkyUI, MCM Helper; Standard and Realistic dismemberment are locked without the first two. SKSE64 and Address Library cannot be seen by a mod manager. New page not yet seen in Mod Organizer.
