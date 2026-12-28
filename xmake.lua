@@ -15,7 +15,7 @@ add_cxflags("/d1trimfile:" .. path.translate(os.projectdir()), { force = true })
 includes("extern/CommonLibSSE-NG")
 
 set_project("SkyVATS")
-set_version("1.0.0")
+set_version("1.1.0")
 set_license("GPL-3.0")
 set_languages("c++23")
 set_warnings("allextra")

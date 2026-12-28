@@ -2,7 +2,7 @@
 
 # SkyVATS
 
-**Aim at limbs in slow motion, like V.A.T.S. in Fallout 4.** Version 1.0.0 for Skyrim Special Edition 1.7.104.
+**Aim at limbs in slow motion, like V.A.T.S. in Fallout 4.** Version 1.1.0 for Skyrim Special Edition 1.7.104.
 
 ( LOCALIZED · LOCALISÉ · LOKALISIERT · LOCALIZZATO · LOCALIZADO · ZLOKALIZOWANY · ЛОКАЛИЗОВАНО · ローカライズ済み · 已本地化 )
 

@@ -104,7 +104,7 @@ write(f"SkyVATS-{version}.zip", content)
 # GPL-3.0: whoever gets the mod must be able to get its source too.
 source = {}
 for name in subprocess.run(["git", "ls-files"], cwd=root, capture_output=True, text=True, check=True).stdout.splitlines():
-    if name.split("/")[0] in ("src", "tests", "tools", "dist", "installer", "lang") or name in ("LICENSE", "EXCEPTIONS", "THIRD_PARTY.txt", "README.md", "xmake.lua", ".gitmodules"):
+    if name.split("/")[0] in ("src", "tests", "tools", "dist", "installer", "lang") or name in ("LICENSE", "EXCEPTIONS", "THIRD_PARTY.txt", "CHANGELOG.md", "README.md", "xmake.lua", ".gitmodules"):
         source[f"SkyVATS-{version}-source/{name}"] = (root / name).read_bytes()
 private = [n for n, d in source.items() if re.search(rb"(?i)c:[\\/]+users[\\/]+\w|@[g]mail", d)]
 assert not private, private
