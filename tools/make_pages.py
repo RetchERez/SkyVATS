@@ -386,6 +386,8 @@ if __name__ == "__main__":
              ROOT / f"release/SkyVATS_v{VERSION}/NEXUS_DESCRIPTION.bbcode": nexus(),
              OUT / "NEXUS_COMPATIBILITY_TABLE.bbcode": f"[size=5]{c(SILVER, b('COMPATIBILITY'))}[/size]\n[line]\n" + table() + "[size=3]" + legend() + "[/size]\n" + head("WHY OR WHY NOT") + "[size=3]" + technical() + "[/size]"}
     for path, text in pages.items():
+        if path.suffix == ".bbcode":  # Nexus makes an empty bullet out of a line break after [list]
+            text = re.sub(r"(\[list(?:=1)?\])\n+", r"\1", text)
         assert "\u2014" not in text and "\u2013" not in text, path
         for line in text.splitlines():
             if line.startswith(("[*]", "- ")):

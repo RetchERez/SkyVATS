@@ -46,8 +46,7 @@
 [url=https://www.nexusmods.com/skyrimspecialedition/mods/63863]Archery Locational Damage[/url]     2.1.7    [color=#7FB8E6][b]BUILT IN[/b][/color]       [color=#8A929C]Our limb damage switches off[/color]
 [url=https://www.nexusmods.com/skyrimspecialedition/mods/46932]Locational Damage[/url]             1.0.0    [color=#E8695E][b]NOT COMPATIBLE[/b][/color] [color=#8A929C]Made for old Skyrim versions[/color]
 [color=#4A525C]──────────────────────────────────────────────────────────────────────────────────────────[/color][/size][/font]
-[size=3][list]
-[*][color=#5FD38D][b]TESTED[/b][/color]: installed during the SkyVATS test runs
+[size=3][list][*][color=#5FD38D][b]TESTED[/b][/color]: installed during the SkyVATS test runs
 [*][color=#7FB8E6][b]BUILT IN[/b][/color]: SkyVATS finds it and adjusts, not yet tried in game
 [*][color=#BEC5CE][b]SHOULD WORK[/b][/color]: files checked, no clash found, not yet tried in game
 [*][color=#E8695E][b]NOT COMPATIBLE[/b][/color]: do not use it together with SkyVATS
@@ -57,8 +56,7 @@
 [size=5][color=#BEC5CE][b]WHY OR WHY NOT[/b][/color][/size]
 [line]
 [size=3][size=4][color=#BEC5CE][b]How SkyVATS works[/b][/color][/size]
-[list]
-[*][color=#FFFFFF][b]Type[/b][/color]: a native [url=https://www.nexusmods.com/skyrimspecialedition/mods/30379]SKSE[/url] plugin for Skyrim 1.7.104 that finds its places in the game through [url=https://www.nexusmods.com/skyrimspecialedition/mods/32444]Address Library[/url]
+[list][*][color=#FFFFFF][b]Type[/b][/color]: a native [url=https://www.nexusmods.com/skyrimspecialedition/mods/30379]SKSE[/url] plugin for Skyrim 1.7.104 that finds its places in the game through [url=https://www.nexusmods.com/skyrimspecialedition/mods/32444]Address Library[/url]
 [*][color=#FFFFFF][b]Plugin file[/b][/color]: SkyVATS.esp is a light plugin with one quest for the settings menu, it changes none of the game's records, so it cannot conflict in the load order and needs no conflict patch
 [*][color=#FFFFFF][b]Animations[/b][/color]: none are added or replaced, strikes use whatever attack animations you have installed, kill animations are the game's own
 [*][color=#FFFFFF][b]Hits[/b][/color]: the game itself makes each hit, SkyVATS takes it at one place in the hit code and adds the limb, limb damage and criticals
@@ -69,8 +67,7 @@
 [*][color=#FFFFFF][b]Checks at start[/b][/color]: the log lists the combat mods that were found, and settings that would double up or clash are switched off
 [/list]
 [size=4][color=#5FD38D][b]Why these work[/b][/color][/size]
-[list]
-[*][b][url=https://www.nexusmods.com/skyrimspecialedition/mods/72347]Precision[/url][/b]: it finds melee hits with its own collision and passes them to the game's normal hit code, which is where SkyVATS takes over
+[list][*][b][url=https://www.nexusmods.com/skyrimspecialedition/mods/72347]Precision[/url][/b]: it finds melee hits with its own collision and passes them to the game's normal hit code, which is where SkyVATS takes over
 [*][b][url=https://www.nexusmods.com/skyrimspecialedition/mods/135254]Next-Gen Decapitations[/url][/b]: it only changes how a severed head looks, SkyVATS decides when one comes off
 [*][b][url=https://www.nexusmods.com/skyrimspecialedition/mods/126203]Dismembering Framework[/url][/b]: SkyVATS calls its public interface to cut, without it cutting is off and everything else works
 [*][b][url=https://www.nexusmods.com/skyrimspecialedition/mods/51614]True Directional Movement[/url][/b]: SkyVATS uses its public interface to switch off directional movement and target lock while VATS is open, and gives both back when you leave
@@ -95,8 +92,7 @@
 [*][b][url=https://www.nexusmods.com/skyrimspecialedition/mods/12604]SkyUI[/url], [url=https://www.nexusmods.com/skyrimspecialedition/mods/12688]moreHUD SE[/url] and [url=https://www.nexusmods.com/skyrimspecialedition/mods/120075]QuickLoot IE[/url][/b]: they are screen mods, and VATS draws its own boxes
 [/list]
 [size=4][color=#E8695E][b]Why these do not work[/b][/color][/size]
-[list]
-[*][b][url=https://www.nexusmods.com/skyrimspecialedition/mods/64741]Valhalla Combat[/url][/b]: the checked file 1.3.3 was built in December 2022, long before Skyrim 1.7, and it starts its own executions and stamina rules on the same hits, unofficial 1.7.104 updates exist but were not tested with SkyVATS
+[list][*][b][url=https://www.nexusmods.com/skyrimspecialedition/mods/64741]Valhalla Combat[/url][/b]: the checked file 1.3.3 was built in December 2022, long before Skyrim 1.7, and it starts its own executions and stamina rules on the same hits, unofficial 1.7.104 updates exist but were not tested with SkyVATS
 [*][b][url=https://www.nexusmods.com/skyrimspecialedition/mods/78063]Kaputt[/url][/b]: the checked file 1.3.1 was built before the 1.7 address files, and it takes over the killing blow and switches off the game's own kill animations, which SkyVATS needs
 [*][b][url=https://www.nexusmods.com/skyrimspecialedition/mods/72653]POISE[/url][/b]: the checked file 1.0.2 was built in August 2022 and does not carry the version information newer Skyrim versions ask for, its separate NG version was not checked
 [*][b][url=https://www.nexusmods.com/skyrimspecialedition/mods/72014]SCAR[/url][/b]: the checked file 1.06b was built in October 2022, before the 1.7 address files, newer unofficial builds were not checked
@@ -104,8 +100,7 @@
 [/list]
 [size=4][color=#F2B84B][b]Not in the list?[/b][/color][/size]
 Most mods are fine. These kinds are likely to clash:
-[list]
-[*]Another mod that slows time on its own during combat, both would set the same game speed
+[list][*]Another mod that slows time on its own during combat, both would set the same game speed
 [*]Another mod that changes damage by body part, use one or the other
 [*]Another mod that plays its own executions or finishers on the killing blow
 [*]Any other camera mod that takes over the third person camera during attacks
