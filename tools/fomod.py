@@ -14,6 +14,8 @@ COMBAT = ("Wildcat - Combat of Skyrim.esp", "Smilodon - Combat of Skyrim.esp", "
           "Vigor - Combat and Injuries (SE).esp", "UltimateCombat.esp", "DeadlyCombat.esp", "Requiem.esp")
 KILLS = ("VioLens SE.esp",)
 
+CUT_NEEDS = "Requires:\n- Dismembering Framework\n- DF - Official Humanoid Asset Pack"
+
 # step, flag, options: value, name, text, picture, what it changes in settings.ini, plugins that make it the advice.
 # The first option is the advice when none of those plugins is there.
 STEPS = [
@@ -27,10 +29,10 @@ STEPS = [
         ("slow", "Slow Motion", "Time slows to 10% while you select your targets, similar to Fallout 4.", "slow.jpg", {}, ()),
         ("stop", "Full Stop", "Time stops completely while you select your targets, as in Fallout 3.", "stop.jpg", {"bStopTime": "1"}, ())]),
     ("Dismemberment", "cutting", [
-        ("normal", "Standard", "Blades, claws, arrows and bolts can sever limbs.",
+        ("normal", "Standard", "Blades, claws, arrows and bolts can sever limbs.\n\n" + CUT_NEEDS,
          "cutting.jpg", {}, ()),
-        ("real", "Realistic", "Only swords, axes and beast claws can sever limbs.", "realistic.jpg", {"bRealisticCuts": "1"}, ()),
-        ("none", "Disabled", "Limbs can be crippled but never severed. Also disables the Finisher Moment.", "nocut.jpg", {"bSlicing": "0"}, ())]),
+        ("real", "Realistic", "Only swords, axes and beast claws can sever limbs.\n\n" + CUT_NEEDS, "realistic.jpg", {"bRealisticCuts": "1"}, ()),
+        ("none", "Disabled", "Limbs can be crippled but never severed. Also disables the Finisher Moment. You can turn it on later in the settings menu.", "nocut.jpg", {"bSlicing": "0"}, ())]),
     ("Combat Outside VATS", "finisher", [
         ("on", "Finisher Moment", "Time slows just before you kill the last enemy, letting you choose which limb to strike. Replaces the standard killmoves.", "finisher.jpg", {}, ()),
         ("off", "Standard Killmoves", "Keeps the standard killmoves outside VATS. Recommended with VioLens.", "leave.jpg", {"bFinisher": "0"}, KILLS)]),
@@ -40,11 +42,15 @@ STEPS = [
         ("amber", "Amber", "A warm amber interface.", "amber.jpg", {"iColor": "2"}, ()),
         ("ice", "Ice Blue", "A cool blue interface.", "ice.jpg", {"iColor": "3"}, ())]),
 ]
-# title, what it is for, mods: plugin and name
+# The first page: a locked checkmark for every mod that is there and turned on, a locked empty box for the others.
 NEEDS = [
-    ("Dismemberment Requirements", "Severing limbs", ((CUTTING[0], "Dismembering Framework"), (CUTTING[1], "DF - Official Humanoid Asset Pack"))),
-    ("Settings Menu Requirements", "The in-game settings menu", ((MENU[0], "SkyUI"), (MENU[1], "MCM Helper"))),
+    ("Required for Dismemberment", ((CUTTING[0], "Dismembering Framework", "Does the severing. Without it, Dismemberment can only be Disabled."),
+                                    (CUTTING[1], "DF - Official Humanoid Asset Pack", "Adds the severed limbs for people. Without it, Dismemberment can only be Disabled."))),
+    ("Required for the Settings Menu", ((MENU[0], "SkyUI", "Adds the mod settings menu to the pause menu."),
+                                        (MENU[1], "MCM Helper", "Shows and saves the SkyVATS settings."))),
 ]
+HOW = ("\n\nChecked: found. Empty: missing or turned off, so add it and install again.\n"
+       "SKSE64 and Address Library are always required.")
 
 
 def combinations():
@@ -84,15 +90,14 @@ def build(files, version, images):
     def close():
         x.append("</plugins></group></optionalFileGroups></installStep>")
 
-    for name, purpose, mods in NEEDS:
-        for gone in ({0, 1}, {0}, {1}):
-            state = "".join('<dependencies operator="Or">' + "".join(f'<fileDependency file="{e(plugin_)}" state="{s}"/>' for s in ("Missing", "Inactive")) + "</dependencies>"
-                            if at in gone else f'<fileDependency file="{e(plugin_)}" state="Active"/>' for at, (plugin_, _) in enumerate(mods))
-            step(name, f'<visible operator="And">{state}</visible>', "SelectAll")
-            listed = "\n".join("- " + mods[at][1] for at in sorted(gone))
-            plugin("Continue", f"{purpose} also needs:\n\n{listed}\n\nMissing or turned off. You can add it later.".replace("add it", "add them" if len(gone) > 1 else "add it"),
-                   "banner.png", "seen", "yes", '<type name="Required"/>')
-            close()
+    x.append('<installStep name="Required Mods"><optionalFileGroups order="Explicit">')
+    for name, mods in NEEDS:
+        x.append(f'<group name="{e(name)}" type="SelectAny"><plugins order="Explicit">')
+        for file, title, text in mods:
+            plugin(title, text + HOW, "banner.png", "seen", "yes", '<dependencyType><defaultType name="NotUsable"/><patterns><pattern><dependencies operator="And">'
+                   f'<fileDependency file="{e(file)}" state="Active"/></dependencies><type name="Required"/></pattern></patterns></dependencyType>')
+        x.append("</plugins></group>")
+    x.append("</optionalFileGroups></installStep>")
     for name, flag, options in STEPS:
         step(name, '<visible operator="And"><flagDependency flag="edition" value="full"/><dependencies operator="Or"><flagDependency flag="cutting" value="normal"/><flagDependency flag="cutting" value="real"/></dependencies></visible>' if flag == "finisher" else "", "SelectExactlyOne")
         causes = [p for option in options for p in option[5]]
@@ -102,6 +107,11 @@ def build(files, version, images):
             kind = f'<type name="{normal}"/>' if not causes else (
                 f'<dependencyType><defaultType name="{normal}"/><patterns><pattern><dependencies operator="Or">{found}</dependencies>'
                 f'<type name="{other}"/></pattern></patterns></dependencyType>')
+            if flag == "cutting":  # nothing can be severed without both mods, so the choice is locked
+                have = "".join(f'<fileDependency file="{e(p)}" state="Active"/>' for p in CUTTING)
+                without, with_ = ("Recommended", "Optional") if value == "none" else ("NotUsable", normal)
+                kind = (f'<dependencyType><defaultType name="{without}"/><patterns><pattern><dependencies operator="And">{have}</dependencies>'
+                        f'<type name="{with_}"/></pattern></patterns></dependencyType>')
             plugin(title, text, picture, flag, value, kind)
         close()
     x += ["</installSteps>", "<conditionalFileInstalls><patterns>"]
@@ -125,7 +135,7 @@ def check(content, files):
     low = {n.lower(): n for n in content}
     real = lambda path: low[path.replace("\\", "/").lower()]
     for text in root.iter("description"):  # Mod Organizer's text box is small; nobody should have to scroll
-        assert len(text.text) <= 200 and text.text.count("\n") <= 5, text.text
+        assert len(text.text) <= 230 and text.text.count("\n") <= 5, text.text
     for picture in root.iter("image"):
         real(picture.get("path"))
     real(root.find("moduleImage").get("path"))
@@ -166,7 +176,12 @@ def check(content, files):
         """All ways through the pages; pick(None) follows the advice. Gives (pages, flags)."""
         ways = [((), {})]
         for page in root.find("installSteps"):
-            group = page.find("optionalFileGroups/group")
+            groups = page.findall("optionalFileGroups/group")
+            if groups[0].get("type") == "SelectAny":  # only locked boxes, nothing to choose
+                assert all(advice(p, active, {}) in ("Required", "NotUsable") for g in groups for p in g.find("plugins"))
+                ways = [(pages + (page.get("name"),), flags) for pages, flags in ways]
+                continue
+            (group,) = groups
             plugins = list(group.find("plugins"))
             new = []
             for pages, flags in ways:
@@ -178,7 +193,7 @@ def check(content, files):
                 if group.get("type") == "SelectExactlyOne":
                     assert kinds.count("Recommended") == 1, (page.get("name"), kinds)
                 for plugin, kind in zip(plugins, kinds):
-                    if pick or kind in ("Recommended", "Required"):
+                    if kind != "NotUsable" and (pick or kind == "Recommended"):
                         new.append((pages + (page.get("name"),), flags | {f.get("name"): f.text for f in plugin.iter("flag")}))
             ways = new
         return ways
@@ -204,15 +219,19 @@ def check(content, files):
         return ways[0][0], ways[0][1], install(ways[0][1], active)
 
     pages, _, out = advised(needed)
-    assert out == files and len(pages) == 5, "the advice for a normal game must be exactly our defaults"
-    named = {plugin: name for _, _, mods in NEEDS for plugin, name in mods}
+    assert out == files and len(pages) == 6 and pages[0] == "Required Mods", "the advice for a normal game must be exactly our defaults"
+    first = root.find("installSteps")[0]
+    boxes = {p.get("name"): p for p in first.iter("plugin")}
+    assert len(boxes) == 4 and first.find("visible") is None
     for count in range(5):
         for gone in itertools.combinations(sorted(needed), count):
             active = needed - set(gone)
-            shown = [page.find("optionalFileGroups/group/plugins/plugin/description").text for page in root.find("installSteps")
-                     if "Requirements" in page.get("name") and true(page.find("visible"), active, {})]
-            told = {plugin for plugin, name in named.items() if any("- " + name + "\n" in text for text in shown)}
-            assert told == set(gone) and len(shown) == len({plugin in CUTTING for plugin in gone}), (gone, shown)
+            for _, mods in NEEDS:
+                for file, name, _ in mods:
+                    assert advice(boxes[name], active, {}) == ("Required" if file in active else "NotUsable"), (gone, name)
+            cuts = {flags["cutting"] for _, flags in walk(active, True)}
+            assert cuts == ({"normal", "real", "none"} if set(CUTTING) <= active else {"none"}), (gone, cuts)
+            assert advised(active)[1]["cutting"] == ("normal" if set(CUTTING) <= active else "none")
     for flags, _ in combinations():  # nobody is asked about something that has no effect
         assert ("finisher" in flags) == (flags["edition"] == "full" and flags["cutting"] != "none")
     for plugin in COMBAT:

@@ -135,13 +135,13 @@ STEPS = [
 ]
 INSTALLER = [
     ("Edition", "Full, or Lite when Wildcat, Smilodon, Blade and Blunt, Vigor, Ultimate Combat, Deadly Combat or Requiem is turned on"),
-    ("Dismemberment", "Standard, Realistic or Disabled"),
+    ("Dismemberment", "Standard, Realistic or Disabled, the first two only with Dismembering Framework and its Humanoid Asset Pack"),
     ("Combat Outside VATS", "Finisher Moment, or Standard Killmoves when VioLens is turned on"),
     ("Time Control", "Slow Motion or Full Stop"),
     ("Interface Color", "Silver, Fallout 4 Green, Amber or Ice Blue"),
 ]
 LITE = ["The head damage bonus", "Armor for each limb", "Blunt weapons ignoring armor", "Limb damage outside VATS", "The Finisher Moment"]
-INSTALLER_TOP = "The installer looks at the mods you have turned on and picks the best options, so you can just press Next. It also tells you if a mod for severed limbs or the settings menu is missing."
+INSTALLER_TOP = "The installer looks at the mods you have turned on and picks the best options, so you can just press Next. Its first page shows with checkmarks which required mods it found."
 LITE_TOP = "Lite keeps every VATS feature and turns off the extra damage rules, for games where another mod balances combat. Off in Lite:"
 INSTALLER_END = "An installer can only see mods with an .esp or .esm file. It cannot check SKSE64 or Address Library, so make sure you have both. Everything can be changed later in the SkyVATS menu, and what you changed there stays when you install again."
 ORDER = ["Dismembering Framework.esm", "DF - Official Humanoid Pack.esp", "SkyVATS.esp"]

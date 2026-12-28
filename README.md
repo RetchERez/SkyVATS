@@ -112,12 +112,12 @@ DF - Official Humanoid Pack.esp
 SkyVATS.esp
 ```
 
-The installer looks at the mods you have turned on and picks the best options, so you can just press Next. It also tells you if a mod for severed limbs or the settings menu is missing.
+The installer looks at the mods you have turned on and picks the best options, so you can just press Next. Its first page shows with checkmarks which required mods it found.
 
 | Page | Options |
 | --- | --- |
 | **Edition** | Full, or Lite when [Wildcat](https://www.nexusmods.com/skyrimspecialedition/mods/1368), Smilodon, [Blade and Blunt](https://www.nexusmods.com/skyrimspecialedition/mods/34549), Vigor, Ultimate Combat, Deadly Combat or Requiem is turned on |
-| **Dismemberment** | Standard, Realistic or Disabled |
+| **Dismemberment** | Standard, Realistic or Disabled, the first two only with [Dismembering Framework](https://www.nexusmods.com/skyrimspecialedition/mods/126203) and its [Humanoid Asset Pack](https://www.nexusmods.com/skyrimspecialedition/mods/126327) |
 | **Combat Outside VATS** | Finisher Moment, or Standard Killmoves when [VioLens](https://www.nexusmods.com/skyrimspecialedition/mods/668) is turned on |
 | **Time Control** | Slow Motion or Full Stop |
 | **Interface Color** | Silver, Fallout 4 Green, Amber or Ice Blue |
