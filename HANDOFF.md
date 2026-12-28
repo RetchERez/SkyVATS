@@ -404,3 +404,9 @@ All 115 learnable spells (game, DLC, installed Creation Club) were checked with 
 - Game menu, readme, Nexus page and installer use the same names (Dismemberment, Full Stop, Interface Color, Head Damage Bonus). `tools/make_pages.py` writes the readme and both copies of the Nexus page: never edit those by hand.
 - Installer pictures are placeholders from the test field. Owner: the new pictures come from the new trailer recording, for the installer and for Nexus.
 - 14:27: SkyVATS was removed from Mod Organizer (recycle bin) and not installed again.
+
+## 1.0.0 with the last film (2026-12-27, 16:00)
+
+- F10 film run: 12 of 12 scenes passed, the camera saw every fight all the time, bow and dragon tests passed in the run before (20261227-150853). Limb labels are named by the enemy's own side as in Fallout4.esm; the owner agreed.
+- Trailer: 51.3 s, `tools/trailer.py` on `showcase`, from film/20261227-154809.mkv. Arm, Firebolt, sabre cat, green battleaxe, each one take. Left out: dragon (white screen while choosing), sneak attack (too dark), greatsword (grass), bow on a mage (the first arrow was blocked), leg and left arm (much like the first). Older media are in film/older.
+- `release/SkyVATS_v1.0.0`: zip rebuilt from main with the arrow fix, normal-speed bow draw, new option names and installer pictures from the film (amber and ice blue are real pictures now); 13 pictures in images-4K. The player version is in Mod Organizer. Uploads are the owner's; no GitHub.
