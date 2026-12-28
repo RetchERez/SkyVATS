@@ -203,6 +203,19 @@ MADE = [
     ("Real footage", "every screenshot and the trailer were recorded in the game with the mod running"),
     ("Built with", "the open source library CommonLibSSE-NG and the public plugin interfaces of Dismembering Framework, True Directional Movement and SmoothCam, see the credits"),
 ]
+GPL = "https://www.gnu.org/licenses/gpl-3.0.html"
+LEGAL = [
+    ("Full license text", f"in LICENSE.txt in the download, on [url={SOURCE}/blob/main/LICENSE]GitHub[/url] and on the [url={GPL}]official GNU page[/url]"),
+    ("Full source code", f"public on [url={SOURCE}]GitHub[/url], the source of this exact version is under [url={SOURCE}/tree/v1.1]v1.1[/url] and in the source file in the Files tab"),
+    ("What you may do", "use, study, change, convert, share and re-upload SkyVATS, on any site, also for money, without asking first"),
+    ("What the license asks of you", "keep the copyright and license notices, say what you changed, and pass on your version under GPL-3.0 with its source code"),
+    ("Page permissions", "if anything in the permissions of this page reads narrower than GPL-3.0, GPL-3.0 applies"),
+    ("CommonLibSSE-NG", "SkyVATS is built with [url=https://github.com/alandtse/CommonLibSSE-NG]CommonLibSSE-NG[/url] by alandtse and contributors, licensed under GPL-3.0-or-later with a modding exception and a linking exception"),
+    ("Other libraries", "their copyright and license notices are in THIRD_PARTY.txt in the download"),
+    ("Where every part comes from", f"in ORIGIN.txt in the download and on [url={SOURCE}/blob/main/ORIGIN.md]GitHub[/url]"),
+    ("Game content", "the mod contains no files from any game, what you see of Skyrim in the pictures and the trailer belongs to its owners and is not covered by this license"),
+    ("Names", "Skyrim, The Elder Scrolls, Fallout and V.A.T.S. belong to their owners, SkyVATS is an unofficial fan project and is not connected to or endorsed by Bethesda Softworks"),
+]
 CREDITS = [
     ("Seb263", N + "126203", "Dismembering Framework and its interface"),
     ("alandtse and contributors", "https://github.com/alandtse/CommonLibSSE-NG", "CommonLibSSE-NG"),
@@ -316,7 +329,7 @@ def technical():
 
 def nexus():
     t = f"[center][size=6]{c(SILVER, b('SKY'))}{c(GREEN, b('VATS'))}[/size]\n[size=4]{c(WHITE, b('Aim at limbs in slow motion, like V.A.T.S. in Fallout 4'))}[/size]\n"
-    t += f"[size=3]By RetchERezzed*[/size]\n[size=3]{c(GREY, f'v{VERSION} for Skyrim 1.7.104')}[/size]\n\n[size=3]{c(WHITE, b(LOCALIZED))}[/size]\n\n[youtube]{TRAILER}[/youtube][/center]\n\n[size=3]{INTRO}[/size]\n"
+    t += f"[size=3]By RetchERezzed*[/size]\n[size=3]{c(GREY, f'v{VERSION} for Skyrim 1.7.104')}[/size]\n\n[size=3]{c(WHITE, b(LOCALIZED))}[/size]\n\n[youtube]{TRAILER.rsplit('/', 1)[-1]}[/youtube][/center]\n\n[size=3]{INTRO}[/size]\n\n[size=3]{c(GREY, 'Free and open source under the')} [url={GPL}]GNU GPL v3.0[/url]{c(GREY, ', source code on')} [url={SOURCE}]GitHub[/url][/size]\n"
     t += head("FEATURES") + "[size=3]" + items(f"{c(WHITE, b(n))}: {w}" for n, w in FEATURES) + "[/size]"
     t += head("WHAT TO INSTALL") + "[size=3]"
     t += sub("Required", GREEN) + "SkyVATS does not run without these two.\n" + mods(REQUIRED)
@@ -335,7 +348,10 @@ def nexus():
     t += head("HELP") + "[size=3]" + items(f"{c(WHITE, b(n))}: {bb(w)}" for n, w in HELP) + f"The log file:\n[code]{LOG}[/code][/size]\n"
     t += head("HOW IT WAS MADE") + "[size=3]" + items(f"{c(WHITE, b(n))}: {bb(w)}" for n, w in MADE) + f"The full record is on [url={SOURCE}/blob/main/ORIGIN.md]GitHub[/url].\n[/size]"
     t += head("CREDITS") + "[size=3]" + items(f"[url={u}]{n}[/url] for {bb(w)}" for n, u, w in CREDITS)
-    t += f"Copyright (C) 2026 RetchERezzed. SkyVATS is free software under the [url=https://www.gnu.org/licenses/gpl-3.0.html]GNU General Public License v3.0[/url] with a modding exception. You may change it and share it under the same license. The full source code is on [url={SOURCE}]GitHub[/url]. It is a fan project and is not connected to Bethesda Softworks.\n\n*AI-Directed by Retch[/size]\n"
+    t += "[/size]" + head("LICENSE AND SOURCE CODE") + "[size=3]" + b("SkyVATS, Copyright (C) 2026 RetchERezzed") + "\n\n"
+    t += f"This program is free software: you can redistribute it and/or modify it under the terms of the [url={GPL}]GNU General Public License, version 3[/url], as published by the Free Software Foundation, with the additional permissions in the file EXCEPTIONS.txt.\n\n"
+    t += "This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY, without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.\n\n"
+    t += items(f"{c(WHITE, b(n))}: {w}" for n, w in LEGAL) + "\n*AI-Directed by Retch[/size]\n"
     return t
 
 
