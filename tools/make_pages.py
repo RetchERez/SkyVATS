@@ -181,6 +181,28 @@ HELP = [
 ]
 SOURCE = "https://github.com/RetchERez/skyrim-vats"
 LOG = r"Documents\My Games\Skyrim Special Edition\SKSE\SkyVATS.log"
+TRAILER = "https://youtu.be/hW9bc52fRMw"
+SHOTS = [
+    ("01-choose-a-limb", "Choose a limb"), ("02-critical-on-a-crippled-arm", "Critical on a crippled arm"),
+    ("03-arm-severed", "Arm severed"), ("09-right-arm-crippled", "Arm crippled"),
+    ("04-sabre-cat-limbs", "Creatures have their own limbs"), ("05-sabre-cat-strike", "Strike on a sabre cat"),
+    ("07-dragon", "Bow against a dragon"), ("06-firebolt", "Firebolt"),
+    ("08-bow-two-shots", "Two shots queued"), ("11-battleaxe-kill-animation", "Kill animation"),
+    ("10-fallout-green", "Fallout green"), ("12-amber", "Amber"),
+    ("13-ice-blue", "Ice blue"), ("14-installer", "The installer"),
+]
+MADE = [
+    ("Made from scratch", "the mod was written in two days, 26 and 27 December 2026, by Claude, an AI from Anthropic, directed and tested by RetchERezzed"),
+    ("No game code or files", "the mod contains no code, models, animations or sounds from Fallout 4 or Skyrim, the kill animations it plays are the ones already in your game"),
+    ("Not a port", "V.A.T.S. in Fallout 4 was the model for the controls and for some balance numbers, the code behind it is new and written for Skyrim"),
+    ("December 26", "design, first build, the targeting screen, spells, creature limbs and the first kill animations"),
+    ("December 27", "all other kill animations, compatibility with other mods, the installer, nine languages, version 1.0 and the trailer"),
+    ("December 28", "version 1.1 with the license files and the public source code"),
+    ("In numbers", "about 10,000 lines of C++, more than 80 saved steps in the project history, 141 of the game's kill animations, nine languages"),
+    ("Tested in the game", "49 automatic fights and checks in Skyrim itself, each passed at least once during development, the log and screenshots were read after every run"),
+    ("Real footage", "every screenshot and the trailer were recorded in the game with the mod running"),
+    ("Built with", "the open source library CommonLibSSE-NG and the public plugin interfaces of Dismembering Framework, True Directional Movement and SmoothCam, see the credits"),
+]
 CREDITS = [
     ("Seb263", N + "126203", "Dismembering Framework and its interface"),
     ("alandtse and contributors", "https://github.com/alandtse/CommonLibSSE-NG", "CommonLibSSE-NG"),
@@ -311,6 +333,7 @@ def nexus():
     t += head("SETTINGS") + "[size=3]Pause menu > Mod Configuration > SkyVATS\n" + items(f"{c(WHITE, b(n))}: {w}" for n, w in SETTINGS) + "[/size]"
     t += head("KNOWN LIMITS") + "[size=3]" + items(map(bb, LIMITS)) + "[/size]"
     t += head("HELP") + "[size=3]" + items(f"{c(WHITE, b(n))}: {bb(w)}" for n, w in HELP) + f"The log file:\n[code]{LOG}[/code][/size]\n"
+    t += head("HOW IT WAS MADE") + "[size=3]" + items(f"{c(WHITE, b(n))}: {bb(w)}" for n, w in MADE) + "[/size]"
     t += head("CREDITS") + "[size=3]" + items(f"[url={u}]{n}[/url] for {bb(w)}" for n, u, w in CREDITS)
     t += f"Copyright (C) 2026 RetchERezzed. SkyVATS is free software under the [url=https://www.gnu.org/licenses/gpl-3.0.html]GNU General Public License v3.0[/url] with a modding exception. You may change it and share it under the same license. The full source code is on [url={SOURCE}]GitHub[/url]. It is a fan project and is not connected to Bethesda Softworks.\n\n*AI-Directed by Retch[/size]\n"
     return t
@@ -325,10 +348,12 @@ def bullets(rows): return "".join(f"- {r}\n" for r in rows) + "\n"
 def readme():
     dot = {TESTED[0]: "\U0001F7E2", BUILTIN[0]: "\U0001F535", EXPECTED[0]: "\u26AA", UNTESTED[0]: "\U0001F7E1", NO[0]: "\U0001F534"}
     word = lambda s: f"{dot[s[0]]} {s[0].capitalize()}"
-    t = f"![SkyVATS: aim at limbs in slow motion](docs/release/banner.png)\n\n# SkyVATS\n\n**Aim at limbs in slow motion, like V.A.T.S. in Fallout 4.** Version {VERSION} for Skyrim Special Edition 1.7.104.\n\n{LOCALIZED}\n\n"
-    t += INTRO + "\n\n"
-    parts = ["Features", "What to install", "Which setup is yours", "Installation", "Controls", "Compatibility", "Technical details", "Settings", "Known limits", "Help", "Building it yourself", "Credits and license"]
+    t = f"[![Watch the SkyVATS trailer](docs/release/screenshots/00-title.jpg)]({TRAILER})\n\n# SkyVATS\n\n**Aim at limbs in slow motion, like V.A.T.S. in Fallout 4.** Version {VERSION} for Skyrim Special Edition 1.7.104.\n\n{LOCALIZED}\n\n"
+    t += INTRO + f"\n\n**[Watch the trailer]({TRAILER})** · **[Download the latest version]({SOURCE}/releases/latest)** · **[Changelog](CHANGELOG.md)**\n\n"
+    parts = ["Screenshots", "Features", "What to install", "Which setup is yours", "Installation", "Controls", "Compatibility", "Technical details", "Settings", "Known limits", "Help", "Building it yourself", "How it was made", "Credits and license"]
     t += " · ".join(f"[{p}](#{p.lower().replace(' ', '-')})" for p in parts) + "\n\n"
+    cell = lambda f, w: f"![{w}](docs/release/screenshots/{f}{'.png' if f.startswith('14') else '.jpg'})<br>{w}"
+    t += "## Screenshots\n\n| | |\n| --- | --- |\n" + "".join(f"| {cell(*SHOTS[i])} | {cell(*SHOTS[i + 1])} |\n" for i in range(0, len(SHOTS), 2)) + "\n"
     t += "## Features\n\n" + bullets(f"**{n}:** {w}" for n, w in FEATURES)
     t += "## What to install\n\n### \U0001F7E2 Required\n\nSkyVATS does not run without these two.\n\n" + linked(REQUIRED)
     t += "### \U0001F535 Needed for severing limbs\n\nWithout them you can still aim at limbs and cripple them.\n\n" + linked(CUTTING)
@@ -349,6 +374,7 @@ def readme():
     t += "## Settings\n\nPause menu > Mod Configuration > SkyVATS\n\n" + grid(("Page", "What you can change"), SETTINGS)
     t += "## Known limits\n\n" + bullets(map(md, LIMITS)) + "## Help\n\n" + grid(("Problem", "Try this"), [(n, md(w)) for n, w in HELP]) + f"The log file is `{LOG}`.\n\n"
     t += "## Building it yourself\n\nYou need Visual Studio 2022 with C++ and [xmake](https://xmake.io/).\n\n```\ngit clone https://github.com/alandtse/CommonLibSSE-NG extern/CommonLibSSE-NG\ngit -C extern/CommonLibSSE-NG checkout cb625a9064b9354a417568b11f32667c282ed0bd\ngit -C extern/CommonLibSSE-NG submodule update --init --recursive\nxmake build SkyVATS\npython tools/package.py\n```\n\nThe zips appear in `build/release`. This page and the Nexus page are written by `python tools/make_pages.py`.\n\n"
+    t += "## How it was made\n\n" + bullets(f"**{n}:** {md(w)}" for n, w in MADE)
     t += "## Credits and license\n\n" + bullets(f"[{n}]({u}) for {md(w)}" for n, u, w in CREDITS)
     t += "Copyright (C) 2026 RetchERezzed. SkyVATS is free software under the [GNU General Public License v3.0](LICENSE) with the modding exception in `EXCEPTIONS`. `src/TrueDirectionalMovementAPI.h` and `src/SmoothCamAPI.h` come from the authors of those mods. Notices of the libraries in the plugin are in `THIRD_PARTY.txt`.\n\nSkyVATS is a fan project and is not connected to Bethesda Softworks.\n"
     return t

@@ -1,4 +1,4 @@
-![SkyVATS: aim at limbs in slow motion](docs/release/banner.png)
+[![Watch the SkyVATS trailer](docs/release/screenshots/00-title.jpg)](https://youtu.be/hW9bc52fRMw)
 
 # SkyVATS
 
@@ -8,7 +8,21 @@
 
 Slow time, pick a limb, queue your strikes and watch them play out. SkyVATS brings the targeting of Fallout 4 to Skyrim and is balanced around Skyrim's own stamina, armor and skills.
 
-[Features](#features) · [What to install](#what-to-install) · [Which setup is yours](#which-setup-is-yours) · [Installation](#installation) · [Controls](#controls) · [Compatibility](#compatibility) · [Technical details](#technical-details) · [Settings](#settings) · [Known limits](#known-limits) · [Help](#help) · [Building it yourself](#building-it-yourself) · [Credits and license](#credits-and-license)
+**[Watch the trailer](https://youtu.be/hW9bc52fRMw)** · **[Download the latest version](https://github.com/RetchERez/skyrim-vats/releases/latest)** · **[Changelog](CHANGELOG.md)**
+
+[Screenshots](#screenshots) · [Features](#features) · [What to install](#what-to-install) · [Which setup is yours](#which-setup-is-yours) · [Installation](#installation) · [Controls](#controls) · [Compatibility](#compatibility) · [Technical details](#technical-details) · [Settings](#settings) · [Known limits](#known-limits) · [Help](#help) · [Building it yourself](#building-it-yourself) · [How it was made](#how-it-was-made) · [Credits and license](#credits-and-license)
+
+## Screenshots
+
+| | |
+| --- | --- |
+| ![Choose a limb](docs/release/screenshots/01-choose-a-limb.jpg)<br>Choose a limb | ![Critical on a crippled arm](docs/release/screenshots/02-critical-on-a-crippled-arm.jpg)<br>Critical on a crippled arm |
+| ![Arm severed](docs/release/screenshots/03-arm-severed.jpg)<br>Arm severed | ![Arm crippled](docs/release/screenshots/09-right-arm-crippled.jpg)<br>Arm crippled |
+| ![Creatures have their own limbs](docs/release/screenshots/04-sabre-cat-limbs.jpg)<br>Creatures have their own limbs | ![Strike on a sabre cat](docs/release/screenshots/05-sabre-cat-strike.jpg)<br>Strike on a sabre cat |
+| ![Bow against a dragon](docs/release/screenshots/07-dragon.jpg)<br>Bow against a dragon | ![Firebolt](docs/release/screenshots/06-firebolt.jpg)<br>Firebolt |
+| ![Two shots queued](docs/release/screenshots/08-bow-two-shots.jpg)<br>Two shots queued | ![Kill animation](docs/release/screenshots/11-battleaxe-kill-animation.jpg)<br>Kill animation |
+| ![Fallout green](docs/release/screenshots/10-fallout-green.jpg)<br>Fallout green | ![Amber](docs/release/screenshots/12-amber.jpg)<br>Amber |
+| ![Ice blue](docs/release/screenshots/13-ice-blue.jpg)<br>Ice blue | ![The installer](docs/release/screenshots/14-installer.png)<br>The installer |
 
 ## Features
 
@@ -328,6 +342,19 @@ python tools/package.py
 ```
 
 The zips appear in `build/release`. This page and the Nexus page are written by `python tools/make_pages.py`.
+
+## How it was made
+
+- **Made from scratch:** the mod was written in two days, 26 and 27 December 2026, by Claude, an AI from Anthropic, directed and tested by RetchERezzed
+- **No game code or files:** the mod contains no code, models, animations or sounds from Fallout 4 or Skyrim, the kill animations it plays are the ones already in your game
+- **Not a port:** V.A.T.S. in Fallout 4 was the model for the controls and for some balance numbers, the code behind it is new and written for Skyrim
+- **December 26:** design, first build, the targeting screen, spells, creature limbs and the first kill animations
+- **December 27:** all other kill animations, compatibility with other mods, the installer, nine languages, version 1.0 and the trailer
+- **December 28:** version 1.1 with the license files and the public source code
+- **In numbers:** about 10,000 lines of C++, more than 80 saved steps in the project history, 141 of the game's kill animations, nine languages
+- **Tested in the game:** 49 automatic fights and checks in Skyrim itself, each passed at least once during development, the log and screenshots were read after every run
+- **Real footage:** every screenshot and the trailer were recorded in the game with the mod running
+- **Built with:** the open source library CommonLibSSE-NG and the public plugin interfaces of [Dismembering Framework](https://www.nexusmods.com/skyrimspecialedition/mods/126203), [True Directional Movement](https://www.nexusmods.com/skyrimspecialedition/mods/51614) and [SmoothCam](https://www.nexusmods.com/skyrimspecialedition/mods/41252), see the credits
 
 ## Credits and license
 
