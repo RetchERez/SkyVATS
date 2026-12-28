@@ -76,6 +76,8 @@ fomod.check(content, game)
 # In plain sight at the top of the zip; the installer does not copy these.
 content |= {f"{name}.txt": (root / name).read_bytes() for name in ("LICENSE", "EXCEPTIONS")}
 content["THIRD_PARTY.txt"] = (root / "THIRD_PARTY.txt").read_bytes()
+for name in ("CHANGELOG", "ORIGIN"):
+    content[f"{name}.txt"] = (root / f"{name}.md").read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
 content["README.txt"] = (f"""SkyVATS {version}
 Tactical combat mod for Skyrim: AE
 
@@ -92,6 +94,10 @@ https://www.gnu.org/licenses/gpl-3.0.html
 
 Source code: {SOURCE}
 
+SkyVATS was made from scratch by RetchERezzed with Claude, an AI from Anthropic, on December 26 and 27, 2026.
+It contains no code, models, animations or sounds from Fallout 4 or Skyrim.
+Where every part comes from is in ORIGIN.txt, what changed is in CHANGELOG.txt.
+
 SkyVATS uses CommonLibSSE-NG by alandtse and contributors (GPL-3.0-or-later with exceptions):
 https://github.com/alandtse/CommonLibSSE-NG
 Notices of all libraries in the plugin are in THIRD_PARTY.txt.
@@ -104,7 +110,7 @@ write(f"SkyVATS-{version}.zip", content)
 # GPL-3.0: whoever gets the mod must be able to get its source too.
 source = {}
 for name in subprocess.run(["git", "ls-files"], cwd=root, capture_output=True, text=True, check=True).stdout.splitlines():
-    if name.split("/")[0] in ("src", "tests", "tools", "dist", "installer", "lang") or name in ("LICENSE", "EXCEPTIONS", "THIRD_PARTY.txt", "CHANGELOG.md", "README.md", "xmake.lua", ".gitmodules"):
+    if name.split("/")[0] in ("src", "tests", "tools", "dist", "installer", "lang") or name in ("LICENSE", "EXCEPTIONS", "THIRD_PARTY.txt", "CHANGELOG.md", "ORIGIN.md", "README.md", "xmake.lua", ".gitmodules"):
         source[f"SkyVATS-{version}-source/{name}"] = (root / name).read_bytes()
 private = [n for n, d in source.items() if re.search(rb"(?i)c:[\\/]+users[\\/]+\w|@[g]mail", d)]
 assert not private, private
