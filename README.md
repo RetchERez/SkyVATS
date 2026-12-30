@@ -8,7 +8,7 @@
 
 Slow time, pick a limb, queue your strikes and watch them play out. SkyVATS brings the targeting of Fallout 4 to Skyrim and is balanced around Skyrim's own stamina, armor and skills.
 
-**[Watch the trailer](https://youtu.be/hW9bc52fRMw)** · **[Download the latest version](https://github.com/RetchERez/skyrim-vats/releases/latest)** · **[Changelog](CHANGELOG.md)**
+**[Watch the trailer](https://youtu.be/hW9bc52fRMw)** · **[Download the latest version](https://github.com/RetchERez/SkyVATS/releases/latest)** · **[Changelog](CHANGELOG.md)**
 
 [Screenshots](#screenshots) · [Features](#features) · [What to install](#what-to-install) · [Which setup is yours](#which-setup-is-yours) · [Installation](#installation) · [Controls](#controls) · [Compatibility](#compatibility) · [Technical details](#technical-details) · [Settings](#settings) · [Known limits](#known-limits) · [Help](#help) · [Building it yourself](#building-it-yourself) · [How it was made](#how-it-was-made) · [Credits and license](#credits-and-license)
 

@@ -33,10 +33,10 @@ V.A.T.S. in Fallout 4 was the model, so its button layout and some balance value
 - December 27, 2026: remaining kill animations, compatibility, installer, nine languages, version 1.0, trailer
 - December 28, 2026: version 1.1 with the license files and the public source code
 
-Every step is in the [project history](https://github.com/RetchERez/skyrim-vats/commits/main), with the date and what changed.
+Every step is in the [project history](https://github.com/RetchERez/SkyVATS/commits/main), with the date and what changed.
 
 ## License
 
 GNU General Public License v3.0 with the modding exception in `EXCEPTIONS`, the same license as CommonLibSSE-NG. The full text is in `LICENSE`, the notices of all libraries are in `THIRD_PARTY.txt`. Anyone may read, build, change and share the source under that license.
 
-If you believe something here is yours and is missing from the credits, please open an [issue](https://github.com/RetchERez/skyrim-vats/issues) and it will be looked at.
+If you believe something here is yours and is missing from the credits, please open an [issue](https://github.com/RetchERez/SkyVATS/issues) and it will be looked at.

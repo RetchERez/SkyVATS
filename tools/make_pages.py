@@ -179,7 +179,7 @@ HELP = [
     ("Too much slow motion", "Raise the speeds under Time Control in the menu, or press Tab to stop the strikes"),
     ("Something else", "Send the log file with your report, it lists the combat mods SkyVATS found"),
 ]
-SOURCE = "https://github.com/RetchERez/skyrim-vats"
+SOURCE = "https://github.com/RetchERez/SkyVATS"
 LOG = r"Documents\My Games\Skyrim Special Edition\SKSE\SkyVATS.log"
 TRAILER = "https://youtu.be/hW9bc52fRMw"
 SHOTS = [

@@ -21,7 +21,7 @@ out.mkdir(parents=True, exist_ok=True)
 version = re.search(r'set_version\("([\d.]+)"\)', (root / "xmake.lua").read_text(encoding="utf-8"))[1]
 version = re.sub(r"^(\d+\.\d+)\.0$", r"\1", version)  # players see v1.1, not 1.1.0
 menu = "MCM/Config/SkyVATS/"
-SOURCE = "https://github.com/RetchERez/skyrim-vats"
+SOURCE = "https://github.com/RetchERez/SkyVATS"
 
 files = {p.relative_to(root / "dist").as_posix(): p.read_bytes() for p in (root / "dist").rglob("*") if p.is_file()}
 # Git may have put Windows line ends into the text files; the checks and the installer expect plain ones.
